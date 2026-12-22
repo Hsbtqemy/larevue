@@ -792,23 +792,24 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
         if review.state != ReviewRequest.State.SENT:
             return JsonResponse({"error": "Le rappel ne peut être envoyé que pour une relecture en cours."}, status=400)
 
-        send_review_reminder(review)
-        review.reminder_sent_at = timezone.now()
-        review.save(update_fields=["reminder_sent_at"])
-
-        create_audit_note(
-            article=review.article, author=request.user,
-            message=f"{actor_name(request.user)} a envoyé un rappel à {review.reviewer_name_snapshot}",
-        )
+        reminder_failed = not send_review_reminder(review)
+        if not reminder_failed:
+            review.reminder_sent_at = timezone.now()
+            review.save(update_fields=["reminder_sent_at"])
+            create_audit_note(
+                article=review.article, author=request.user,
+                message=f"{actor_name(request.user)} a envoyé un rappel à {review.reviewer_name_snapshot}",
+            )
 
         if request.GET.get("fmt") == "row":
             fragment = render_to_string(
                 "articles/_dashboard_review_row.html",
-                {"review": review, "journal": request.journal},
+                {"review": review, "journal": request.journal, "reminder_failed": reminder_failed},
                 request=request,
             )
         else:
-            fragment = render_to_string("articles/_review_item_expected.html", _review_card_ctx(review, request), request=request)
+            ctx = {**_review_card_ctx(review, request), "reminder_failed": reminder_failed}
+            fragment = render_to_string("articles/_review_item_expected.html", ctx, request=request)
         return HttpResponse(fragment)
 
 
