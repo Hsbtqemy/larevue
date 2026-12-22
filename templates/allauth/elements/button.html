@@ -1,0 +1,6 @@
+{% load allauth %}{% with tags=attrs.tags|default:"" %}{% if attrs.href %}<a href="{{ attrs.href }}" class="btn">{% slot %}{% endslot %}</a>{% else %}<button class="btn{% if "cancel" not in tags and "delete" not in tags and "outline" not in tags %} primary{% endif %}"
+{% if attrs.form %}form="{{ attrs.form }}"{% endif %}
+{% if attrs.id %}id="{{ attrs.id }}"{% endif %}
+{% if attrs.name %}name="{{ attrs.name }}"{% endif %}
+{% if attrs.value %}value="{{ attrs.value }}"{% endif %}
+{% if attrs.type %}type="{{ attrs.type }}"{% endif %}>{% slot %}{% endslot %}</button>{% endif %}{% endwith %}
