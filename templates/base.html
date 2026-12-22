@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" href="{% static 'icons/icon-180.png' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
-  <script defer src="{% static 'js/edito.js' %}?v=20260506a"></script>
+  <script defer src="{% static 'js/edito.js' %}?v=20261222a"></script>
   <script defer src="{% static 'js/alpine-focus.min.js' %}"></script>
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
   <script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("{% url 'sw' %}",{scope:"/"}));</script>
@@ -44,6 +44,7 @@
   <a href="#main-content" class="skip-link">Aller au contenu principal</a>
   {% include "partials/_prefs_button.html" %}
   {% include "partials/_saved_banner.html" %}
+  {% include "partials/_error_banner.html" %}
   {% if messages %}
     <div role="alert" aria-live="assertive" aria-atomic="true"
          style="position:fixed;top:20px;right:80px;z-index:400;display:flex;flex-direction:column;gap:8px">

@@ -5,12 +5,54 @@
  * (bubbles to window). savedBanner(), mounted on <body>, listens with
  * @saved.window and shows a confirmation message.
  * Event detail: { label: string }
+ *
+ * Failed requests that have no place of their own to show an error call
+ * showRequestError(), which dispatches 'request-error' to errorBanner().
+ * Event detail: { message: string }
  */
+
+const NETWORK_ERROR = "Erreur réseau. Vérifiez votre connexion, puis réessayez.";
+const PENDING_ERROR_KEY = "edito-pending-error";
 
 function getCsrfToken() {
   const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
   return match ? match[1] : "";
 }
+
+function showRequestError(message) {
+  window.dispatchEvent(new CustomEvent("request-error", { detail: { message } }));
+}
+
+/** Reload the page to restore the server's state, then show the message. */
+function reloadWithError(message) {
+  try { sessionStorage.setItem(PENDING_ERROR_KEY, message); } catch (e) {}
+  window.location.reload();
+}
+
+/** Message sent by the server ({error} or {errors}), or a generic one. */
+function errorMessage(body, status) {
+  let data = null;
+  try { data = JSON.parse(body); } catch (e) {}
+  const details = data && (data.error || Object.values(data.errors || {}).flat().join(" "));
+  return details || `L'action n'a pas pu être effectuée (erreur ${status}).`;
+}
+
+/** POST without a body, then reload the page; show the error if it fails. */
+async function postAndReload(url) {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "X-CSRFToken": getCsrfToken() } });
+    if (res.ok) window.location.reload();
+    else showRequestError(errorMessage(await res.text(), res.status));
+  } catch (e) {
+    showRequestError(NETWORK_ERROR);
+  }
+}
+
+document.addEventListener("htmx:responseError", (e) => {
+  showRequestError(errorMessage(e.detail.xhr.responseText, e.detail.xhr.status));
+});
+
+document.addEventListener("htmx:sendError", () => showRequestError(NETWORK_ERROR));
 
 document.addEventListener("htmx:configRequest", (e) => {
   if (e.detail.verb === "get") return;
@@ -173,30 +215,36 @@ document.addEventListener("alpine:init", () => {
     open: false,
     typed: "",
     deleting: false,
+    error: null,
 
     get isDisabled() {
       return requireTyping ? this.typed.trim() !== requireTyping : false;
     },
 
-    openModal() { this.typed = ""; this.open = true; },
+    openModal() { this.typed = ""; this.error = null; this.open = true; },
     close() { this.open = false; },
 
     async confirm() {
       if (this.isDisabled) return;
       this.deleting = true;
+      this.error = null;
       try {
         // Server must return JSON { "redirect_url": "/path/" } on success.
         const res = await fetch(deleteUrl, {
           method: "DELETE",
           headers: { "X-CSRFToken": getCsrfToken() },
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) {
+          this.error = errorMessage(await res.text(), res.status);
+          this.deleting = false;
+          return;
+        }
         const data = await res.json();
         this.$dispatch("saved", { label: "Supprimé" });
         if (data.redirect_url) window.location.href = data.redirect_url;
       } catch (e) {
+        this.error = NETWORK_ERROR;
         this.deleting = false;
-        this.open = false;
       }
     },
   }));
@@ -517,6 +565,21 @@ document.addEventListener("alpine:init", () => {
     },
 
     close() { this.open = false; },
+  }));
+
+  Alpine.data("errorBanner", () => ({
+    message: null,
+
+    init() {
+      try {
+        const pending = sessionStorage.getItem(PENDING_ERROR_KEY);
+        sessionStorage.removeItem(PENDING_ERROR_KEY);
+        if (pending) this.message = pending;
+      } catch (e) {}
+    },
+
+    show(message) { this.message = message; },
+    hide() { this.message = null; },
   }));
 
   Alpine.data("savedBanner", () => {

@@ -1,0 +1,15 @@
+{% load edito %}
+<div x-data="errorBanner()"
+     @request-error.window="show($event.detail.message)"
+     @saved.window="hide()"
+     role="alert"
+     style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:400;width:max-content;max-width:min(560px, calc(100vw - 32px))">
+  <template x-if="message">
+    <div class="form-msg err" style="display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-lg)">
+      <span x-text="message"></span>
+      <button type="button" class="btn ghost sm" style="color:inherit" aria-label="Fermer le message" @click="hide()">
+        {% icon "close" 14 %}
+      </button>
+    </div>
+  </template>
+</div>
