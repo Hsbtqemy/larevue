@@ -18,6 +18,31 @@ class Command(BaseCommand):
             help="Affiche les rappels qui seraient envoyés sans les envoyer.",
         )
 
+    @staticmethod
+    def _is_due(review, today):
+        journal = review.article.issue.journal
+        delays = [journal.auto_reminder_days]
+        if journal.second_reminder_days is not None:
+            delays.append(journal.second_reminder_days)
+
+        # Dernière date de rappel atteinte : on rattrape un envoi manqué ou échoué,
+        # sans jamais envoyer les deux rappels d'un coup.
+        reached = [
+            target for days in delays
+            if (target := review.deadline - timedelta(days=days)) <= today
+        ]
+        if not reached:
+            return False
+        target_date = max(reached)
+
+        # Demande envoyée à la date prévue ou après : le relecteur vient d'être sollicité.
+        if review.sent_at and timezone.localdate(review.sent_at) >= target_date:
+            return False
+        if review.reminder_sent_at is None:
+            return True
+        # Avec un seul rappel réglé, tout rappel déjà envoyé (même à la main) suffit.
+        return len(delays) > 1 and timezone.localdate(review.reminder_sent_at) < target_date
+
     def handle(self, *args, **options):
         dry_run = options["dry_run"]
         today = timezone.localdate()
@@ -27,7 +52,6 @@ class Command(BaseCommand):
         candidates = (
             ReviewRequest.objects.filter(
                 state=ReviewRequest.State.SENT,
-                reminder_sent_at__isnull=True,
                 deadline__gte=today,
                 reviewer__isnull=False,
                 article__deleted_at__isnull=True,
@@ -41,13 +65,7 @@ class Command(BaseCommand):
         )
 
         for review in candidates:
-            journal = review.article.issue.journal
-            target_date = review.deadline - timedelta(days=journal.auto_reminder_days)
-            # Après la date prévue, on rattrape un envoi manqué ou échoué.
-            if today < target_date:
-                continue
-            # Demande envoyée à la date prévue ou après : le relecteur vient d'être sollicité.
-            if review.sent_at and timezone.localdate(review.sent_at) >= target_date:
+            if not self._is_due(review, today):
                 continue
             if dry_run:
                 self.stdout.write(

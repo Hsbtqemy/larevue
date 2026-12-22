@@ -202,7 +202,7 @@
             </div>
 
             <div class="field">
-              <label for="id_auto_reminder_days">Rappel automatique</label>
+              <label for="id_auto_reminder_days">Premier rappel automatique</label>
               <div style="display:flex;align-items:center;gap:8px">
                 <input type="number" id="id_auto_reminder_days" name="auto_reminder_days" class="text-input"
                        style="width:80px"
@@ -213,6 +213,21 @@
               <div class="field-hint">Laisser vide pour désactiver l'envoi automatique. Un rappel manuel reste toujours possible.</div>
               {% if form.auto_reminder_days.errors %}
                 <div class="form-msg err">{{ form.auto_reminder_days.errors|join:" " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="field">
+              <label for="id_second_reminder_days">Second rappel automatique <span class="faint">(optionnel)</span></label>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input type="number" id="id_second_reminder_days" name="second_reminder_days" class="text-input"
+                       style="width:80px"
+                       value="{{ form.second_reminder_days.value|default:'' }}"
+                       min="1" max="90" placeholder="—">
+                <span style="font-size:13px;color:var(--ink-muted)">jours avant la deadline</span>
+              </div>
+              <div class="field-hint">Laisser vide pour n'envoyer qu'un seul rappel.</div>
+              {% if form.second_reminder_days.errors %}
+                <div class="form-msg err">{{ form.second_reminder_days.errors|join:" " }}</div>
               {% endif %}
             </div>
 

@@ -173,3 +173,36 @@ class TestJournalEditViewPost:
         assert res.status_code == 200
         journal.refresh_from_db()
         assert journal.accent_color == original_accent
+
+
+@pytest.mark.django_db
+class TestReminderSettings:
+    def _save(self, client, user, journal, first, second):
+        client.force_login(user)
+        return client.post(_url(journal), {
+            "name": journal.name, "accent_color": journal.accent_color,
+            "auto_reminder_days": first, "second_reminder_days": second,
+        })
+
+    @pytest.mark.parametrize(
+        ("first", "second", "expected"),
+        [("7", "3", (7, 3)), ("7", "", (7, None)), ("", "", (None, None))],
+    )
+    def test_valid(self, client, user, membership, journal, first, second, expected):
+        assert self._save(client, user, journal, first, second).status_code == 302
+        journal.refresh_from_db()
+        assert (journal.auto_reminder_days, journal.second_reminder_days) == expected
+
+    @pytest.mark.parametrize(
+        ("first", "second", "error"),
+        [
+            ("3", "7", "plus proche de la deadline"),
+            ("7", "7", "plus proche de la deadline"),
+            ("", "3", "Renseignez d&#x27;abord le premier rappel"),
+        ],
+    )
+    def test_invalid(self, client, user, membership, journal, first, second, error):
+        response = self._save(client, user, journal, first, second)
+        assert error in response.content.decode()
+        journal.refresh_from_db()
+        assert journal.second_reminder_days is None

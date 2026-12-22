@@ -2,6 +2,7 @@ import os
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
@@ -82,6 +83,13 @@ class Journal(BaseModel):
         blank=True,
         verbose_name="Rappel automatique (jours avant deadline)",
         help_text="Si renseigné, un rappel est envoyé automatiquement X jours avant la deadline. Laisser vide pour désactiver.",
+    )
+    second_reminder_days = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(90)],
+        verbose_name="Second rappel automatique (jours avant deadline)",
+        help_text="Facultatif. Doit être plus proche de la deadline que le premier rappel.",
     )
 
     class Meta:
