@@ -1,0 +1,47 @@
+{% load edito %}
+{# Une ligne de la liste « À faire ». Contexte : task, journal ; après un rappel : after_reminder (rend le focus à la ligne), reminder_failed #}
+{% if task.is_done %}
+<li class="todo-task is-done">
+  <span class="todo-row"{% if after_reminder %} role="status" tabindex="-1" autofocus{% endif %}>
+    <span class="todo-box" aria-hidden="true">{% icon "check" 16 %}</span>
+    <span class="todo-label">{{ task.label }}</span>
+    <span class="visually-hidden">, fait</span>
+  </span>
+</li>
+{% elif task.review %}
+<li class="todo-task" x-data="{ confirming: false }">
+  <button type="button" class="todo-row" x-show="!confirming" x-ref="open"{% if after_reminder %} autofocus{% endif %}
+          @click="confirming = true; $nextTick(() => $refs.yes.focus())">
+    <span class="todo-box" aria-hidden="true"></span>
+    <span class="todo-label">{{ task.label }}{% if task.is_late %}, <strong class="todo-late">en retard</strong>{% endif %}</span>
+    {% icon "chevronR" 18 cls="todo-chevron" %}
+  </button>
+  <div class="todo-confirm" x-show="confirming" x-cloak
+       @keydown.escape="confirming = false; $nextTick(() => $refs.open.focus())">
+    <span>
+      {% if task.review.reminder_sent_at %}Rappel déjà envoyé le {{ task.review.reminder_sent_at|date:"d/m" }}. En envoyer un autre à {{ task.review.reviewer_name_snapshot }}&nbsp;?{% else %}Envoyer un rappel par e-mail à {{ task.review.reviewer_name_snapshot }}&nbsp;?{% endif %}
+    </span>
+    <span class="todo-confirm-actions">
+      <button type="button" class="btn primary sm" x-ref="yes"
+              hx-post="{% url 'articles:review_reminder' slug=journal.slug issue_id=task.review.article.issue_id article_id=task.review.article_id review_id=task.review.pk %}?fmt=task{% if task.with_article %}&amp;with_article=1{% endif %}"
+              hx-target="closest li" hx-swap="outerHTML" hx-disabled-elt="this">Envoyer</button>
+      <button type="button" class="btn ghost sm"
+              @click="confirming = false; $nextTick(() => $refs.open.focus())">Annuler</button>
+    </span>
+  </div>
+  {% if reminder_failed %}
+  <p class="todo-error" role="alert">
+    Le rappel n'est pas parti.
+    {% if task.review.reviewer %}<a href="{% url 'contacts:detail' slug=journal.slug pk=task.review.reviewer_id %}">Vérifier l'adresse de {{ task.review.reviewer_name_snapshot }}</a>{% endif %}
+  </p>
+  {% endif %}
+</li>
+{% else %}
+<li class="todo-task">
+  <a class="todo-row" href="{{ task.url }}">
+    <span class="todo-box" aria-hidden="true"></span>
+    <span class="todo-label">{{ task.label }}{% if task.is_late %}, <strong class="todo-late">en retard</strong>{% endif %}</span>
+    {% icon "chevronR" 18 cls="todo-chevron" %}
+  </a>
+</li>
+{% endif %}

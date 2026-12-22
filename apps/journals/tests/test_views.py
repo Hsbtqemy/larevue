@@ -214,59 +214,6 @@ class TestJournalDashboardView:
 
 @pytest.mark.django_db
 class TestDashboardContext:
-    def test_context_has_expected_keys(self, client, user, membership, issue):
-        client.force_login(user)
-        response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
-        )
-        ctx = response.context
-        assert "active_issues" in ctx
-        assert "watch_items" in ctx
-        assert "late_count" in ctx
-        assert "upcoming_deadlines" in ctx
-
-    def test_article_count_annotation(self, client, user, membership, issue, article):
-        client.force_login(user)
-        response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
-        )
-        issues = response.context["active_issues"]
-        assert len(issues) == 1
-        assert issues[0].article_count == 1
-        assert issues[0].validated_count == 0
-        assert issues[0].pct == 0
-
-    def test_late_review_appears_in_watch_list(self, client, user, membership, issue, article):
-        import datetime
-
-        from apps.articles.models import ArticleVersion
-        from apps.reviews.models import ReviewRequest
-
-        version = ArticleVersion.objects.create(
-            article=article,
-            file="test.pdf",
-            uploaded_by=user,
-        )
-        from django.utils import timezone as tz
-        past_date = tz.now().date() - datetime.timedelta(days=5)
-        ReviewRequest.objects.create(
-            article=article,
-            article_version=version,
-            reviewer=article.author,
-            reviewer_name_snapshot="Jean Dupont",
-            deadline=past_date,
-            state=ReviewRequest.State.SENT,
-        )
-
-        client.force_login(user)
-        response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
-        )
-        watch = response.context["watch_items"]
-        review_items = [w for w in watch if w["type"] == "review"]
-        assert len(review_items) == 1
-        assert review_items[0]["days_overdue"] == 5
-
     def test_upcoming_deadline_publication_date(self, client, user, membership, issue):
         import datetime
 
@@ -277,7 +224,7 @@ class TestDashboardContext:
 
         client.force_login(user)
         response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
+            reverse("journal_calendar", kwargs={"slug": membership.journal.slug})
         )
         deadlines = response.context["upcoming_deadlines"]
         assert any(d["type"] == "issue_deadline" for d in deadlines)
@@ -305,7 +252,7 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal1.slug})
         )
-        active_issues = response.context["active_issues"]
+        active_issues = response.context["busy_issues"] + response.context["idle_issues"]
         assert all(i.journal_id == journal1.pk for i in active_issues)
 
     def test_active_issues_sorted_by_planned_date_asc_nulls_last(self, client, user, membership):
@@ -329,12 +276,11 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal.slug})
         )
-        issues = response.context["active_issues"]
+        issues = response.context["busy_issues"] + response.context["idle_issues"]
         ids = [i.pk for i in issues]
         assert ids == [near.pk, far.pk, null.pk], f"Expected [near, far, null], got {ids}"
 
     def test_archived_issues_excluded_from_active_issues(self, client, user, membership):
-        import datetime
 
         from apps.issues.models import Issue as IssueModel
 
@@ -356,7 +302,7 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal.slug})
         )
-        active_issues = response.context["active_issues"]
+        active_issues = response.context["busy_issues"] + response.context["idle_issues"]
         states = {i.state for i in active_issues}
         assert IssueModel.State.PUBLISHED not in states
         assert IssueModel.State.REFUSED   not in states

@@ -10,6 +10,7 @@ urlpatterns = [
         name="personal_project_create",
     ),
     path("revues/<slug:slug>/", views.JournalDashboardView.as_view(), name="journal_dashboard"),
+    path("revues/<slug:slug>/calendrier/", views.JournalCalendarView.as_view(), name="journal_calendar"),
     path("revues/<slug:slug>/archives/", views.JournalArchivesView.as_view(), name="journal_archives"),
     path("revues/<slug:slug>/archives/export.csv", views.JournalArchivesExportView.as_view(), name="journal_archives_export"),
     path("revues/<slug:slug>/archives/bilan.pdf", views.JournalBilanReportView.as_view(), name="journal_archives_bilan"),

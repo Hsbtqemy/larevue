@@ -1,5 +1,5 @@
 {% load edito %}
-{# sidebar_active: "dashboard" | "issues" | "contacts" | "archives" | "journal_edit" | "admin" #}
+{# sidebar_active: "dashboard" | "issues" | "calendar" | "contacts" | "archives" | "journal_edit" | "admin" #}
 <aside class="sidebar" x-data :class="{'sidebar--open': $store.nav.open}">
 
   {# ===== MOBILE TOPBAR + OVERLAY (téléportés dans <body>) ===== #}
@@ -80,13 +80,13 @@
     {% if journal %}
     {% if sidebar_active == "dashboard" %}
       <button class="nav-item active" type="button" @click="$store.nav.close()">
-        {% icon "home" 17 cls="icon" %}
-        <span class="nav-item-label">Tableau de bord</span>
+        {% icon "check" 17 cls="icon" %}
+        <span class="nav-item-label">À faire</span>
       </button>
     {% else %}
       <a href="{% url 'journal_dashboard' slug=journal.slug %}" class="nav-item" style="text-decoration:none" @click="$store.nav.close()">
-        {% icon "home" 17 cls="icon" %}
-        <span class="nav-item-label">Tableau de bord</span>
+        {% icon "check" 17 cls="icon" %}
+        <span class="nav-item-label">À faire</span>
       </a>
     {% endif %}
     <a href="{% url 'issues:list' slug=journal.slug %}"
@@ -95,6 +95,13 @@
        @click="$store.nav.close()">
       {% icon "file" 17 cls="icon" %}
       <span class="nav-item-label">Numéros en cours</span>
+    </a>
+    <a href="{% url 'journal_calendar' slug=journal.slug %}"
+       class="nav-item{% if sidebar_active == 'calendar' %} active{% endif %}"
+       style="text-decoration:none"
+       @click="$store.nav.close()">
+      {% icon "calendar" 17 cls="icon" %}
+      <span class="nav-item-label">Calendrier</span>
     </a>
     <a href="{% url 'contacts:list' slug=journal.slug %}"
        class="nav-item{% if sidebar_active == 'contacts' %} active{% endif %}"

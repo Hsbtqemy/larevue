@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <div style="flex-shrink:0;width:90px">
             {% if is_editable %}
               {% url 'issues:cover' slug=journal.slug issue_id=issue.pk as cover_url %}
-              {% include "partials/_image_upload.html" with current_url=issue.cover_image|image_url upload_url=cover_url field_name="cover_image" compact=True aspect_ratio="3 / 4" label="Couverture" %}
+              {% include "partials/_image_upload.html" with current_url=issue.cover_image|image_url upload_url=cover_url field_name="cover_image" compact=True aspect_ratio="3 / 4" label="Image du numéro" %}
             {% elif issue.cover_image %}
               <img src="{{ issue.cover_image.url }}" style="width:90px;height:120px;object-fit:cover;border-radius:var(--radius-md);border:1px solid var(--line)" alt="">
             {% else %}

@@ -50,7 +50,7 @@
                    @click.outside="close()" role="menu">
                 <a href="{% url 'journal_dashboard' slug=j.slug %}"
                    class="popover-item" style="text-decoration:none" role="menuitem">
-                  {% icon "home" 13 %} <span style="flex:1">Tableau de bord</span>
+                  {% icon "check" 13 %} <span style="flex:1">À faire</span>
                 </a>
                 <div class="popover-sep"></div>
                 <a href="{% url 'administration:journal_members' slug=j.slug %}"

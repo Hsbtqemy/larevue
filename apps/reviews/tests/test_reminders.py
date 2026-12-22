@@ -195,10 +195,10 @@ class TestManualReminder:
 
 
 @pytest.mark.django_db
-def test_dashboard_loads_htmx_for_reminder_button(client, user, membership, due_review):
-    """Sans htmx, le bouton « Rappel » du tableau de bord ne fait rien."""
+def test_calendar_loads_htmx_for_reminder_button(client, user, membership, due_review):
+    """Sans htmx, le bouton « Rappel » du calendrier ne fait rien."""
     client.force_login(user)
-    url = reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
+    url = reverse("journal_calendar", kwargs={"slug": membership.journal.slug})
     content = client.get(url).content.decode()
     assert "?fmt=row" in content
     assert "js/htmx.min" in content

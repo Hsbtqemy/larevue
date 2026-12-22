@@ -801,7 +801,28 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
                 message=f"{actor_name(request.user)} a envoyé un rappel à {review.reviewer_name_snapshot}",
             )
 
-        if request.GET.get("fmt") == "row":
+        if request.GET.get("fmt") == "task":
+            from apps.journals.todo import Task, reminder_label  # avoid circular import
+
+            with_article = request.GET.get("with_article") == "1"
+            task = Task(
+                reminder_label(review, with_article=with_article),
+                is_late=True,
+                is_done=not reminder_failed,
+                review=review,
+                with_article=with_article,
+            )
+            fragment = render_to_string(
+                "journals/_todo_task.html",
+                {
+                    "task": task,
+                    "journal": request.journal,
+                    "after_reminder": True,
+                    "reminder_failed": reminder_failed,
+                },
+                request=request,
+            )
+        elif request.GET.get("fmt") == "row":
             fragment = render_to_string(
                 "articles/_dashboard_review_row.html",
                 {"review": review, "journal": request.journal, "reminder_failed": reminder_failed},
