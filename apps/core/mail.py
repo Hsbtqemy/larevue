@@ -31,7 +31,7 @@ def send_template_email(
 def send_access_request(access_request) -> None:
     """Transmet une demande d'accès ; « Répondre » écrit directement à la personne."""
     send_template_email(
-        to=settings.ACCESS_REQUEST_EMAIL or settings.DEFAULT_FROM_EMAIL,
+        to=settings.ACCESS_REQUEST_EMAIL,
         subject=f"Demande d'accès : {access_request.project_name}",
         template_base="access_request",
         context={"journal_name": "Edito", "access_request": access_request},

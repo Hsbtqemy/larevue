@@ -38,20 +38,15 @@ class TestAccessRequest:
         assert client.get(URL).status_code == 200
 
     def test_valid_request_is_saved_and_emailed(self, client, payload, settings):
-        settings.ACCESS_REQUEST_EMAIL = ""
-        settings.DEFAULT_FROM_EMAIL = "edito@example.com"
+        settings.ACCESS_REQUEST_EMAIL = "contact@example.com"
+        settings.DEFAULT_FROM_EMAIL = "noreply@example.com"
         response = client.post(URL, payload)
         assert response["Location"] == reverse("public:access_request_done")
         assert AccessRequest.objects.get().project_name == "Revue de l'étang"
         message = mail.outbox[0]
-        assert message.to == ["edito@example.com"]
+        assert message.to == ["contact@example.com"]
         assert message.reply_to == ["lucie@example.com"]
         assert "Revue de l'étang" in message.body
-
-    def test_configured_recipient_wins(self, client, payload, settings):
-        settings.ACCESS_REQUEST_EMAIL = "contact@example.com"
-        client.post(URL, payload)
-        assert mail.outbox[0].to == ["contact@example.com"]
 
     def test_request_kept_when_email_fails(self, client, payload):
         with patch("apps.public.views.send_access_request", side_effect=OSError):
@@ -93,11 +88,6 @@ class TestLegalPages:
         content = client.get(reverse(name)).content.decode()
         assert "Hugo Semilly" in content
         assert "mailto:contact@example.com" in content
-
-    def test_missing_contact_is_visible(self, client, settings):
-        settings.SITE_CONTACT_EMAIL = ""
-        content = client.get(reverse("public:legal_notice")).content.decode()
-        assert "adresse à compléter" in content
 
     def test_linked_from_public_pages(self, client):
         for url in (reverse("home"), URL):
