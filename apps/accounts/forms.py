@@ -51,6 +51,11 @@ class ReviewerInviteForm(forms.Form):
     last_name = forms.CharField(label="Nom", max_length=150)
 
 
+class MemberInviteForm(ReviewerInviteForm):
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
 class ReviewerActivateForm(forms.Form):
     password = forms.CharField(
         label="Mot de passe",

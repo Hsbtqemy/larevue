@@ -1,0 +1,5 @@
+<div>
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.errors %}<p class="pub-error" id="{{ field.id_for_label }}_error">{{ field.errors|join:" " }}</p>{% endif %}
+</div>

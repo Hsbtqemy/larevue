@@ -11,10 +11,10 @@ from apps.journals.models import Journal, Membership
 
 @pytest.mark.django_db
 class TestHomeView:
-    def test_unauthenticated_redirects_to_login(self, client):
+    def test_visitor_sees_public_page(self, client):
         response = client.get(reverse("home"))
-        assert response.status_code == 302
-        assert "/accounts/" in response["Location"]
+        assert response.status_code == 200
+        assert "Demander un accès" in response.content.decode()
 
     def test_zero_journals_shows_empty_message(self, client, user):
         client.force_login(user)

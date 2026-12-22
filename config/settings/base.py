@@ -37,6 +37,7 @@ LOCAL_APPS = [
     "apps.articles",
     "apps.reviews",
     "apps.administration",
+    "apps.public",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -133,3 +134,6 @@ MEDIA_ROOT = config("MEDIA_ROOT", default=str(BASE_DIR / "media"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 SITE_URL = config("SITE_URL", default="http://localhost:8000")
+
+# Destinataire des demandes d'accès. Vide : l'adresse d'envoi du site (DEFAULT_FROM_EMAIL).
+ACCESS_REQUEST_EMAIL = config("ACCESS_REQUEST_EMAIL", default="")

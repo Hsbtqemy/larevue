@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 
+from apps.accounts.team_views import JournalTeamView
 from apps.accounts.views import ReviewerInviteView
 from apps.articles.views import ArticleCreateFromJournalView
 
@@ -23,6 +24,7 @@ urlpatterns = [
     path("offline/", TemplateView.as_view(template_name="offline.html"), name="offline"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
+    path("", include("apps.public.urls")),
     path("", include("apps.accounts.urls")),
     path("", include("apps.journals.urls")),
     path("revues/<slug:slug>/numeros/", include("apps.issues.urls")),
@@ -32,6 +34,7 @@ urlpatterns = [
         ArticleCreateFromJournalView.as_view(),
         name="article_create_from_journal",
     ),
+    path("revues/<slug:slug>/equipe/", JournalTeamView.as_view(), name="journal_team"),
     path("revues/<slug:slug>/inviter/", ReviewerInviteView.as_view(), name="reviewer_invite"),
     path("revues/<slug:slug>/contacts/", include("apps.contacts.urls")),
     path("administration/", include("apps.administration.urls")),
