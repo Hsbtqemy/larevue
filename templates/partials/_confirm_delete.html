@@ -40,6 +40,9 @@
                      :autofocus="open">
             </div>
           {% endif %}
+          <template x-if="error">
+            <div class="form-msg err" role="alert" x-text="error" style="margin-top:12px"></div>
+          </template>
         </div>
         <div class="modal-foot">
           <button type="button" class="btn ghost" @click="close()">Annuler</button>

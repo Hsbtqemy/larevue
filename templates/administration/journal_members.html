@@ -155,10 +155,14 @@
           const fd = new FormData();
           fd.append('user_id', this.selected.id);
           fd.append('csrfmiddlewaretoken', document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '');
-          const res = await fetch('{{ member_add_url }}', { method: 'POST', body: fd });
-          const data = await res.json();
-          if (res.ok) { window.location.reload(); }
-          else { this.error = data.error || 'Erreur.'; this.adding = false; }
+          try {
+            const res = await fetch('{{ member_add_url }}', { method: 'POST', body: fd });
+            if (res.ok) { window.location.reload(); return; }
+            this.error = errorMessage(await res.text(), res.status);
+          } catch (e) {
+            this.error = NETWORK_ERROR;
+          }
+          this.adding = false;
         }
       }" style="position:relative">
         <div style="display:flex;gap:10px;align-items:flex-start">

@@ -32,7 +32,8 @@
          x-data="{
            q: '',
            roleFilter: '',
-           show(roles, text) {
+           show(row) {
+             const { roles, text } = row.dataset;
              if (this.roleFilter && !roles.split(',').filter(Boolean).includes(this.roleFilter)) return false;
              if (this.q.trim() && !text.includes(this.q.toLowerCase().trim())) return false;
              return true;
@@ -74,11 +75,13 @@
             </thead>
             <tbody>
               {% for contact in contacts %}
-                <tr x-show="show('{{ contact.usual_roles|join:',' }}', '{{ contact.full_name|lower }} {{ contact.affiliation|lower }}')"
-                    @click="window.location='{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}'"
+                <tr data-roles="{{ contact.usual_roles|join:',' }}"
+                    data-text="{{ contact.full_name|lower }} {{ contact.affiliation|lower }}"
+                    x-show="show($el)"
+                    @click="if (!$event.target.closest('a')) window.location='{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}'"
                     style="cursor:pointer">
                   <td>
-                    <div style="font-weight:500;color:var(--ink)">{{ contact.full_name }}</div>
+                    <a href="{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}" style="font-weight:500;color:var(--ink);text-decoration:none">{{ contact.full_name }}</a>
                     {% if contact.email %}
                       <div style="font-size:12px;font-family:var(--font-mono);color:var(--ink-muted)">{{ contact.email }}</div>
                     {% endif %}
