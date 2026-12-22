@@ -11,12 +11,28 @@ class JournalEditForm(forms.ModelForm):
             "name", "accent_color", "description", "logo",
             "directors", "publisher", "issn_print", "issn_online",
             "periodicity", "founded_year", "website",
-            "email_sender_name", "email_intro", "auto_reminder_days",
+            "email_sender_name", "email_intro",
+            "auto_reminder_days", "second_reminder_days",
         ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
             "email_intro": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        first = cleaned.get("auto_reminder_days")
+        second = cleaned.get("second_reminder_days")
+        if second is None or "auto_reminder_days" in self.errors:
+            return cleaned
+        if first is None:
+            self.add_error("second_reminder_days", "Renseignez d'abord le premier rappel.")
+        elif second >= first:
+            self.add_error(
+                "second_reminder_days",
+                "Le second rappel doit être plus proche de la deadline que le premier.",
+            )
+        return cleaned
 
 
 class PersonalProjectCreateForm(forms.ModelForm):

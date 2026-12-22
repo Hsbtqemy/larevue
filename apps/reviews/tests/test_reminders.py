@@ -100,6 +100,66 @@ class TestSendRemindersCommand:
 
 
 @pytest.mark.django_db
+class TestSecondReminder:
+    @pytest.fixture
+    def two_reminders(self, due_review, journal):
+        journal.second_reminder_days = 3
+        journal.save()
+        return due_review
+
+    def _reminded(self, review, days_ago):
+        review.reminder_sent_at = timezone.now() - datetime.timedelta(days=days_ago)
+        review.save()
+
+    def test_first_then_second(self, two_reminders):
+        _run()
+        assert len(mail.outbox) == 1
+
+        # Quatre jours plus tard : deadline dans 3 jours, premier rappel il y a 4 jours.
+        _set_deadline_in(two_reminders, 3)
+        two_reminders.refresh_from_db()
+        self._reminded(two_reminders, days_ago=4)
+        _run()
+        _run()
+        assert len(mail.outbox) == 2
+
+    def test_nothing_between_the_two(self, two_reminders):
+        _set_deadline_in(two_reminders, 5)
+        self._reminded(two_reminders, days_ago=2)
+        _run()
+        assert mail.outbox == []
+
+    def test_missed_first_is_not_sent_with_second(self, two_reminders):
+        _set_deadline_in(two_reminders, 2)
+        _run()
+        _run()
+        assert len(mail.outbox) == 1
+
+    def test_recent_manual_reminder_replaces_second(self, two_reminders):
+        _set_deadline_in(two_reminders, 2)
+        self._reminded(two_reminders, days_ago=0)
+        _run()
+        assert mail.outbox == []
+
+    def test_request_sent_between_the_two_gets_only_second(self, two_reminders):
+        two_reminders.sent_at = timezone.now()
+        _set_deadline_in(two_reminders, 5)
+        _run()
+        assert mail.outbox == []
+
+        two_reminders.sent_at = timezone.now() - datetime.timedelta(days=2)
+        _set_deadline_in(two_reminders, 3)
+        _run()
+        assert len(mail.outbox) == 1
+
+    def test_single_reminder_journal_unchanged(self, due_review):
+        _set_deadline_in(due_review, 3)
+        self._reminded(due_review, days_ago=10)
+        _run()
+        assert mail.outbox == []
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("query", ["", "?fmt=row"])
 class TestManualReminder:
     def _post(self, client, user, review, query):

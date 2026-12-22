@@ -300,9 +300,9 @@ sudo journalctl -u edito -f                # journal systemd
 
 ## Rappels automatiques relecteurs
 
-La commande `send_reminders` envoie un rappel email aux relecteurs dont la deadline approche et qui n'ont pas encore déposé leur relecture. Chaque relecture ne reçoit qu'un seul rappel automatique (champ `reminder_sent_at`). Un envoi manqué ou en échec est retenté au passage suivant, jusqu'à la deadline.
+La commande `send_reminders` envoie un rappel email aux relecteurs dont la deadline approche et qui n'ont pas encore déposé leur relecture. Chaque relecture reçoit un ou deux rappels automatiques, selon le réglage de la revue. Un envoi manqué ou en échec est retenté au passage suivant, jusqu'à la deadline.
 
-Le délai se règle par revue, dans « Modifier la revue » → « Rappel automatique ». Laisser le champ vide désactive les rappels automatiques de cette revue.
+Les délais se règlent par revue, dans « Modifier la revue » → « Emails & relances ». Laisser le premier délai vide désactive les rappels automatiques de cette revue ; laisser le second vide limite à un seul rappel.
 
 **Configurer le cron** (à ajouter avec `sudo -u edito crontab -e`) :
 
