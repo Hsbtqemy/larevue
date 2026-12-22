@@ -13,6 +13,7 @@ class ReviewRequest(BaseModel):
         DECLINED = "declined", "Refusée"
 
     ACTIVE_STATES = {State.ASSIGNED, State.SENT}
+    DUE_SOON_DAYS = 7
 
     class Verdict(models.TextChoices):
         FAVORABLE = "favorable", "Favorable"
@@ -68,7 +69,10 @@ class ReviewRequest(BaseModel):
         null=True,
         verbose_name="Fichier anonymisé",
     )
+    reviewer_comment = models.TextField(blank=True, verbose_name="Commentaire pour la rédaction")
     internal_notes = models.TextField(blank=True, verbose_name="Notes internes")
+    # Posé au lancement d'un nouveau tour : les avis du tour précédent ne changent plus.
+    locked_at = models.DateTimeField(blank=True, null=True, verbose_name="Verrouillée le")
 
     class Meta:
         verbose_name = "Demande de relecture"
@@ -84,4 +88,24 @@ class ReviewRequest(BaseModel):
 
     @property
     def is_overdue(self) -> bool:
-        return self.state == self.State.SENT and self.deadline < timezone.now().date()
+        return self.state == self.State.SENT and self.deadline < timezone.localdate()
+
+    @property
+    def due_soon_label(self) -> str:
+        """« Plus que 3 jours » à l'approche de la date limite, vide sinon."""
+        days_left = (self.deadline - timezone.localdate()).days
+        if self.state != self.State.SENT or not 0 <= days_left < self.DUE_SOON_DAYS:
+            return ""
+        if days_left == 0:
+            return "Dernier jour"
+        return "Plus qu'un jour" if days_left == 1 else f"Plus que {days_left} jours"
+
+    @property
+    def can_be_replaced(self) -> bool:
+        """Le relecteur peut remplacer son dépôt tant que la relecture n'est pas close."""
+        return (
+            self.state == self.State.RECEIVED
+            and self.locked_at is None
+            and self.article.state in self.article.REVIEW_OPEN_STATES
+            and self.article.issue.state not in self.article.issue.ARCHIVED_STATES
+        )

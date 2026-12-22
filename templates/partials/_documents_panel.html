@@ -53,7 +53,7 @@
          @click.self="resetAndClose()"
          @keydown.escape.window="resetAndClose()"
          x-transition.opacity>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-doc-add" x-trap="open">
+      <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-doc-add" x-trap="open">
         <div class="modal-head">
           <h3 id="modal-title-doc-add">{{ doc_add_modal_title|default:"Ajouter un document" }}</h3>
         </div>

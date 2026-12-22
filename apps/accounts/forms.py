@@ -85,3 +85,8 @@ class ReviewerSubmitForm(forms.Form):
         label="Verdict",
         choices=ReviewRequest.Verdict.choices,
     )
+    reviewer_comment = forms.CharField(
+        label="Commentaire pour la rédaction",
+        required=False,
+        widget=forms.Textarea,
+    )

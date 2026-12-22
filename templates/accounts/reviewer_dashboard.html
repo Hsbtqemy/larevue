@@ -8,12 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20260524a">
+<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222a">
 {% endblock %}
 
 {% block content %}
-<div class="login-stage" style="min-height:100vh;background:var(--bg)">
-  <nav style="display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface)">
+<div class="reviewer-stage">
+  <nav class="reviewer-nav" style="justify-content:space-between">
     <span style="font-size:14px;font-weight:600;color:var(--ink)">Mes relectures</span>
     <a href="{% url 'account_logout' %}" style="font-size:13px;color:var(--ink-muted);text-decoration:none">Se déconnecter</a>
   </nav>
@@ -39,7 +39,7 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-size:13px">
               <span class="badge {{ review.get_badge_tone }}">{{ review.get_state_display }}</span>
               <span class="muted">Date limite&nbsp;: {{ review.deadline|date:"d/m/Y" }}</span>
-              {% if review.is_overdue %}<span class="badge warn no-dot">En retard</span>{% endif %}
+              {% include "accounts/_deadline_badge.html" %}
             </div>
 
             {% if review.state == review.State.SENT %}
@@ -80,7 +80,7 @@
               {% if review.received_at %}
                 <span class="muted">Déposée le {{ review.received_at|date:"d/m/Y" }}</span>
               {% endif %}
-              {% if review.state == review.State.RECEIVED %}
+              {% if review.can_be_replaced %}
                 <a href="{% url 'accounts:reviewer_review_submit' pk=review.pk %}" class="btn ghost sm">Modifier</a>
               {% endif %}
             </div>

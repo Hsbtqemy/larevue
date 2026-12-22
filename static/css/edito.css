@@ -3065,11 +3065,13 @@ html[data-zoom="tres-grand"] body { font-size: 21px; }
    rester en taille fixe). La sidebar est zoomée séparément. */
 html[data-zoom="grand"] .app-shell > .main,
 html[data-zoom="grand"] .login-stage,
+html[data-zoom="grand"] .reviewer-stage,
 html[data-zoom="grand"] .revue-select-stage {
   zoom: 1.25;
 }
 html[data-zoom="tres-grand"] .app-shell > .main,
 html[data-zoom="tres-grand"] .login-stage,
+html[data-zoom="tres-grand"] .reviewer-stage,
 html[data-zoom="tres-grand"] .revue-select-stage {
   zoom: 1.5;
 }
@@ -4158,6 +4160,25 @@ details.documents-section[open] .doc-toggle-chev {
   .admin-section-head .btn { align-self: stretch; justify-content: center; }
 }
 
+/* ===== Portail relecteur ===== */
+.reviewer-stage { min-height: 100vh; background: var(--bg); }
+.reviewer-nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 76px 14px 24px;  /* place du bouton d'affichage flottant */
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.verdict-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.reviewer-submit-actions { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+
 /* ===== Mobile layout (< 768px) — sidebar drawer ===== */
 @media (max-width: 767px) {
   .app-shell {
@@ -4275,4 +4296,33 @@ details.documents-section[open] .doc-toggle-chev {
   /* Timeline — scroll horizontal contenu, pas de débordement global */
   .main-content { overflow-x: hidden; }
   .timeline-wrap { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+
+  /* Cibles tactiles de 44 px : la taille du texte ne change pas */
+  .btn,
+  .chip,
+  .popover-item,
+  .nav-item,
+  .modal input[type="file"],
+  .reviewer-stage input[type="file"] { min-height: 44px; }
+  .btn { min-width: 44px; justify-content: center; }
+  .btn.dropdown-item { justify-content: flex-start; }
+  .hamburger-btn,
+  .section-delete-btn { width: 44px; height: 44px; }
+
+  /* Formulaires en plein écran ; les confirmations restent en petite fenêtre */
+  .modal-backdrop:has(> .modal--form) { padding: 0; z-index: 300; }  /* au-dessus de la barre du haut */
+  .modal--form {
+    max-width: none !important;  /* certaines modales fixent leur largeur en ligne */
+    height: calc(100vh / var(--zoom, 1));
+    height: calc(100dvh / var(--zoom, 1));
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+  .modal--form > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .modal--form .modal-foot { border-radius: 0; }
+
+  .reviewer-nav { padding-right: 24px; }
+  .verdict-option { min-height: 44px; }
+  .reviewer-submit-actions { flex-direction: column; align-items: stretch; }
 }

@@ -146,7 +146,7 @@
          @click.self="receiveOpen = false"
          @keydown.escape.window="receiveOpen = false"
          x-transition.opacity>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-review-receive-{{ review.pk }}" x-trap="receiveOpen">
+      <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-review-receive-{{ review.pk }}" x-trap="receiveOpen">
         <form id="review-receive-form-{{ review.pk }}"
               hx-post="{{ receive_url }}"
               hx-target="#review-active-{{ review.pk }}"

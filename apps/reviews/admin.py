@@ -23,7 +23,7 @@ class ReviewRequestAdmin(admin.ModelAdmin):
         ("Calendrier et état", {"fields": ("deadline", "state", "get_is_overdue")}),
         (
             "Retour de relecture",
-            {"fields": ("received_file", "received_at", "verdict", "internal_notes")},
+            {"fields": ("received_file", "received_at", "verdict", "reviewer_comment", "internal_notes")},
         ),
         ("Métadonnées", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),
     )
