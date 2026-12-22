@@ -24,9 +24,10 @@
           <input type="text" name="website" id="id_website" tabindex="-1" autocomplete="off">
         </div>
         <button class="pub-btn" type="submit">Envoyer la demande</button>
-        <p class="pub-soft" style="font-size:16px">Vos réponses servent uniquement à traiter votre demande.</p>
+        <p class="pub-soft" style="font-size:16px">Vos réponses servent uniquement à traiter votre demande. <a href="{% url 'public:privacy' %}">En savoir plus sur vos données</a>.</p>
       </form>
     </main>
   </div>
+  {% include "public/_footer.html" %}
 </div>
 {% endblock %}

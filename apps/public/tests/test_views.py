@@ -83,3 +83,24 @@ class TestAccessRequest:
         response = client.post(URL, payload)
         assert response.status_code == 429
         assert not mail.outbox
+
+
+@pytest.mark.django_db
+class TestLegalPages:
+    @pytest.mark.parametrize("name", ["public:legal_notice", "public:privacy"])
+    def test_shows_owner_and_contact(self, client, settings, name):
+        settings.SITE_CONTACT_EMAIL = "contact@example.com"
+        content = client.get(reverse(name)).content.decode()
+        assert "Hugo Semilly" in content
+        assert "mailto:contact@example.com" in content
+
+    def test_missing_contact_is_visible(self, client, settings):
+        settings.SITE_CONTACT_EMAIL = ""
+        content = client.get(reverse("public:legal_notice")).content.decode()
+        assert "adresse à compléter" in content
+
+    def test_linked_from_public_pages(self, client):
+        for url in (reverse("home"), URL):
+            content = client.get(url).content.decode()
+            assert reverse("public:legal_notice") in content
+            assert reverse("public:privacy") in content

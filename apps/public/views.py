@@ -1,6 +1,7 @@
 import logging
 from datetime import timedelta
 
+from django.conf import settings
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views import View
@@ -51,3 +52,13 @@ class AccessRequestView(View):
 
 def access_request_done(request):
     return render(request, "public/access_request_done.html")
+
+
+def legal_notice(request):
+    context = {"contact_email": settings.SITE_CONTACT_EMAIL}
+    return render(request, "public/legal_notice.html", context)
+
+
+def privacy(request):
+    context = {"contact_email": settings.SITE_CONTACT_EMAIL}
+    return render(request, "public/privacy.html", context)

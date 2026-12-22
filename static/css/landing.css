@@ -100,6 +100,19 @@ html[data-zoom="tres-grand"] .pub { zoom: 1.5; }
 .pub-done h1 { margin-bottom: 24px; font-size: 76px; line-height: 1; }
 .pub-done p { margin-bottom: 36px; font-size: 22px; }
 
+/* Pied de page et pages de texte */
+.pub-footer { padding: 26px 0; background: var(--dark); color: var(--cream); font-size: 16px; }
+.pub-footer .pub-wrap { display: flex; flex-wrap: wrap; gap: 10px 30px; }
+.pub-text-page { background: var(--cream); }
+.pub-text-page .pub-brand span { background: var(--brick); color: var(--cream); }
+.pub-text { max-width: 720px; min-height: 62vh; padding: 30px 0 90px; }
+.pub-text h1 { font-size: 60px; line-height: 1.05; margin-bottom: 30px; }
+.pub-text h2 { margin: 44px 0 10px; font-size: 28px; line-height: 1.2; }
+.pub-text p + p, .pub-text p + ul { margin-top: 14px; }
+.pub-text ul { margin-bottom: 0; padding-left: 22px; list-style: disc; }
+.pub-text a, .pub-form p a { text-decoration: underline; text-underline-offset: 4px; }
+.pub-text li + li { margin-top: 8px; }
+
 /* Place pour le bouton fixe des préférences d'affichage */
 @media (max-width: 1440px) {
   .pub-header { padding-right: 40px; }
@@ -143,4 +156,6 @@ html[data-zoom="tres-grand"] .pub { zoom: 1.5; }
   .pub-form-intro h1, .pub-done h1 { margin-bottom: 16px; font-size: 46px; }
   .pub-form { padding: 26px 20px; }
   .pub-done { padding: 40px 0; }
+  .pub-text { padding: 14px 0 56px; }
+  .pub-text h1 { font-size: 42px; }
 }

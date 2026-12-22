@@ -137,3 +137,6 @@ SITE_URL = config("SITE_URL", default="http://localhost:8000")
 
 # Destinataire des demandes d'accès. Vide : l'adresse d'envoi du site (DEFAULT_FROM_EMAIL).
 ACCESS_REQUEST_EMAIL = config("ACCESS_REQUEST_EMAIL", default="")
+
+# Adresse publiée dans les mentions légales et la page sur les données personnelles.
+SITE_CONTACT_EMAIL = config("SITE_CONTACT_EMAIL", default="")
