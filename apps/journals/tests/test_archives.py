@@ -284,7 +284,8 @@ class TestJournalBilanReport:
         ct = response["Content-Type"]
         assert "pdf" in ct or "html" in ct
 
-    def test_context_stats(self, client, user, membership, journal):
+    def test_context_stats(self, client, user, membership, journal, monkeypatch):
+        monkeypatch.setattr("apps.core.utils.weasyprint", None)  # rendu HTML, lisible en texte
         from apps.articles.models import Article
 
         IssueModel.objects.filter(journal=journal).delete()
@@ -308,7 +309,8 @@ class TestJournalBilanReport:
         assert "I1" in content
         assert "I2" in content
 
-    def test_only_issues_from_requested_year(self, client, user, membership, journal):
+    def test_only_issues_from_requested_year(self, client, user, membership, journal, monkeypatch):
+        monkeypatch.setattr("apps.core.utils.weasyprint", None)  # rendu HTML, lisible en texte
         IssueModel.objects.filter(journal=journal).delete()
         i2023 = IssueModel.objects.create(journal=journal, number="70", thematic_title="2023 issue", editor_name="Ed")
         i2024 = IssueModel.objects.create(journal=journal, number="71", thematic_title="2024 issue", editor_name="Ed")
