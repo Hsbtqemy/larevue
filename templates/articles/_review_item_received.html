@@ -29,6 +29,13 @@
     </div>
   {% endif %}
 
+  {% if review.reviewer_comment %}
+    <div style="margin-top:10px;font-size:13.5px">
+      <div class="small muted">Commentaire de {{ review.reviewer_name_snapshot }}</div>
+      <div style="white-space:pre-line;overflow-wrap:anywhere">{{ review.reviewer_comment }}</div>
+    </div>
+  {% endif %}
+
   {% if not is_archived %}
     <div class="review-notes" style="margin-top:10px">
       {% inline_editable "internal_notes" review review_patch_url input_type="textarea" %}

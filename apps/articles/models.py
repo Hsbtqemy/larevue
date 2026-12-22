@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.db.models import Max
 from django_fsm import FSMField, transition
 
@@ -16,6 +17,9 @@ class Article(BaseModel):
         IN_AUTHOR_REVISION = "in_author_revision", "En révision auteur"
         REVISED = "revised", "Révisé"
         VALIDATED = "validated", "Validé"
+
+    # Tant que l'équipe n'a pas cliqué sur « Clore la relecture ».
+    REVIEW_OPEN_STATES = frozenset({State.RECEIVED, State.IN_REVIEW})
 
     class Type(models.TextChoices):
         ARTICLE = "article", "Article"
@@ -103,7 +107,11 @@ class Article(BaseModel):
     # Source multiple : même méthode pour le 1er et les tours suivants.
     @transition(field=state, source=[State.RECEIVED, State.REVISED], target=State.IN_REVIEW)
     def send_to_review(self):
-        pass
+        if self.state == self.State.REVISED:
+            # Nouveau tour : les relecteurs ne peuvent plus modifier les avis du tour précédent.
+            self.review_requests.filter(state="received", locked_at__isnull=True).update(
+                locked_at=timezone.now()
+            )
 
     @transition(field=state, source=State.IN_REVIEW, target=State.RECEIVED)
     def cancel_review(self):

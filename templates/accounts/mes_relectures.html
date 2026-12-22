@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20260524a">
+<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222a">
 {% endblock %}
 
 {% block content %}
@@ -41,7 +41,7 @@
               <li class="my-revue-row">
                 <div style="flex:1;min-width:0">
                   <div class="n" style="white-space:normal">{{ r.article.title }}</div>
-                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px">avant le {{ r.deadline|date:"d/m/Y" }}</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">avant le {{ r.deadline|date:"d/m/Y" }} {% include "accounts/_deadline_badge.html" with review=r %}</div>
                 </div>
                 {% if r.state == r.State.SENT %}
                 <a href="{% url 'accounts:reviewer_review_submit' pk=r.pk %}"

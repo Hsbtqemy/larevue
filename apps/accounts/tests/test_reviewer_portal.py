@@ -1,0 +1,188 @@
+import datetime
+import importlib
+
+import pytest
+from django.apps import apps as django_apps
+from django.core import mail
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import User
+from apps.articles.models import Article, ArticleVersion, InternalNote
+from apps.issues.models import Issue
+from apps.reviews.models import ReviewRequest
+
+DASHBOARD = reverse("accounts:reviewer_dashboard")
+
+
+@pytest.fixture
+def reviewer(contact):
+    user = User.objects.create_user(
+        email=contact.email, first_name="Jean", last_name="Dupont",
+        password="testpass123", is_reviewer=True,
+    )
+    contact.user = user
+    contact.save()
+    return user
+
+
+@pytest.fixture
+def sent_review(review_request, reviewer):
+    Article.objects.filter(pk=review_request.article_id).update(state=Article.State.IN_REVIEW)
+    review_request.state = ReviewRequest.State.SENT
+    review_request.sent_at = timezone.now()
+    review_request.save()
+    return ReviewRequest.objects.get(pk=review_request.pk)
+
+
+@pytest.fixture
+def received_review(sent_review):
+    sent_review.state = ReviewRequest.State.RECEIVED
+    sent_review.verdict = ReviewRequest.Verdict.FAVORABLE
+    sent_review.reviewer_comment = "Premier avis"
+    sent_review.received_at = timezone.now()
+    sent_review.received_file.save("avis.pdf", ContentFile(b"v1"))
+    return sent_review
+
+
+def _url(review):
+    return reverse("accounts:reviewer_review_submit", kwargs={"pk": review.pk})
+
+
+def _pdf():
+    return SimpleUploadedFile("avis.pdf", b"%PDF-1.4", content_type="application/pdf")
+
+
+def _set_article_state(review, state):
+    Article.objects.filter(pk=review.article_id).update(state=state)
+
+
+@pytest.mark.django_db
+class TestDueSoon:
+    @pytest.mark.parametrize(
+        ("days", "label"),
+        [(-1, ""), (0, "Dernier jour"), (1, "Plus qu'un jour"), (6, "Plus que 6 jours"), (7, "")],
+    )
+    def test_label(self, sent_review, days, label):
+        sent_review.deadline = timezone.localdate() + datetime.timedelta(days=days)
+        assert sent_review.due_soon_label == label
+        assert sent_review.is_overdue is (days < 0)
+
+    def test_no_label_before_request_is_sent(self, review_request):
+        review_request.deadline = timezone.localdate()
+        assert review_request.due_soon_label == ""
+
+    @pytest.mark.parametrize(("days", "text"), [(3, "Plus que 3 jours"), (-2, "En retard")])
+    def test_shown_on_both_pages(self, client, sent_review, reviewer, days, text):
+        sent_review.deadline = timezone.localdate() + datetime.timedelta(days=days)
+        sent_review.save()
+        client.force_login(reviewer)
+        assert text in client.get(DASHBOARD).content.decode()
+
+        reviewer.is_reviewer = False
+        reviewer.save()
+        client.force_login(reviewer)
+        assert text in client.get(reverse("accounts:mes_relectures")).content.decode()
+
+
+@pytest.mark.django_db
+class TestSubmit:
+    def test_first_submission_saves_comment_and_history(self, client, sent_review, reviewer):
+        client.force_login(reviewer)
+        client.post(_url(sent_review), {
+            "verdict": "favorable", "received_file": _pdf(), "reviewer_comment": "Très bon <b>texte</b>",
+        })
+        sent_review.refresh_from_db()
+        assert sent_review.state == ReviewRequest.State.RECEIVED
+        assert sent_review.reviewer_comment == "Très bon <b>texte</b>"
+        note = InternalNote.objects.get(article=sent_review.article_id)
+        assert note.is_automatic
+        assert "a déposé sa relecture" in note.content
+
+    def test_comment_is_optional(self, client, sent_review, reviewer):
+        client.force_login(reviewer)
+        client.post(_url(sent_review), {"verdict": "favorable", "received_file": _pdf()})
+        sent_review.refresh_from_db()
+        assert sent_review.state == ReviewRequest.State.RECEIVED
+
+    def test_comment_shown_escaped_to_editors(self, client, user, membership, received_review):
+        received_review.reviewer_comment = "Très bon <b>texte</b>"
+        received_review.save()
+        article = received_review.article
+        client.force_login(user)
+        content = client.get(reverse("articles:detail", kwargs={
+            "slug": membership.journal.slug, "issue_id": article.issue_id, "article_id": article.pk,
+        })).content.decode()
+        assert "Très bon &lt;b&gt;texte&lt;/b&gt;" in content
+
+    def test_replacement_before_closing(self, client, received_review, reviewer):
+        client.force_login(reviewer)
+        assert _url(received_review) in client.get(DASHBOARD).content.decode()
+        assert "Premier avis" in client.get(_url(received_review)).content.decode()
+
+        client.post(_url(received_review), {
+            "verdict": "unfavorable", "received_file": _pdf(), "reviewer_comment": "Second avis",
+        })
+        received_review.refresh_from_db()
+        assert received_review.verdict == "unfavorable"
+        assert received_review.reviewer_comment == "Second avis"
+        assert InternalNote.objects.filter(content__contains="remplacé le fichier").exists()
+
+    @pytest.mark.parametrize("state", ["reviews_received", "in_author_revision", "revised", "validated"])
+    def test_no_replacement_once_closed(self, client, received_review, reviewer, state):
+        _set_article_state(received_review, state)
+        client.force_login(reviewer)
+        assert _url(received_review) not in client.get(DASHBOARD).content.decode()
+        assert client.get(_url(received_review)).status_code == 302
+
+        client.post(_url(received_review), {"verdict": "unfavorable", "received_file": _pdf()})
+        received_review.refresh_from_db()
+        assert received_review.verdict == "favorable"
+        assert mail.outbox == []
+
+    def test_no_replacement_on_archived_issue(self, client, received_review, reviewer):
+        Issue.objects.filter(pk=received_review.article.issue_id).update(state=Issue.State.PUBLISHED)
+        client.force_login(reviewer)
+        assert client.get(_url(received_review)).status_code == 302
+
+    def test_late_first_submission_still_allowed(self, client, sent_review, reviewer):
+        _set_article_state(sent_review, Article.State.REVIEWS_RECEIVED)
+        client.force_login(reviewer)
+        client.post(_url(sent_review), {"verdict": "favorable", "received_file": _pdf()})
+        sent_review.refresh_from_db()
+        assert sent_review.state == ReviewRequest.State.RECEIVED
+        assert not ReviewRequest.objects.get(pk=sent_review.pk).can_be_replaced
+
+    def test_new_round_does_not_reopen_previous_reviews(self, received_review):
+        _set_article_state(received_review, Article.State.REVISED)
+        article = Article.objects.get(pk=received_review.article_id)
+        article.send_to_review()
+        article.save()
+        review = ReviewRequest.objects.get(pk=received_review.pk)
+        assert review.article.state == Article.State.IN_REVIEW
+        assert not review.can_be_replaced
+
+    def test_first_round_does_not_lock(self, received_review):
+        _set_article_state(received_review, Article.State.RECEIVED)
+        article = Article.objects.get(pk=received_review.article_id)
+        article.send_to_review()
+        article.save()
+        assert ReviewRequest.objects.get(pk=received_review.pk).can_be_replaced
+
+
+@pytest.mark.django_db
+def test_migration_locks_only_reviews_of_older_versions(received_review, user):
+    migration = importlib.import_module("apps.reviews.migrations.0007_reviewer_comment_and_lock")
+
+    migration.lock_previous_rounds(django_apps, None)
+    received_review.refresh_from_db()
+    assert received_review.locked_at is None
+
+    ArticleVersion.objects.create(
+        article=received_review.article, file=ContentFile(b"v2", name="v2.pdf"), uploaded_by=user,
+    )
+    migration.lock_previous_rounds(django_apps, None)
+    received_review.refresh_from_db()
+    assert received_review.locked_at is not None

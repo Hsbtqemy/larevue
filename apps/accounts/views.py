@@ -17,7 +17,7 @@ from apps.accounts.tokens import load_invitation_token, make_invitation_token
 from apps.contacts.models import Contact
 from apps.core.mail import send_review_received_editors, send_review_received_reviewer, send_review_resubmitted_editors, send_reviewer_added, send_reviewer_invitation
 from apps.core.mixins import JournalMemberRequiredMixin
-from apps.core.utils import file_response
+from apps.core.utils import actor_name, create_audit_note, file_response
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
 
@@ -308,12 +308,21 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
             return None
         return review
 
+    def _redirect_locked(self, request):
+        messages.error(request, "Cette relecture est close, elle ne peut plus être modifiée.")
+        return redirect("accounts:reviewer_dashboard")
+
     def get(self, request, pk):
         review = self._get_review(request, pk)
         if review is None:
             return redirect("accounts:reviewer_dashboard")
+        if review.state == ReviewRequest.State.RECEIVED and not review.can_be_replaced:
+            return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
-        form = ReviewerSubmitForm(initial={"verdict": review.verdict} if is_resubmission else None)
+        form = ReviewerSubmitForm(
+            initial={"verdict": review.verdict, "reviewer_comment": review.reviewer_comment}
+            if is_resubmission else None
+        )
         if is_resubmission:
             form.fields["received_file"].required = False
         return render(request, self.template_name, {
@@ -326,6 +335,8 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
         review = self._get_review(request, pk)
         if review is None:
             return redirect("accounts:reviewer_dashboard")
+        if review.state == ReviewRequest.State.RECEIVED and not review.can_be_replaced:
+            return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
         form = ReviewerSubmitForm(request.POST, request.FILES)
         if is_resubmission:
@@ -333,8 +344,9 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
         if not form.is_valid():
             return render(request, self.template_name, {"review": review, "form": form, "is_resubmission": is_resubmission})
 
-        update_fields = ["verdict", "received_at"]
+        update_fields = ["verdict", "reviewer_comment", "received_at"]
         review.verdict = form.cleaned_data["verdict"]
+        review.reviewer_comment = form.cleaned_data["reviewer_comment"]
         review.received_at = timezone.now()
         if form.cleaned_data.get("received_file"):
             review.received_file = form.cleaned_data["received_file"]
@@ -343,6 +355,17 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
             review.state = ReviewRequest.State.RECEIVED
             update_fields.append("state")
         review.save(update_fields=update_fields)
+
+        if not is_resubmission:
+            action = "a déposé sa relecture"
+        elif "received_file" in update_fields:
+            action = "a modifié sa relecture et remplacé le fichier"
+        else:
+            action = "a modifié sa relecture"
+        create_audit_note(
+            article=review.article, author=request.user,
+            message=f"{actor_name(request.user)} {action} — verdict : {review.get_verdict_display()}",
+        )
 
         if is_resubmission:
             send_review_resubmitted_editors(review)

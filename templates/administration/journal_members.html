@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20260524a">
+<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222a">
 {% endblock %}
 
 {% block body_class %}{% endblock %}
@@ -192,7 +192,7 @@
           </button>
           <template x-teleport="body">
             <div x-show="open" x-cloak class="modal-backdrop" @click.self="close()" @keydown.escape.window="close()" x-transition.opacity>
-              <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-quick-create" style="max-width:440px" x-trap="open">
+              <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-quick-create" style="max-width:440px" x-trap="open">
                 <div class="modal-head">
                   <h3 id="modal-title-quick-create">Créer un compte et ajouter</h3>
                   <div class="sub">Un mot de passe temporaire sera généré automatiquement.</div>
