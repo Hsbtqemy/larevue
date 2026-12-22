@@ -1,0 +1,15 @@
+{# Paramètres : field, label, type, autocomplete, hint (facultatif) #}
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ label }}</label>
+  <input type="{{ type }}"
+         name="{{ field.html_name }}"
+         id="{{ field.id_for_label }}"
+         {% if type != "password" %}value="{{ field.value|default:'' }}"{% endif %}
+         autocomplete="{{ autocomplete }}"
+         {% if type == "email" %}autocapitalize="none" spellcheck="false"{% endif %}
+         {% if field.errors %}aria-invalid="true"{% endif %}
+         {% if hint or field.errors %}aria-describedby="{% if hint %}{{ field.id_for_label }}-hint{% endif %}{% if field.errors %} {{ field.id_for_label }}-error{% endif %}"{% endif %}
+         required>
+  {% if hint %}<p class="field-hint" id="{{ field.id_for_label }}-hint">{{ hint }}</p>{% endif %}
+  {% if field.errors %}<div class="form-msg err" id="{{ field.id_for_label }}-error" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+</div>

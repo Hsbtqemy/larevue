@@ -15,7 +15,7 @@
   /* Encres */
   --ink:         #2d231a;
   --ink-muted:   #6b5d4e;
-  --ink-faint:   #9a8c7a;
+  --ink-faint:   #736657;
   --ink-inverse: #faf7f0;
 
   /* Séparations */
@@ -27,10 +27,10 @@
   --primary-ink: #faf7f0;
 
   /* Accents par revue */
-  --accent-terracotta: #a85a3b;
+  --accent-terracotta: #934f34;
   --accent-terracotta-soft: #eadcc8;
   --accent-terracotta-tint: #f5ead8;
-  --accent-olive:     #6b7a3a;
+  --accent-olive:     #5b6831;
   --accent-olive-soft: #dfe2c5;
   --accent-olive-tint: #eceedc;
   --accent-slate:     #4a6272;
@@ -39,7 +39,7 @@
   --accent-plum:      #7a4a8c;
   --accent-plum-soft: #e0d4e8;
   --accent-plum-tint: #ede7f2;
-  --accent-ochre:     #8a6a18;
+  --accent-ochre:     #7a5e15;
   --accent-ochre-soft: #e8dfc4;
   --accent-ochre-tint: #f1ead6;
 
@@ -85,7 +85,7 @@
 
   --ink:         #1a1a1a;
   --ink-muted:   #5b5b5b;
-  --ink-faint:   #9a9a9a;
+  --ink-faint:   #646464;
   --ink-inverse: #ffffff;
 
   --line:        #e4e4e2;
@@ -468,7 +468,7 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
 .btn.primary:hover { background: var(--ink); }
 .btn.accent {
   background: var(--accent);
-  color: #fff;
+  color: var(--ink-inverse);
   border-color: var(--accent);
 }
 .btn.accent:hover { filter: brightness(0.92); }
@@ -630,6 +630,28 @@ label {
 }
 .login-brand .brand-mark { width: 36px; height: 36px; font-size: 18px; }
 .login-brand .brand-name { font-size: 22px; }
+.login-card h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+.login-card p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.login-card a:not(.btn) { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.login-card form { margin-top: 20px; }
+.login-card .field-hint { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+.login-card .btn { justify-content: center; }
+.login-card .btn.primary { width: 100%; }
+.login-card .login-links { margin: 20px 0 0; text-align: center; font-size: 13px; }
+.login-card .form-msg { margin: 0 0 14px; }
+.login-card .field .form-msg { margin: 0; }
+.login-card .helptext, .login-card form > ul:not(.errorlist) { display: block; font-size: 12.5px; line-height: 1.5; color: var(--ink-muted); }
+.login-card form + h2 { margin-top: 24px; }
+.login-card .errorlist { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; color: var(--tone-refused-ink); }
+@media (max-width: 480px) {
+  .login-card { padding: 32px 24px; }
+}
 
 .revue-select-stage {
   min-height: 100vh;
@@ -1216,7 +1238,7 @@ label {
 }
 .version-entry.latest .version-dot {
   background: var(--accent);
-  color: #fff;
+  color: var(--ink-inverse);
 }
 .version-body {
   background: var(--surface-2);
@@ -2796,7 +2818,7 @@ textarea.text-input {
   /* Encres — blanc cassé, ratios ≥ 7:1 sur --bg */
   --ink:         #f1ece2;       /* AAA sur --bg (≈ 14.8:1) */
   --ink-muted:   #b8b1a4;       /* AA  sur --bg (≈ 7.6:1) */
-  --ink-faint:   #8a8478;       /* AA  pour texte large (≈ 4.6:1) */
+  --ink-faint:   #969086;       /* AA  sur toutes les surfaces (≥ 4.5:1) */
   --ink-inverse: #14171c;
 
   /* Séparations plus visibles que dans le clair */

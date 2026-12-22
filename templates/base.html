@@ -54,7 +54,7 @@
     </div>
   {% endif %}
   <div id="main-content" tabindex="-1">
-    {% block content %}{% endblock %}
+    {% block main %}{% block content %}{% endblock %}{% endblock %}
   </div>
 </body>
 </html>

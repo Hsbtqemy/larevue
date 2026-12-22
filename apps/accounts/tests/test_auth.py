@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -35,3 +37,49 @@ class TestLogin:
             },
         )
         assert User.objects.count() == before
+
+    def test_login_keeps_requested_page(self, client, user):
+        response = client.get(reverse("account_login"), {"next": "/profil/"})
+        assert '<input type="hidden" name="next" value="/profil/">' in response.content.decode()
+
+
+@pytest.mark.django_db
+class TestPasswordReset:
+    def test_full_reset(self, client, user, mailoutbox):
+        page = client.get(reverse("account_reset_password"))
+        assert "account/password_reset.html" in [t.name for t in page.templates]
+        assert "css/edito.css" in page.content.decode()
+
+        response = client.post(
+            reverse("account_reset_password"), {"email": user.email}, follow=True
+        )
+        assert "E-mail envoyé" in response.content.decode()
+
+        link = re.search(r"https?://[^/]+(/accounts/password/reset/key/\S+)", mailoutbox[0].body)
+        form_page = client.get(link.group(1), follow=True)
+        assert 'name="password1"' in form_page.content.decode()
+
+        response = client.post(
+            form_page.request["PATH_INFO"],
+            {"password1": "Nouveau-mdp-42", "password2": "Nouveau-mdp-42"},
+            follow=True,
+        )
+        assert "Mot de passe modifié" in response.content.decode()
+        user.refresh_from_db()
+        assert user.check_password("Nouveau-mdp-42")
+
+    def test_invalid_link_offers_a_new_one(self, client):
+        url = reverse("account_reset_password_from_key", kwargs={"uidb36": "1", "key": "faux"})
+        html = client.get(url).content.decode()
+        assert "Lien non valide" in html
+        assert reverse("account_reset_password") in html
+
+    def test_unknown_email_shows_error(self, client):
+        response = client.post(reverse("account_reset_password"), {"email": "x@example.com"})
+        assert 'role="alert"' in response.content.decode()
+
+    def test_other_allauth_pages_use_edito_layout(self, client, user):
+        client.force_login(user)
+        html = client.get(reverse("account_change_password")).content.decode()
+        assert "login-card" in html
+        assert '<html lang="fr"' in html
