@@ -26,6 +26,9 @@
     {% endif %}
   </div>
   <div class="dash-rv-action">
+    {% if reminder_failed %}
+      <div class="form-msg err" role="alert">Le rappel n'a pas pu être envoyé.</div>
+    {% endif %}
     <button x-show="!confirming" @click="confirming = true" type="button" class="btn ghost sm"
             title="{% if review.reminder_sent_at %}Rappel déjà envoyé le {{ review.reminder_sent_at|date:'d/m/Y' }}{% else %}Envoyer un rappel{% endif %}">
       {% icon "mail" 12 %} Rappel

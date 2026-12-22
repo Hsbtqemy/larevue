@@ -126,10 +126,11 @@ def send_review_received_reviewer(review) -> None:
         logger.exception("send_review_received_reviewer failed for review %s", review.pk)
 
 
-def send_review_reminder(review) -> None:
+def send_review_reminder(review) -> bool:
+    """Envoie le rappel et indique si l'email est bien parti."""
     reviewer = review.reviewer
     if not reviewer or not reviewer.email:
-        return
+        return False
     journal = review.article.issue.journal
     deadline = review.deadline.strftime("%d/%m/%Y")
     try:
@@ -148,6 +149,8 @@ def send_review_reminder(review) -> None:
         )
     except Exception:
         logger.exception("send_review_reminder failed for review %s", review.pk)
+        return False
+    return True
 
 
 def _send_to_journal_editors(review, subject, template_base) -> None:

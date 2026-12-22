@@ -135,6 +135,9 @@
     <span class="sep">·</span>
     <span>v{{ review.article_version.version_number }}</span>
   </div>
+  {% if reminder_failed %}
+    <div class="form-msg err" role="alert">Le rappel n'a pas pu être envoyé.</div>
+  {% endif %}
 
   {% if not is_archived %}
   <template x-teleport="body">

@@ -300,23 +300,21 @@ sudo journalctl -u edito -f                # journal systemd
 
 ## Rappels automatiques relecteurs
 
-La commande `send_review_reminders` envoie un rappel email aux relecteurs dont la deadline approche et qui n'ont pas encore déposé leur relecture. Elle est idempotente : chaque relecture ne reçoit qu'un seul rappel (champ `reminder_sent_at`).
+La commande `send_reminders` envoie un rappel email aux relecteurs dont la deadline approche et qui n'ont pas encore déposé leur relecture. Chaque relecture ne reçoit qu'un seul rappel automatique (champ `reminder_sent_at`). Un envoi manqué ou en échec est retenté au passage suivant, jusqu'à la deadline.
+
+Le délai se règle par revue, dans « Modifier la revue » → « Rappel automatique ». Laisser le champ vide désactive les rappels automatiques de cette revue.
 
 **Configurer le cron** (à ajouter avec `sudo -u edito crontab -e`) :
 
 ```
-# Rappels relecteurs — tous les jours à 8h, 3 jours avant la deadline
-0 8 * * * DJANGO_SETTINGS_MODULE=config.settings.production /home/edito/venv/bin/python /home/edito/editorial-tool/manage.py send_review_reminders >> /home/edito/logs/reminders.log 2>&1
+# Rappels relecteurs — tous les jours à 8h
+0 8 * * * cd /home/edito/edito && DJANGO_SETTINGS_MODULE=config.settings.production venv/bin/python manage.py send_reminders >> /home/edito/reminders.log 2>&1
 ```
 
-**Options :**
+**Tester sans envoyer :**
 
 ```bash
-# Tester sans envoyer
-python manage.py send_review_reminders --dry-run
-
-# Rappel 7 jours avant au lieu de 3
-python manage.py send_review_reminders --days 7
+python manage.py send_reminders --dry-run
 ```
 
 ## Sauvegarde automatique (Backblaze B2)
