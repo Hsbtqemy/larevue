@@ -272,13 +272,13 @@
                       <form method="post" action="{% url 'administration:user_reset_password' user_id=u.pk %}">
                         {% csrf_token %}
                         <button type="submit" class="popover-item" role="menuitem" style="width:100%;text-align:left"
-                                @click="if(!confirm('Réinitialiser le mot de passe de {{ u.first_name|default:u.email }} ?')) $event.preventDefault(); else close()">
+                                @click="if(!confirm('Réinitialiser le mot de passe de {{ u.first_name|default:u.email|escapejs }} ?')) $event.preventDefault(); else close()">
                           {% icon "edit" 13 %} <span style="flex:1">Réinitialiser le mot de passe</span>
                         </button>
                       </form>
                       <div class="popover-sep"></div>
                       <form method="post" action="{% url 'administration:user_toggle_active' user_id=u.pk %}"
-                            @submit.prevent="close(); fetch($el.action, { method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'} }).then(r => r.ok && window.location.reload())">
+                            @submit.prevent="close(); postAndReload($el.action)">
                         {% csrf_token %}
                         {% if u.is_active %}
                         <button type="submit" class="popover-item danger" role="menuitem" style="width:100%;text-align:left">

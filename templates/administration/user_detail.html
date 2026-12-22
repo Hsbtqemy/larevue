@@ -71,6 +71,8 @@
                 const data = await res.json();
                 if (res.ok) { window.location.reload(); }
                 else { this.errors = data.errors || {}; }
+              } catch (e) {
+                showRequestError('Le profil n\'a pas pu être enregistré.');
               } finally { this.saving = false; }
             },
           }">
@@ -274,7 +276,7 @@
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <form x-data method="post" action="{% url 'administration:user_toggle_active' user_id=target_user.pk %}"
-              @submit.prevent="fetch($el.action, { method:'POST', headers:{'X-CSRFToken':'{{ csrf_token }}'} }).then(r => r.ok && window.location.reload())">
+              @submit.prevent="postAndReload($el.action)">
           {% csrf_token %}
           {% if target_user.is_active %}
           <button type="submit" class="btn danger-ghost">Désactiver ce compte</button>

@@ -51,6 +51,20 @@ class TestContactListView:
         response = client.get(_list_url(membership.journal))
         assert response.status_code == 200
 
+    def test_contact_name_links_to_detail(self, client, user, membership, contact):
+        client.force_login(user)
+        response = client.get(_list_url(membership.journal))
+        assert f'<a href="{_detail_url(membership.journal, contact)}"' in response.content.decode()
+
+    def test_contact_text_stays_out_of_alpine_expressions(self, client, user, membership, contact):
+        contact.last_name = "O'Brien"
+        contact.affiliation = "Université Côte d'Azur"
+        contact.save()
+        client.force_login(user)
+        html = client.get(_list_url(membership.journal)).content.decode()
+        assert 'data-text="jean o&#x27;brien université côte d&#x27;azur"' in html
+        assert 'x-show="show($el)"' in html
+
     def test_contacts_in_context(self, client, user, membership, contact):
         client.force_login(user)
         response = client.get(_list_url(membership.journal))

@@ -52,6 +52,13 @@ class TestAdministrationView:
         assert journal.name in content
         assert user.get_full_name() in content
 
+    def test_first_name_is_escaped_in_reset_confirmation(self, client, superuser, user):
+        user.first_name = "D'Arcy"
+        user.save()
+        client.force_login(superuser)
+        html = client.get(reverse("administration:index")).content.decode()
+        assert "mot de passe de D\\u0027Arcy ?" in html
+
     def test_empty_state(self, client, superuser):
         client.force_login(superuser)
         response = client.get(reverse("administration:index"))
