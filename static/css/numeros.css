@@ -64,7 +64,7 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .todo summary { display: inline-block; padding: 14px 0; list-style: none; }
 .todo summary::-webkit-details-marker { display: none; }
 
-.home-issue { border: 1px solid var(--b); }
+.home-issue { border: 1px solid var(--bt); }
 .home-issue + .home-issue { margin-top: 40px; }
 .issue-band { display: flex; min-height: 96px; background: var(--b); color: var(--o); }
 .issue-band-image { position: relative; flex: 0 0 168px; }
@@ -397,6 +397,12 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 .label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 500; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 4px 0; }
 .checks .check-label { gap: 8px; }
+.palettes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.palettes legend { padding: 0; }
+.palettes .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0; }
+.palettes .check-label { min-height: 44px; }
+.palettes input { accent-color: var(--ink); }
+.palettes .swatch { width: 90px; height: 20px; }
 .swatch { flex: none; width: 40px; height: 15px; background: linear-gradient(90deg, var(--strip)); }
 .days { display: flex; align-items: center; gap: 10px; }
 .days input { width: 76px; }

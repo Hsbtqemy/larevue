@@ -206,3 +206,12 @@ class TestReminderSettings:
         assert error in response.content.decode()
         journal.refresh_from_db()
         assert journal.second_reminder_days is None
+
+    def test_picker_offers_every_palette_and_checks_the_current_one(self, client, user, membership, journal):
+        Journal.objects.filter(pk=journal.pk).update(palette="jardin")
+        client.force_login(user)
+        page = client.get(_url(journal)).content.decode()
+        for palette in Journal.Palette.values:
+            assert f'name="palette" value="{palette}"' in page
+        assert 'value="jardin" checked' in page
+        assert page.count('name="palette"') == len(Journal.Palette)

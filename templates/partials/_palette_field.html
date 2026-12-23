@@ -1,0 +1,15 @@
+{# Choix de la gamme. palettes : couples (valeur, nom) ; chosen : la valeur cochée ; preview : essayer la gamme sur la page. #}
+<fieldset class="field full palettes"{% if preview %} x-data @change="document.documentElement.dataset.palette = $event.target.value"{% endif %}>
+  <legend class="label">Gamme de couleurs</legend>
+  <div class="checks">
+    {% for value, label in palettes %}
+    <label class="check-label">
+      <input type="radio" name="palette" value="{{ value }}"{% if value == chosen %} checked{% endif %}>
+      <span class="swatch palette-{{ value }}"></span>
+      {{ label }}
+    </label>
+    {% endfor %}
+  </div>
+  <div class="field-hint">Chaque numéro prend une de ces couleurs. En mode clair, les boutons et les fonds s'y accordent.</div>
+  {% if errors %}<div class="form-msg err">{{ errors|join:" " }}</div>{% endif %}
+</fieldset>

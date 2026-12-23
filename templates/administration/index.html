@@ -137,21 +137,7 @@
                         <div class="form-msg err" x-text="fieldErrors('slug').join(', ')"></div>
                       </template>
                     </div>
-                    <div class="field">
-                      <span class="label">Gamme de couleurs</span>
-                      <div class="palette-picker" x-data="{ palette: '{{ palette_choices.0.0 }}' }">
-                        {% for value, label in palette_choices %}
-                        <button type="button"
-                                class="palette-pick"
-                                :class="{ on: palette === '{{ value }}' }"
-                                @click="palette = '{{ value }}'">
-                          <input type="radio" name="palette" value="{{ value }}" :checked="palette === '{{ value }}'" style="display:none">
-                          <span class="swatch palette-{{ value }}"></span>
-                          {{ label }}
-                        </button>
-                        {% endfor %}
-                      </div>
-                    </div>
+                    {% include "partials/_palette_field.html" with palettes=palette_choices chosen=palette_choices.0.0 %}
                     <template x-if="fieldErrors('__all__').length">
                       <div class="form-msg err" x-text="fieldErrors('__all__').join(', ')"></div>
                     </template>
