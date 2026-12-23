@@ -86,12 +86,12 @@
           {% if group.articles %}
           <ul>
             {% for article in group.articles %}
-            <li><a class="is-{{ article.state }}" href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">
-              {% icon article.icon 24 cls="text-icon" %}
-              <span class="contents-title"><strong>{{ article.title }}</strong>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span>{% endif %}</span>
+            <li class="is-{{ article.state }}">
+              {% include "articles/_state_icon.html" %}
+              <span class="contents-title"><a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}"><strong>{{ article.title }}</strong></a>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span>{% endif %}{% include "articles/_file_link.html" %}</span>
               <span class="contents-state">{{ article.outlook }}
                 {% for name, answer in article.readers %}<span class="contents-reader">{{ name }}{% if answer %}, {{ answer }}{% endif %}</span>{% endfor %}</span>
-            </a></li>
+            </li>
             {% endfor %}
           </ul>
           {% endif %}

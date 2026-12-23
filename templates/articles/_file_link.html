@@ -1,0 +1,2 @@
+{# La dernière version déposée, à télécharger. Contexte : article (avec .latest), issue, journal #}
+{% if article.latest %}<a class="link file-link" href="{% url 'articles:version_download' slug=journal.slug issue_id=issue.pk article_id=article.pk version_id=article.latest.pk %}" download>Fichier V{{ article.latest.version_number }}<span class="visually-hidden"> de {{ article.title }}</span></a>{% endif %}

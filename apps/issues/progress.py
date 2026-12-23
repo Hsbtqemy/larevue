@@ -123,6 +123,12 @@ def _latest_version_number(article) -> int:
     return max((v.version_number for v in article.versions.all()), default=0)
 
 
+def latest_version(article):
+    """La dernière version déposée, s'il y a un fichier à ouvrir."""
+    versions = [v for v in article.versions.all() if v.file]
+    return max(versions, key=lambda v: v.version_number, default=None)
+
+
 def _has_new_version(article) -> bool:
     """Une version plus récente que celle qui a été relue."""
     reviewed = max(

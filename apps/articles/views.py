@@ -1,5 +1,6 @@
 import datetime
 import json
+import os
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -11,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views import View
 from django.views.generic import DetailView
 
@@ -623,7 +625,10 @@ class ArticleVersionDownloadView(_ArticleJournalMixin, JournalMemberRequiredMixi
         if not version.file:
             raise Http404
 
-        return file_response(version.file)
+        # Le fichier est rangé sous un nom illisible : on le rend reconnaissable.
+        name = slugify(article.title)[:60].strip("-") or "article"
+        extension = os.path.splitext(version.file.name)[1]
+        return file_response(version.file, filename=f"{name}-v{version.version_number}{extension}")
 
 
 # ──────────────────────────── Relectures ────────────────────────────

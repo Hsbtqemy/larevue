@@ -28,13 +28,15 @@ from apps.issues.palette import assign_colors
 from apps.issues.progress import (
     STATE_DEADLINE,
     article_icon,
-    article_status,
+    article_outlook,
+    article_readers,
     article_tasks,
     articles_with_reviews,
     blocking_articles,
     blocking_sentence,
     days_past,
     issue_steps,
+    latest_version,
 )
 from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
@@ -218,9 +220,17 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
         today = timezone.localdate()
         articles = list(articles_with_reviews().filter(issue=issue))
         for article in articles:
-            article.status = article_status(article)
+            article.outlook = article_outlook(article, issue, today)
             article.icon = article_icon(article)
+            article.latest = latest_version(article)
             article.tasks = article_tasks(article, issue, journal.slug, today)
+            # Un relecteur nommé dans « À faire » n'est pas répété à côté.
+            named = {
+                review.reviewer_name_snapshot
+                for task in article.tasks
+                if (review := task.review or task.to_send)
+            }
+            article.readers = [r for r in article_readers(article) if r[0] not in named]
         assign_colors(journal, [issue])
 
         sections = list(issue.sections.all())
@@ -265,6 +275,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
             "articles": articles,
             "sections": sections,
             "ungrouped_articles": ungrouped_articles,
+            "task_count": sum(len(a.tasks) for a in articles),
             "section_create_url": reverse("issues:section_create", kwargs=_sec_kw) if is_editable else None,
             "section_reorder_url": reverse("issues:section_reorder", kwargs=_sec_kw) if is_editable else None,
             "documents": documents,

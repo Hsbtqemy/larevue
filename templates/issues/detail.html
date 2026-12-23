@@ -7,6 +7,7 @@
 
 {% block extra_head %}
 {% include "partials/_styles.html" %}
+<script src="{% static 'js/htmx.min.js' %}"></script>
 <script defer src="{% static 'js/sortable.min.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -31,6 +32,14 @@ document.addEventListener('DOMContentLoaded', function () {
       var dz = list.querySelector('.section-drop-zone');
       if (!dz) return;
       dz.style.display = list.querySelectorAll('.article-row').length ? 'none' : '';
+    });
+    // « 2 sur 3 reçus », en tête de chaque section.
+    container.querySelectorAll('.section-panel').forEach(function (panel) {
+      var count = panel.querySelector('.contents-count');
+      if (!count) return;
+      var total = panel.querySelectorAll('.article-row').length;
+      var arrived = total - panel.querySelectorAll('.article-row.is-pending').length;
+      count.textContent = total ? arrived + ' sur ' + total + (arrived > 1 ? ' reçus' : ' reçu') : 'aucun article';
     });
     var header = container.querySelector('.section-panel-ungrouped .section-panel-header');
     if (header) header.hidden = !container.querySelector('.section-panel-ungrouped .article-row');
@@ -225,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <section class="issue-intro"><h2>Présentation</h2>{% include "issues/_presentation.html" with words=60 %}</section>
     {% endif %}
     <header class="split-head">
-      <h2>{% if articles %}{{ articles|length }} article{{ articles|length|pluralize }}{% else %}Articles{% endif %}</h2>
+      <h2>Sommaire{% if articles %} <span class="split-count">{{ articles|length }} article{{ articles|length|pluralize }}{% if task_count and is_editable %}, {{ task_count }} chose{{ task_count|pluralize }} à faire{% endif %}</span>{% endif %}</h2>
       {% if is_editable %}
         {% if section_create_url %}<button type="button" class="link" id="add-section-btn" data-url="{{ section_create_url }}">Ajouter une section</button>{% endif %}
         <a href="{% url 'articles:create' slug=journal.slug issue_id=issue.pk %}" class="btn primary">Ajouter un article</a>
@@ -233,7 +242,6 @@ document.addEventListener('DOMContentLoaded', function () {
     </header>
 
     {% if articles or sections %}
-    <div class="article-cols" aria-hidden="true"><span>Article</span><span>Où il en est</span><span>À faire</span></div>
     <div class="section-container"
          {% if is_editable %}
          data-article-reorder-url="{% url 'articles:reorder' slug=journal.slug issue_id=issue.pk %}"
@@ -252,6 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
           </h3>
           <button type="button" class="section-delete-btn" data-delete-url="{{ section.delete_url }}" aria-label="Supprimer la section {{ section.title }}">{% icon "trash" 15 %}</button>
           {% else %}<h3 class="section-title">{{ section.title }}</h3>{% endif %}
+          <span class="contents-count"></span>
         </div>
         <div class="article-list" data-section-id="{{ section.pk }}">
           <div class="section-drop-zone"{% if section.articles_list %} style="display:none"{% endif %}>Aucun article. Glissez-en un ici.</div>
@@ -262,7 +271,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       {# Toujours présent : une section supprimée y verse ses articles. #}
       <div class="section-panel section-panel-ungrouped" data-section-id="">
-        {% if sections %}<div class="section-panel-header"{% if not ungrouped_articles %} hidden{% endif %}><h3 class="section-title">Hors section</h3></div>{% endif %}
+        {% if sections %}<div class="section-panel-header"{% if not ungrouped_articles %} hidden{% endif %}><h3 class="section-title">Hors section</h3><span class="contents-count"></span></div>{% endif %}
         <div class="article-list" data-section-id="">
           {% for article in ungrouped_articles %}{% include "issues/_article_row.html" %}{% endfor %}
         </div>
