@@ -325,7 +325,9 @@ Backup quotidien à 2h30 via cron, configuré sur l'utilisateur `edito`.
 - rclone configuré avec le remote `b2-edito` → bucket `edito-backups-828`
 - Script : `/home/edito/scripts/backup.sh`
 - Logs : `/home/edito/backups/backup.log`
-- Rétention locale : 7 jours ; rétention B2 : illimitée (gérer dans le dashboard)
+- Rétention locale : 7 jours ; rétention B2 : 90 jours, réglée dans « Lifecycle Settings »
+  du bucket (fichiers masqués après 90 jours, supprimés 1 jour plus tard). Cette durée est annoncée dans la
+  page « Données personnelles » : modifier les deux ensemble.
 
 **Vérifier les backups :**
 
