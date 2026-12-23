@@ -272,6 +272,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <p class="muted split-empty">Pas encore d'article dans ce numéro.</p>
     {% endif %}
 
+    {% if can_change_pdf or issue.final_pdf %}{% include "issues/_final_pdf.html" %}{% endif %}
     {% include "partials/_documents_panel.html" %}
   </div>
 

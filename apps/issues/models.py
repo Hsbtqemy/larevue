@@ -17,6 +17,11 @@ def _issue_doc_upload_to(instance, filename):
     return f"issue_documents/{instance.issue_id}/{uuid.uuid4().hex}{ext}"
 
 
+def _final_pdf_upload_to(instance, filename):
+    # Nom imprévisible : le dossier des fichiers est servi sans contrôle d'accès.
+    return f"issues/final_pdfs/{uuid.uuid4().hex}.pdf"
+
+
 class Issue(BaseModel):
     class State(models.TextChoices):
         UNDER_REVIEW = "under_review", "En évaluation"
@@ -103,7 +108,7 @@ class Issue(BaseModel):
         upload_to="issues/covers/", blank=True, null=True, verbose_name="Image du numéro"
     )
     final_pdf = models.FileField(
-        upload_to="issues/final_pdfs/", blank=True, null=True, verbose_name="PDF final"
+        upload_to=_final_pdf_upload_to, blank=True, null=True, verbose_name="PDF final"
     )
     state = FSMField(
         default=State.UNDER_REVIEW,

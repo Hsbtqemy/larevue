@@ -1,0 +1,20 @@
+{# Le PDF final du numéro. Contexte : issue, journal, can_change_pdf #}
+<section class="final-pdf" id="pdf-final" aria-labelledby="final-pdf-title">
+  <h2 id="final-pdf-title">PDF final</h2>
+  {% if issue.final_pdf %}<a class="link" href="{% url 'issues:final_pdf' slug=journal.slug issue_id=issue.pk %}">Télécharger</a>
+  {% else %}<span class="muted">Pas encore déposé</span>{% endif %}
+  {% if can_change_pdf %}
+  <div class="final-pdf-actions">
+    <form method="post" action="{% url 'issues:final_pdf' slug=journal.slug issue_id=issue.pk %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="file" name="final_pdf" id="final-pdf-file" class="visually-hidden" accept="application/pdf,.pdf" onchange="if (this.files.length) this.form.submit()">
+      <label for="final-pdf-file" class="link">{% if issue.final_pdf %}Remplacer{% else %}Déposer le PDF{% endif %}</label>
+    </form>
+    {% if issue.final_pdf %}
+    <form method="post" action="{% url 'issues:final_pdf_delete' slug=journal.slug issue_id=issue.pk %}" onsubmit="return confirm('Supprimer le PDF final ? C\'est définitif.')">
+      {% csrf_token %}<button type="submit" class="link">Supprimer</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>

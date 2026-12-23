@@ -31,8 +31,8 @@ except OSError:
     weasyprint = None
 
 
-def file_response(field_file):
-    filename = os.path.basename(field_file.name)
+def file_response(field_file, filename=None):
+    filename = filename or os.path.basename(field_file.name)
     return FileResponse(field_file.open("rb"), as_attachment=True, filename=filename)
 
 

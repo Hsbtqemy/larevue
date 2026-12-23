@@ -35,6 +35,24 @@ class IssueCreateForm(forms.ModelForm):
         }
 
 
+class FinalPdfForm(forms.Form):
+    final_pdf = forms.FileField(
+        error_messages={"required": "Aucun fichier reçu.", "empty": "Le fichier est vide."}
+    )
+
+    def clean_final_pdf(self):
+        f = self.cleaned_data["final_pdf"]
+        if f.size > MAX_UPLOAD_MB * 1024 * 1024:
+            raise forms.ValidationError(
+                f"Le fichier dépasse la taille maximale autorisée ({MAX_UPLOAD_MB} Mo)."
+            )
+        header = f.read(1024)
+        f.seek(0)
+        if b"%PDF-" not in header:
+            raise forms.ValidationError("Ce fichier n'est pas un PDF.")
+        return f
+
+
 class IssueDocumentForm(forms.ModelForm):
     class Meta:
         model = IssueDocument
