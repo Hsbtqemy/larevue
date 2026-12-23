@@ -1,0 +1,9 @@
+{% extends "account/base_card.html" %}
+
+{% block title %}Page introuvable — Edito{% endblock %}
+
+{% block content %}
+<h1>Page introuvable</h1>
+<p>Cette page n'existe pas, ou elle a été supprimée.</p>
+<a href="{% url 'home' %}" class="btn primary lg">Revenir à l'accueil</a>
+{% endblock %}

@@ -22,7 +22,7 @@ class ArticleEditForm(forms.ModelForm):
 
 
 class ArticleCreateForm(forms.ModelForm):
-    file = forms.FileField(label="Fichier (facultatif)", required=False)
+    file = forms.FileField(label="Fichier", required=False)
 
     def __init__(self, *args, journal=None, **kwargs):
         super().__init__(*args, **kwargs)

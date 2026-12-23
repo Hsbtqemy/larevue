@@ -406,6 +406,7 @@ document.addEventListener("alpine:init", () => {
       e.stopPropagation();
       this.fileName = null;
       this.$refs.fileInput.value = "";
+      this.$refs.fileInput.focus();
     },
   }));
 

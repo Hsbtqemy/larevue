@@ -1,6 +1,7 @@
 import os
 import secrets
 
+from django.conf import settings
 from django.http import FileResponse, HttpResponse
 
 MAX_UPLOAD_MB = 25
@@ -38,7 +39,7 @@ def file_response(field_file, filename=None):
 
 def html_or_pdf_response(html: str, *, filename: str) -> HttpResponse:
     if weasyprint is not None:
-        pdf = weasyprint.HTML(string=html).write_pdf()
+        pdf = weasyprint.HTML(string=html, base_url=f"{settings.BASE_DIR}/static/").write_pdf()
         response = HttpResponse(pdf, content_type="application/pdf")
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response

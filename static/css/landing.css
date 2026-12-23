@@ -9,6 +9,7 @@
   --sand: #f3f5f4;
   --dark: #1f272b;
   --soft: #55616a;
+  color-scheme: light;
   background: var(--cream);
   color: var(--dark);
   font: 400 19px/1.5 var(--font-ui);
@@ -83,7 +84,9 @@ html[data-zoom="tres-grand"] .pub { zoom: 1.5; }
 .pub-start .pub-num { display: block; margin-bottom: 14px; color: var(--ochre); font-size: 84px; line-height: 1; }
 
 /* Demande d'accès */
-.pub-form-page { background: var(--brick); }
+.pub-form-page { display: flex; flex-direction: column; background: var(--brick); }
+.pub-form-page > .pub-wrap { width: 100%; }
+.pub-form-page > .pub-footer { margin-top: auto; }
 .pub-form-page .pub-header { color: var(--cream); }
 .pub-form-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 70px; align-items: start; padding: 40px 0 90px; }
 .pub-form-intro { color: var(--cream); }

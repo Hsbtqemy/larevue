@@ -514,12 +514,13 @@ label {
   line-height: 1.2;
   margin: 0 0 8px;
 }
-.login-card p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.login-card p { text-wrap: pretty; margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
 .login-card a:not(.btn) { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .login-card form { margin-top: 20px; }
-.login-card .field-hint { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+.login-card .field-hint { margin: 5px 0 0; font-size: 12.5px; color: var(--ink-muted); }
 .login-card .btn { justify-content: center; }
 .login-card .btn.primary { width: 100%; }
+.login-card .btn + .btn { margin-top: 8px; }
 .login-card .login-links { margin: 20px 0 0; text-align: center; font-size: 13px; }
 .login-card .form-msg { margin: 0 0 14px; }
 .login-card .field .form-msg { margin: 0; }
@@ -968,7 +969,8 @@ textarea.text-input {
 
 /* ---------- File drop zone ---------- */
 .file-drop-zone {
-  border: 2px dashed var(--line-strong);
+  position: relative;
+  border: 1px dashed var(--line-strong);
   border-radius: var(--radius-md);
   padding: 18px 20px;
   text-align: center;
@@ -978,17 +980,19 @@ textarea.text-input {
 }
 .file-drop-zone:hover { border-color: var(--ink); background: var(--surface-2); }
 .file-drop-zone.dragging { border-color: var(--ink); background: var(--bg-sunken); }
-.file-drop-zone input[type="file"] { display: none; }
+.file-drop-zone:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
+input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); color: var(--ink); font: 500 13.5px/1.4 var(--font-ui); cursor: pointer; }
 .file-drop-zone .drop-label { font-size: 13.5px; color: var(--ink-muted); }
 .file-drop-zone .drop-filename { font-size: 13.5px; font-weight: 500; color: var(--ink); }
 .file-drop-zone .drop-hint { font-size: 12px; color: var(--ink-faint); margin-top: 3px; }
 .file-drop-zone .drop-clear {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11.5px; color: var(--ink-faint); margin-top: 4px;
+  min-height: 28px; font-size: 13px; color: var(--ink-muted); margin-top: 4px;
   background: none; border: none; cursor: pointer; padding: 0;
   font-family: inherit; text-decoration: underline;
 }
-.file-drop-zone .drop-clear:hover { color: var(--ink-muted); }
+.file-drop-zone .drop-clear:hover { color: var(--ink); }
 
 /* ---------- Create-form page header ---------- */
 
@@ -1014,6 +1018,7 @@ textarea.text-input {
 
 /* ---------- Mode SOMBRE ---------- */
 [data-theme="sombre"] {
+  color-scheme: dark;
   /* Surfaces — gris très sombre tirant sur le bleu/neutre */
   --bg:          #14171c;
   --bg-raised:   #1b1f25;
