@@ -1,24 +1,22 @@
+{% load edito %}
 {# Une ligne de « À faire ». Contexte : task, issue, journal ; après une relance : after_reminder (rend le focus à la ligne), reminder_failed #}
 <li class="task{% if task.review %} can-remind{% endif %}">
   {% if task.is_done %}
   <div class="row is-done"{% if after_reminder %} role="status" tabindex="-1" autofocus{% endif %}>
     {% include "partials/_box.html" with done=True %}{% include "partials/_number.html" %}
-    <span class="row-label">{{ task.label }}</span>
-    <span class="row-end muted">{{ task.article.title }}</span>
+    <span class="row-label">{{ task.label }}<span class="muted row-note">{{ task.article.title }}</span></span>
   </div>
   {% elif task.review %}
   <button type="button" class="row remind"{% if after_reminder %} autofocus{% endif %}
           hx-get="{% url 'articles:review_reminder' slug=journal.slug issue_id=issue.pk article_id=task.article.pk review_id=task.review.pk %}?fmt=task" hx-target="next .reminder-slot">
     {% include "partials/_box.html" %}{% include "partials/_number.html" %}
-    <span class="row-label">{{ task.label }}{% if task.days_late %} <span class="late">{{ task.days_late }} jour{{ task.days_late|pluralize }}</span>{% endif %}</span>
-    <span class="row-end muted">{{ task.article.title }}</span>
+    <span class="row-label">{{ task.label }}{% if task.days_late %} <span class="late">{{ task.days_late|duration }}</span>{% endif %}<span class="muted row-note">{{ task.article.title }}</span></span>
   </button>
   <div class="reminder-slot">{% if reminder_failed %}{% include "articles/_reminder_failed.html" with review=task.review %}{% endif %}</div>
   {% else %}
   <a class="row" href="{{ task.url }}">
     {% include "partials/_box.html" %}{% include "partials/_number.html" %}
-    <span class="row-label">{{ task.label }}{% if task.days_late %} <span class="late">{{ task.days_late }} jour{{ task.days_late|pluralize }}</span>{% endif %}</span>
-    <span class="row-end muted">{% if task.article %}{{ task.article.title }}{% else %}{{ issue.thematic_title }}{% endif %}</span>
+    <span class="row-label">{{ task.label }}{% if task.days_late %} <span class="late">{{ task.days_late|duration }}</span>{% endif %}<span class="muted row-note">{% if task.article %}{{ task.article.title }}{% else %}{{ issue.thematic_title }}{% endif %}</span></span>
   </a>
   {% endif %}
 </li>

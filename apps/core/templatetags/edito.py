@@ -143,6 +143,16 @@ def days_late(value):
 
 
 @register.filter
+def duration(days):
+    """« 12 jours », puis « 6 mois » : au-delà de deux mois, le nombre de jours ne parle plus."""
+    if days < 60:
+        return f"{days} jour{'s' if days > 1 else ''}"
+    if days < 730:
+        return f"{int(days / 30.44)} mois"
+    return f"{days // 365} ans"
+
+
+@register.filter
 def timesince_short(value):
     """Relative time in French: 'il y a 2 h', 'il y a 3 jours', etc."""
     if not value:

@@ -29,7 +29,7 @@
           {% url 'issues:detail' slug=journal.slug issue_id=issue.pk as url %}
           <tr>
             <td class="table-main"><div class="cell">{% include "partials/_number.html" %}<span><a href="{{ url }}">{{ issue.thematic_title }}</a>{% if issue.number in duplicate_numbers %}<span class="late row-note">Un autre numéro en cours porte aussi le {{ issue.number }}</span>{% endif %}</span></div></td>
-            <td><strong>{{ issue.get_state_display }}</strong>{% if issue.days_late %}, <span class="late">{{ issue.days_late }} jour{{ issue.days_late|pluralize }} de retard</span>{% endif %}<span class="muted row-note">{{ issue.sentence }}</span></td>
+            <td><strong>{{ issue.get_state_display }}</strong>{% if issue.days_late %}, <span class="late">{{ issue.days_late|duration }} de retard</span>{% endif %}<span class="muted row-note">{{ issue.sentence }}</span></td>
             <td>{{ issue.editor_name }}</td>
             <td>{% if issue.planned_publication_date %}{{ issue.planned_publication_date|date_words }}{% else %}<span class="muted">sans date</span>{% endif %}</td>
           </tr>

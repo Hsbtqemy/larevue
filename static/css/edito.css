@@ -141,6 +141,7 @@ html, body, #app {
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.5;
+  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "ss01", "cv11";
 }

@@ -13,7 +13,7 @@
     <span class="line-text">
       {% if review.state == review.State.ASSIGNED %}à envoyer, réponse pour le{% else %}attendue le{% endif %}
       {% if not is_archived %}{% inline_editable "deadline" review review_patch_url %}{% else %}{{ review.deadline|date_tiny }}{% endif %}
-      {% if review.is_overdue %}<span class="late">{{ review.days_late }} jour{{ review.days_late|pluralize }} de retard</span>{% endif %}
+      {% if review.is_overdue %}<span class="late">{{ review.days_late|duration }} de retard</span>{% endif %}
       {% if review.reminder_sent_at %}<span class="muted line-note">relance envoyée le {{ review.reminder_sent_at|date_tiny }}</span>{% endif %}
     </span>
     {% if not is_archived %}

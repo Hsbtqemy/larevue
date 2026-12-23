@@ -1,10 +1,11 @@
+{% load edito %}
 {# Relance d'un relecteur en retard, en tête de l'article. Après envoi : after_reminder, reminder_failed #}
 <div class="band-reminder can-remind">
   <div class="band-row">
     {% if after_reminder and not reminder_failed %}
     <p role="status" tabindex="-1" autofocus>Relance envoyée à {{ review.reviewer_name_snapshot }}</p>
     {% else %}
-    <p>{{ review.reviewer_name_snapshot }} n'a pas rendu sa relecture, <span class="late">{% with late=review.days_late %}{{ late }} jour{{ late|pluralize }}{% endwith %} de retard</span></p>
+    <p>{{ review.reviewer_name_snapshot }} n'a pas rendu sa relecture, <span class="late">{{ review.days_late|duration }} de retard</span></p>
     <div class="band-actions">
       <button type="button" class="btn primary remind"{% if after_reminder %} autofocus{% endif %}
               hx-get="{% url 'articles:review_reminder' slug=journal.slug issue_id=issue.pk article_id=article.pk review_id=review.pk %}?fmt=banner" hx-target="next .reminder-slot">Relancer</button>
