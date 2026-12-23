@@ -34,7 +34,7 @@
         <fieldset class="verdicts">
           <legend class="label">Votre avis</legend>
           {% for value, label in form.fields.verdict.choices %}
-          <label class="check-label"><input type="radio" name="verdict" value="{{ value }}"{% if form.verdict.value == value %} checked{% endif %}> {{ label }}</label>
+          <label class="check-label"><input type="radio" name="verdict" value="{{ value }}" required{% if form.verdict.value == value %} checked{% endif %}> {{ label }}</label>
           {% endfor %}
           {% if form.verdict.errors %}<div class="form-msg err" role="alert">{{ form.verdict.errors.0 }}</div>{% endif %}
         </fieldset>

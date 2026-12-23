@@ -414,7 +414,7 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 .calendar-page { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 40px; align-items: start; }
 .calendar-page > * + * { margin-top: 0; }
 .page p a, .page p .link, .info dd a, .section-head > a, .page-head > a:not(.btn, .back), .table-end a, .my-review-actions a:not(.btn) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.page p { margin-bottom: 0; }
+.page p { margin-bottom: 0; text-wrap: pretty; }
 .page h2 + p { margin-top: 8px; }
 .page p + .btn, .page p + form, .page p + div { margin-top: 14px; }
 .page h3 { margin: 22px 0 6px; font: 600 1em/1.4 var(--font-ui); letter-spacing: 0; }
@@ -442,7 +442,9 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 }
 @media (max-width: 767px) {
   .page { padding: 18px 18px 48px; }
-  .back { left: 18px; }
+  .back { top: 8px; left: 18px; min-height: 44px; }
+  .verdicts .check-label { min-height: 44px; }
+  .form-actions .link, .my-review-actions a { display: inline-flex; align-items: center; min-height: 44px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .page-head .search { flex: 1 1 100%; order: 1; }
   /* Une ligne de tableau devient un bloc : le nom, puis le reste dessous. */

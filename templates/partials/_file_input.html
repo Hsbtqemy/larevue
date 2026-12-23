@@ -15,7 +15,7 @@
   </template>
   <template x-if="fileName">
     <div>
-      <div class="drop-filename" x-text="fileName"></div>
+      <div class="drop-filename" role="status" x-text="fileName"></div>
       <div><button type="button" class="drop-clear" @click.stop="clear($event)">Retirer</button></div>
     </div>
   </template>

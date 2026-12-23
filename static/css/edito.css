@@ -514,7 +514,7 @@ label {
   line-height: 1.2;
   margin: 0 0 8px;
 }
-.login-card p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
+.login-card p { text-wrap: pretty; margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--ink-muted); }
 .login-card a:not(.btn) { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .login-card form { margin-top: 20px; }
 .login-card .field-hint { margin: 5px 0 0; font-size: 12.5px; color: var(--ink-muted); }
@@ -988,11 +988,11 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px
 .file-drop-zone .drop-hint { font-size: 12px; color: var(--ink-faint); margin-top: 3px; }
 .file-drop-zone .drop-clear {
   display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11.5px; color: var(--ink-faint); margin-top: 4px;
+  min-height: 28px; font-size: 13px; color: var(--ink-muted); margin-top: 4px;
   background: none; border: none; cursor: pointer; padding: 0;
   font-family: inherit; text-decoration: underline;
 }
-.file-drop-zone .drop-clear:hover { color: var(--ink-muted); }
+.file-drop-zone .drop-clear:hover { color: var(--ink); }
 
 /* ---------- Create-form page header ---------- */
 

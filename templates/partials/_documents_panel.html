@@ -32,7 +32,7 @@
                if (!this.name) this.name = this.stripExt(file.name);
              }
            },
-           clearFile(e) { e.stopPropagation(); this.fileName = null; this.$refs.docFile.value = ''; },
+           clearFile(e) { e.stopPropagation(); this.fileName = null; this.$refs.docFile.value = ''; this.$refs.docFile.focus(); },
            resetAndClose() { this.open = false; this.name = ''; this.fileName = null; if (this.$refs.docFile) this.$refs.docFile.value = ''; }
          }"
          x-init="if (window.location.hash === '#documents') $el.open = true">
@@ -83,7 +83,7 @@
                 </template>
                 <template x-if="fileName">
                   <div>
-                    <div class="drop-filename" x-text="fileName"></div>
+                    <div class="drop-filename" role="status" x-text="fileName"></div>
                     <div><button type="button" class="drop-clear" @click.stop="clearFile($event)">Retirer</button></div>
                   </div>
                 </template>
