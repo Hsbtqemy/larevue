@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load edito %}<!DOCTYPE html>
 <html lang="fr" data-theme="chaleureuse" data-contrast="normal" data-zoom="normal"{% if journal.palette and request.resolver_match.app_name != "administration" %} data-palette="{{ journal.palette }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" href="{% static 'icons/icon-180.png' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
-  <script defer src="{% static 'js/edito.js' %}?v=20261223zc"></script>
+  <script defer src="{% static 'js/edito.js' %}?v=20261223zd"></script>
   <script defer src="{% static 'js/alpine-focus.min.js' %}"></script>
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
   <script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("{% url 'sw' %}",{scope:"/"}));</script>
@@ -46,10 +46,13 @@
   {% include "partials/_saved_banner.html" %}
   {% include "partials/_error_banner.html" %}
   {% if messages %}
-    <div role="alert" aria-live="assertive" aria-atomic="true"
-         style="position:fixed;top:20px;right:80px;z-index:400;display:flex;flex-direction:column;gap:8px">
+    <div class="flash-messages" role="alert" aria-live="assertive" aria-atomic="true">
       {% for message in messages %}
-        <div class="saved-banner{% if 'error' in message.tags %} is-error{% endif %}">{{ message }}</div>
+        <div class="saved-banner{% if 'error' in message.tags %} is-error{% endif %}"
+             x-data="flashMessage({% if message.level_tag == 'error' or message.level_tag == 'warning' %}true{% else %}false{% endif %})" x-show="visible" x-transition.opacity>
+          <span>{{ message }}</span>
+          <button type="button" aria-label="Fermer le message" @click="visible = false">{% icon "close" 14 %}</button>
+        </div>
       {% endfor %}
     </div>
   {% endif %}

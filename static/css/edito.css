@@ -1005,6 +1005,18 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px
   animation: fadeIn 180ms ease-out;
 }
 .saved-banner.is-error { background: #b0141f; color: #fff; }
+
+/* En bas de l'écran, pour ne jamais recouvrir la barre du haut. */
+.flash-messages {
+  position: fixed; bottom: 20px; left: 16px; right: 16px; z-index: 400;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none;
+}
+.flash-messages .saved-banner { max-width: 560px; overflow-wrap: anywhere; pointer-events: auto; }
+.flash-messages .saved-banner button {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -12px -14px -12px 0;
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+}
 @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* ===============================================================
