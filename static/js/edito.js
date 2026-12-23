@@ -69,6 +69,65 @@ document.addEventListener("htmx:afterRequest", (e) => {
   }
 });
 
+/**
+ * Relie chaque message d'erreur (.form-msg.err) au champ qui le contient, pour
+ * les lecteurs d'écran : aria-invalid et aria-describedby sur le champ. Vaut
+ * pour les erreurs rendues par le serveur et pour celles ajoutées par Alpine.
+ */
+const FieldErrors = {
+  selector: ":is(.field, fieldset) .form-msg.err",
+  count: 0,
+
+  target(message) {
+    const group = message.closest(".field, fieldset");
+    if (group.matches("fieldset")) return group;
+    return group.querySelector("input:not([type=hidden]), select, textarea");
+  },
+
+  link(message) {
+    const target = this.target(message);
+    if (!target) return;
+    if (!message.id) message.id = `field-error-${++this.count}`;
+    message.setAttribute("role", "alert");
+    const ids = (target.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+    if (!ids.includes(message.id)) target.setAttribute("aria-describedby", [...ids, message.id].join(" "));
+    if (!target.matches("fieldset")) target.setAttribute("aria-invalid", "true");
+  },
+
+  unlink(id) {
+    const target = document.querySelector(`[aria-describedby~="${id}"]`);
+    if (!target) return;
+    const ids = target.getAttribute("aria-describedby").split(/\s+/).filter((other) => other && other !== id);
+    if (ids.length) target.setAttribute("aria-describedby", ids.join(" "));
+    else target.removeAttribute("aria-describedby");
+    target.removeAttribute("aria-invalid");
+  },
+
+  matching(node, selector) {
+    if (node.nodeType !== Node.ELEMENT_NODE) return [];
+    return [...(node.matches(selector) ? [node] : []), ...node.querySelectorAll(selector)];
+  },
+
+  start() {
+    const messages = [...document.querySelectorAll(this.selector)];
+    messages.forEach((message) => this.link(message));
+    // Après un envoi refusé, le curseur va au premier champ à corriger.
+    const first = messages.length && this.target(messages[0]);
+    if (first) (first.matches("fieldset") ? first.querySelector("input") : first)?.focus();
+
+    new MutationObserver((records) => {
+      for (const { addedNodes, removedNodes } of records) {
+        removedNodes.forEach((node) => this.matching(node, ".form-msg.err[id]").forEach((message) => {
+          if (!message.isConnected) this.unlink(message.id);
+        }));
+        addedNodes.forEach((node) => this.matching(node, this.selector).forEach((message) => this.link(message)));
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  },
+};
+
+document.addEventListener("DOMContentLoaded", () => FieldErrors.start());
+
 document.addEventListener("alpine:init", () => {
 
   Alpine.store("nav", {
@@ -410,9 +469,15 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
+  let autocompleteCount = 0;
+
   Alpine.data("contactAutocomplete", ({ searchUrl, initialName = "", initialId = "" } = {}) => {
     let debounceTimer = null;
+    const listId = `contact-list-${++autocompleteCount}`;
     return {
+      listId,
+      active: -1,
+      status: "",
       query: initialName,
       selectedId: String(initialId),
       selectedName: initialName,
@@ -431,7 +496,7 @@ document.addEventListener("alpine:init", () => {
       },
 
       async _search(q) {
-        if (!q.trim()) { this.results = []; this.open = false; return; }
+        if (!q.trim()) { this.results = []; this.open = false; this.status = ""; return; }
         this.loading = true;
         try {
           const url = new URL(searchUrl, window.location.origin);
@@ -440,9 +505,13 @@ document.addEventListener("alpine:init", () => {
           const data = await res.json();
           this.results = data.results || [];
           this.open = this.results.length > 0;
+          this.active = -1;
+          const count = this.results.length;
+          this.status = count ? `${count} contact${count > 1 ? "s" : ""} trouvé${count > 1 ? "s" : ""}` : "Aucun contact trouvé";
         } catch (_) {
           this.results = [];
           this.open = false;
+          this.status = "";
         } finally {
           this.loading = false;
         }
@@ -454,6 +523,32 @@ document.addEventListener("alpine:init", () => {
         this.query = item.name;
         this.open = false;
         this.results = [];
+        this.active = -1;
+        this.status = `${item.name} choisi`;
+      },
+
+      optionId(index) { return `${listId}-${index}`; },
+
+      move(step) {
+        if (!this.results.length) return;
+        if (!this.open) { this.open = true; this.active = -1; }
+        const count = this.results.length;
+        this.active = this.active < 0 ? (step > 0 ? 0 : count - 1) : (this.active + step + count) % count;
+        this.$nextTick(() => document.getElementById(this.optionId(this.active))?.scrollIntoView({ block: "nearest" }));
+      },
+
+      /** Entrée choisit la proposition active ; sinon elle garde son effet habituel. */
+      onEnter(e) {
+        if (!this.open || this.active < 0) return;
+        e.preventDefault();
+        this.select(this.results[this.active]);
+      },
+
+      /** Échap ferme d'abord la liste, et seulement ensuite la fenêtre qui la contient. */
+      onEscape(e) {
+        if (!this.open) return;
+        e.stopPropagation();
+        this.open = false;
       },
 
       onBlur() {
@@ -513,6 +608,11 @@ document.addEventListener("alpine:init", () => {
 
       toggleExpand(dateStr) {
         this.expandedDate = this.expandedDate === dateStr ? null : dateStr;
+      },
+
+      dayLabel(dateStr) {
+        const [year, month, day] = dateStr.split("-").map(Number);
+        return new Date(year, month - 1, day).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
       },
 
       overflowCount(cell) { return cell.events.length - MAX_VISIBLE; },

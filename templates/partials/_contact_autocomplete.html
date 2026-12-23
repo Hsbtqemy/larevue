@@ -1,5 +1,5 @@
 {% load edito %}
-<div x-data="contactAutocomplete({ searchUrl: '{{ search_url|escapejs }}', initialName: '{{ initial_name|escapejs }}', initialId: '{{ initial_id }}' })"
+<div x-data="contactAutocomplete({ searchUrl: '{{ search_url|escapejs }}', initialName: '{{ initial_name|default:''|escapejs }}', initialId: '{{ initial_id|default:''|escapejs }}' })"
      style="position:relative">
 
   <input type="hidden" name="{{ id_field }}" :value="selectedId">
@@ -9,15 +9,25 @@
          {% if input_id %}id="{{ input_id }}"{% endif %}
          x-model="query"
          @blur="onBlur()"
-         @keydown.escape="open = false"
+         @keydown.escape="onEscape($event)"
+         @keydown.enter="onEnter($event)"
+         @keydown.down.prevent="move(1)"
+         @keydown.up.prevent="move(-1)"
+         role="combobox"
+         aria-autocomplete="list"
+         :aria-expanded="open.toString()"
+         :aria-controls="open ? listId : null"
+         :aria-activedescendant="open && active >= 0 ? optionId(active) : null"
          placeholder="{{ placeholder|default:'Rechercher un contact…' }}"
          class="text-input"
          autocomplete="off">
 
   <template x-if="open">
-    <div class="autocomplete-dropdown">
-      <template x-for="item in results" :key="item.id">
-        <button type="button"
+    <div class="autocomplete-dropdown" role="listbox" :id="listId" aria-label="Contacts">
+      <template x-for="(item, index) in results" :key="item.id">
+        <div role="option"
+                :id="optionId(index)"
+                :aria-selected="(index === active).toString()"
                 class="autocomplete-item"
                 @mousedown.prevent="select(item)">
           <span x-text="item.name" style="font-weight:500"></span>
@@ -25,10 +35,12 @@
                 x-text="item.affiliation"
                 class="muted"
                 style="font-size:12px;margin-left:6px"></span>
-        </button>
+        </div>
       </template>
     </div>
   </template>
+
+  <span class="visually-hidden" role="status" x-text="status"></span>
 
   {% if create_url %}
     <div x-show="query.trim() && !selectedId && !open && !loading"

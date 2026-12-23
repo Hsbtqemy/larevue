@@ -717,7 +717,7 @@ label {
 /* ---------- Profile + inline edit + saved banner + user popover + revue logo ---------- */
 
 .inline-field { padding: 11px 0; border-bottom: 1px solid var(--line); }
-.inline-field > label { margin: 0; color: var(--ink-muted); font-size: 13.5px; font-weight: 400; }
+.inline-field > .inline-label { display: block; margin: 0; color: var(--ink-muted); font-size: 13.5px; font-weight: 400; }
 .inline-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .inline-display .edit-hint { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .inline-edit input {
@@ -754,7 +754,7 @@ label {
   transition: background 80ms;
 }
 .autocomplete-item:hover { background: var(--surface-2); }
-.autocomplete-item:focus-visible { background: var(--surface-2); outline: 2px solid var(--ink); outline-offset: -2px; }
+.autocomplete-item[aria-selected="true"] { background: var(--surface-2); outline: 2px solid var(--ink); outline-offset: -2px; }
 
 .btn.danger { background: var(--tone-refused-bg); color: var(--tone-refused-ink); border-color: transparent; }
 .btn.danger:hover { background: var(--tone-refused-ink); color: var(--surface); }
@@ -1643,6 +1643,13 @@ details.documents-section > summary::marker { content: ""; display: none; }
   .popover-item,
   .modal input[type="file"] { min-height: 44px; }
   .btn { min-width: 44px; justify-content: center; }
+  input:not([type="checkbox"], [type="radio"], [type="file"]), select, .check-label, .inline-display, .autocomplete-item { min-height: 44px; }
+  .prefs-btn { width: 44px; height: 44px; }
+
+  /* Les liens gardent leur taille, mais répondent sur 44 px de haut.
+     Les liens dans une phrase et ceux qui couvrent déjà leur ligne n'en ont pas besoin. */
+  :where(:is(a, button, [role="button"]):not(.btn, .back, .skip-link, p a, .article-title a:not(.file-link), .contents-title > a:not(.file-link), .top-nav a, .top-admin)) { position: relative; }
+  :where(:is(a, button, [role="button"]):not(.btn, .back, .skip-link, p a, .article-title a:not(.file-link), .contents-title > a:not(.file-link), .top-nav a, .top-admin))::after { content: ""; position: absolute; inset: min(0px, calc(50% - 22px)) 0; }
   .section-delete-btn { width: 44px; height: 44px; }
 
   /* Formulaires en plein écran ; les confirmations restent en petite fenêtre */
