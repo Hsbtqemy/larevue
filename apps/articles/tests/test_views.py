@@ -119,6 +119,18 @@ class TestArticleDetailView:
         assert ctx["version_count"] == 0
         assert ctx["review_request_count"] == 0
 
+    def test_file_from_a_deleted_account(self, client, user, membership, journal, issue, article, article_version):
+        uploader = type(user).objects.create_user(email="parti@example.com", password="x")
+        ArticleVersion.objects.filter(pk=article_version.pk).update(uploaded_by=uploader)
+        InternalNote.objects.create(article=article, author=uploader, content="Note")
+        uploader.delete()
+
+        client.force_login(user)
+        response = client.get(_detail_url(journal, issue, article))
+
+        assert response.status_code == 200
+        assert "déposée le" in response.content.decode()
+
 
 # ──────────────────────────── TestArticlePatchView ────────────────────────────
 

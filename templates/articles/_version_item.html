@@ -1,6 +1,6 @@
 {% load edito %}
 <div class="line" id="version-item-{{ version.pk }}">
   <strong class="line-name">V{{ version.version_number }}</strong>
-  <span class="line-text">déposée le {{ version.created_at|date_tiny }} par {{ version.uploaded_by.get_full_name|default:version.uploaded_by.email }}{% if version.comment %}<span class="muted line-note">{{ version.comment }}</span>{% endif %}</span>
+  <span class="line-text">déposée le {{ version.created_at|date_tiny }}{% if version.uploaded_by %} par {{ version.uploaded_by.get_full_name|default:version.uploaded_by.email }}{% endif %}{% if version.comment %}<span class="muted line-note">{{ version.comment }}</span>{% endif %}</span>
   <a class="link" href="{% url 'articles:version_download' slug=journal.slug issue_id=issue.pk article_id=article.pk version_id=version.pk %}" download>Télécharger<span class="visually-hidden"> la V{{ version.version_number }}</span></a>
 </div>
