@@ -1,0 +1,38 @@
+{% load edito %}
+{# La relance, à relire et à retoucher avant l'envoi. En cas d'échec, la fenêtre reste ouverte avec le texte. #}
+<dialog class="modal modal--form lg reminder" aria-labelledby="reminder-title"
+        x-data="{ error: '', close() { const row = $root.closest('.can-remind'); $root.remove(); row.querySelector('.remind')?.focus(); } }"
+        x-init="$el.showModal()" @cancel.prevent="close()"
+        @htmx:response-error.stop="error = errorMessage($event.detail.xhr.responseText, $event.detail.xhr.status)"
+        @htmx:send-error.stop="error = NETWORK_ERROR">
+  <div class="modal-head">
+    <h2 id="reminder-title">Relancer {{ review.reviewer_name_snapshot }}</h2>
+    <div class="sub">{% if review.reviewer.email %}{{ review.reviewer.email }}{% else %}Pas d'adresse e-mail dans Edito{% endif %}{% if review.reminder_sent_at %}. Déjà relancé·e le {{ review.reminder_sent_at|date_tiny }}{% endif %}</div>
+  </div>
+  {% if review.reviewer.email %}
+  <form hx-post="{% url 'articles:review_reminder' slug=journal.slug issue_id=review.article.issue_id article_id=review.article_id review_id=review.pk %}?fmt={{ fmt }}"
+        hx-target="closest .can-remind" hx-swap="outerHTML" hx-disabled-elt="find .btn.primary">
+    <div class="modal-body">
+      <div class="field">
+        <label for="reminder-subject">Objet</label>
+        <input type="text" id="reminder-subject" name="subject" class="text-input" value="{{ subject }}" maxlength="200" required>
+      </div>
+      <div class="field">
+        <label for="reminder-message">Message</label>
+        <textarea id="reminder-message" name="message" class="text-input" rows="11" required autofocus>{{ message }}</textarea>
+        <p class="field-hint">Edito ajoute dessous le bouton « Déposer ma relecture »{% if journal.email_intro %}, et au-dessus l'introduction de vos réglages{% endif %}.</p>
+      </div>
+      <div class="form-msg err" role="alert" x-show="error" x-cloak x-text="error"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" @click="close()">Annuler</button>
+      <button type="submit" class="btn primary">Envoyer la relance</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="modal-foot">
+    <button type="button" class="btn ghost" @click="close()">Annuler</button>
+    {% if review.reviewer_id %}<a class="btn primary" href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">Ajouter une adresse</a>{% endif %}
+  </div>
+  {% endif %}
+</dialog>

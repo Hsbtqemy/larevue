@@ -186,16 +186,28 @@ def review_reminder_mail(review) -> dict:
     }
 
 
-def send_review_reminder(review) -> bool:
-    """Envoie la relance et indique si l'e-mail est bien parti."""
+def review_reminder_message(review) -> str:
+    """Le texte proposé à la rédaction, qui peut le retoucher avant l'envoi."""
+    context = review_reminder_mail(review)["context"]
+    return render_to_string("emails/_review_reminder_message.txt", context).strip()
+
+
+def send_review_reminder(review, *, subject="", message="") -> bool:
+    """Envoie la relance et indique si l'e-mail est bien parti.
+
+    subject et message remplacent ceux d'Edito ; le lien de dépôt est toujours ajouté."""
     reviewer = review.reviewer
     if not reviewer or not reviewer.email:
         return False
+    mail = review_reminder_mail(review)
+    mail["context"]["message"] = message
+    if subject:
+        mail["subject"] = subject
     try:
         send_template_email(
             to=reviewer.email,
             journal=review.article.issue.journal,
-            **review_reminder_mail(review),
+            **mail,
         )
     except Exception:
         logger.exception("send_review_reminder failed for review %s", review.pk)

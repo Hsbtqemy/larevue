@@ -162,7 +162,7 @@ class TestSecondReminder:
 @pytest.mark.django_db
 @pytest.mark.parametrize("query", ["", "?fmt=waiting"])
 class TestManualReminder:
-    def _post(self, client, user, review, query):
+    def _post(self, client, user, review, query, **data):
         article = review.article
         client.force_login(user)
         url = reverse(
@@ -174,7 +174,7 @@ class TestManualReminder:
                 "review_id": review.pk,
             },
         )
-        return client.post(url + query)
+        return client.post(url + query, data)
 
     def test_success(self, client, user, membership, due_review, query):
         response = self._post(client, user, due_review, query)
@@ -182,14 +182,28 @@ class TestManualReminder:
         assert response.status_code == 200
         assert len(mail.outbox) == 1
         assert due_review.reminder_sent_at is not None
-        assert "pas partie" not in response.content.decode()
+
+    def test_edited_message_is_sent_as_written(self, client, user, membership, due_review, query):
+        text = "Bonjour,\n\nL'article vous attend & l'équipe aussi <3"
+        self._post(client, user, due_review, query, subject="Petit\nmot", message=text)
+        sent, = mail.outbox
+        html = sent.alternatives[0][0]
+        assert sent.subject == "Petit mot"
+        assert text in sent.body
+        assert "Déposer ma relecture" in sent.body and "Déposer ma relecture" in html
+        assert "&lt;3" in html and "Ceci est un rappel" not in sent.body + html
+
+    def test_empty_message_is_refused(self, client, user, membership, due_review, query):
+        response = self._post(client, user, due_review, query, subject="S", message=" ")
+        assert response.status_code == 400
+        assert mail.outbox == []
 
     def test_failure_is_shown_and_not_recorded(self, client, user, membership, due_review, query):
         with SMTP_DOWN:
             response = self._post(client, user, due_review, query)
         due_review.refresh_from_db()
-        assert response.status_code == 200
-        assert "pas partie" in response.content.decode()
+        assert response.status_code == 502
+        assert "pas partie" in response.json()["error"]
         assert due_review.reminder_sent_at is None
         assert not InternalNote.objects.filter(content__contains="a relancé").exists()
 
@@ -202,3 +216,18 @@ def test_calendar_loads_htmx_for_reminder_button(client, user, membership, due_r
     content = client.get(url).content.decode()
     assert "?fmt=waiting" in content
     assert "js/htmx.min" in content
+
+
+@pytest.mark.django_db
+def test_proposed_message_is_plain_text(client, user, membership, due_review):
+    """Une apostrophe reste une apostrophe, dans la fenêtre comme dans l'e-mail."""
+    article = due_review.article
+    type(article).objects.filter(pk=article.pk).update(title="L'absence")
+    client.force_login(user)
+    url = reverse(
+        "articles:review_reminder",
+        args=[membership.journal.slug, article.issue_id, article.pk, due_review.pk],
+    )
+    assert "Article : L'absence" in client.get(url).context["message"]
+    client.post(url)
+    assert "Article : L'absence" in mail.outbox[0].body

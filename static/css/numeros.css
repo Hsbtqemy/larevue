@@ -30,13 +30,10 @@ span.row-end { font-size: 13.5px; }
 .number.is-long { font-size: 12px; white-space: nowrap; }
 
 /* ---------- Relance : le message à relire ---------- */
-.reminder { margin: 4px 0 18px; padding: 18px 20px; border: 1px solid var(--ink); }
-.reminder p { margin: 0; }
-.reminder-to { overflow-wrap: anywhere; }
-.reminder-subject { padding: 10px 0; border-bottom: 1px solid var(--line); font-weight: 600; }
-.reminder-body { max-height: 320px; overflow: auto; padding: 12px 0; white-space: pre-line; overflow-wrap: anywhere; }
-.reminder .reminder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 14px; }
-.reminder-failed { margin: 4px 0 14px; padding: 12px 0 0; border-top: 3px solid var(--late); }
+dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
+.reminder::backdrop { background: rgba(20, 20, 20, 0.42); }
+.reminder form { display: flex; flex-direction: column; min-height: 0; }
+.reminder .field + .field, .reminder .form-msg { margin-top: 16px; }
 
 /* ---------- Tableau de bord : les numéros, et « À faire » à droite ---------- */
 .home { display: flex; flex: 1; flex-direction: column; container-type: inline-size; }
@@ -46,7 +43,7 @@ span.row-end { font-size: 13.5px; }
 .board-issues { grid-area: 1 / 1; min-width: 0; padding: 32px 32px 56px; }
 .todo { grid-area: 1 / 2; border-left: 1px solid var(--line-strong); background: var(--bg-sunken); }
 .todo-in { position: sticky; top: 60px; max-height: calc(100vh - 60px); overflow-y: auto; padding: 28px 28px 32px; }
-.todo h2 { padding-bottom: 9px; border-bottom: 1px solid var(--ink); font-size: 20px; line-height: 1.2; }
+.todo-in > h2 { padding-bottom: 9px; border-bottom: 1px solid var(--ink); font-size: 20px; line-height: 1.2; }
 .todo h3 { margin: 0; padding: 22px 0 6px; font: 600 15px/1.4 var(--font-ui); }
 .tasks { margin: 0; padding: 0; list-style: none; }
 .task { padding: 13px 0; border-bottom: 1px solid var(--line-strong); }
@@ -58,7 +55,6 @@ span.row-end { font-size: 13.5px; }
 .task .row-note { margin-top: 2px; font-weight: 400; }
 .task .row-note a { color: var(--ink-muted); }
 .task .row .btn { grid-column: -2; justify-self: start; background: var(--surface); }
-.task .reminder { margin: 12px 0 0; padding: 14px 16px; background: var(--surface); }
 /* Par où commencer : un seul bouton plein dans la page. */
 .is-first .row .btn:not(:hover) { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 .is-done .row-label { font-weight: 400; }

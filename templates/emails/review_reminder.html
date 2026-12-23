@@ -1,6 +1,9 @@
 {% extends "emails/base.html" %}
 {% block subject %}Rappel : relecture attendue pour le {{ deadline }} — {{ article_title }}{% endblock %}
 {% block body %}
+{% if message %}
+<div style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#1f272b;">{{ message|linebreaks }}</div>
+{% else %}
 <h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#1f272b;">Rappel : votre relecture est attendue</h1>
 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f272b;">
   Bonjour {{ reviewer_name }},
@@ -17,5 +20,6 @@
 <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#55616a;">
   Si vous avez déjà déposé votre relecture, merci d'ignorer ce message.
 </p>
+{% endif %}
 {% include "emails/_cta_button.html" with cta_url=dashboard_url cta_label="Déposer ma relecture →" %}
 {% endblock %}
