@@ -1,7 +1,9 @@
+import datetime
 import json
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.articles.models import InternalNote
 from apps.issues.models import Issue
@@ -11,11 +13,8 @@ def _create_url(journal):
     return reverse("issues:create", kwargs={"slug": journal.slug})
 
 
-def _list_url(journal, tab=None):
-    url = reverse("issues:list", kwargs={"slug": journal.slug})
-    if tab:
-        url += f"?tab={tab}"
-    return url
+def _list_url(journal):
+    return reverse("issues:list", kwargs={"slug": journal.slug})
 
 
 def _detail_url(journal, issue):
@@ -96,9 +95,7 @@ class TestIssueDetailView:
     def test_article_annotations_no_versions_or_reviews(self, client, user, membership, journal, issue, article):
         client.force_login(user)
         a = client.get(_detail_url(journal, issue)).context["articles"][0]
-        assert a.latest_version is None
-        assert a.reviews_received == 0
-        assert a.reviews_total == 0
+        assert a.status == "Texte attendu"
 
     def test_member_names_includes_editor(self, client, user, membership, journal, issue):
         client.force_login(user)
@@ -291,51 +288,31 @@ class TestIssueDeleteView:
 
 
 @pytest.mark.django_db
-class TestIssueDetailTimeline:
-    def test_timeline_in_context(self, client, user, membership, journal, issue):
+class TestIssueSteps:
+    def _steps(self, client, user, journal, issue):
         client.force_login(user)
-        ctx = client.get(_detail_url(journal, issue)).context
-        assert "timeline" in ctx
+        return client.get(_detail_url(journal, issue)).context["steps"]
 
-    def test_timeline_has_seven_milestones(self, client, user, membership, journal, issue):
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        assert len(timeline) == 7
+    def test_initial_state(self, client, user, membership, journal, issue):
+        steps = self._steps(client, user, journal, issue)
+        assert len(steps) == 7
+        assert [s.label for s in steps if s.is_current] == ["Évaluation"]
+        assert not any(s.is_past for s in steps)
 
-    def test_timeline_current_milestone_for_under_review(self, client, user, membership, journal, issue):
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        current = next(m for m in timeline if m["is_current"])
-        assert current["state"] == Issue.State.UNDER_REVIEW
+    def test_past_step_keeps_what_remains(self, client, user, membership, journal, issue, article):
+        yesterday = timezone.localdate() - datetime.timedelta(days=1)
+        Issue.objects.filter(pk=issue.pk).update(
+            state=Issue.State.IN_REVIEW, deadline_articles=yesterday, deadline_reviews=yesterday
+        )
+        steps = self._steps(client, user, journal, issue)
+        assert [s.label for s in steps if s.is_past] == ["Projet accepté", "Articles"]
+        assert steps[1].remaining == "1 en retard"
+        assert steps[2].is_current
+        assert steps[2].days_late == 1
 
-    def test_timeline_no_done_milestones_for_initial_state(self, client, user, membership, journal, issue):
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        assert not any(m["is_done"] for m in timeline)
-
-    def test_timeline_done_milestones_after_accept(self, client, user, membership, journal, issue):
-        issue.accept()
-        issue.save()
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        done = [m for m in timeline if m["is_done"]]
-        assert len(done) == 1
-        assert done[0]["state"] == Issue.State.UNDER_REVIEW
-
-    def test_timeline_deadline_is_late_when_past(self, client, user, membership, journal, issue):
-        import datetime
-        past = datetime.date.today() - datetime.timedelta(days=3)
-        Issue.objects.filter(pk=issue.pk).update(state=Issue.State.ACCEPTED, deadline_articles=past)
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        in_review_ms = next(m for m in timeline if m["state"] == Issue.State.IN_REVIEW)
-        assert in_review_ms["is_late"] is True
-
-    def test_timeline_position_pct_first_and_last(self, client, user, membership, journal, issue):
-        client.force_login(user)
-        timeline = client.get(_detail_url(journal, issue)).context["timeline"]
-        assert timeline[0]["position_pct"] == 0
-        assert timeline[-1]["position_pct"] == 100
+    def test_published_issue_is_all_past(self, client, user, membership, journal, issue):
+        Issue.objects.filter(pk=issue.pk).update(state=Issue.State.PUBLISHED)
+        assert all(s.is_past for s in self._steps(client, user, journal, issue))
 
 
 class _FakeMigrationContext:
@@ -465,38 +442,31 @@ class TestIssueListView:
         response = client.get(_list_url(journal))
         assert response.status_code == 302
 
-    def test_member_sees_active_tab_by_default(self, client, user, membership, issue):
-        client.force_login(user)
-        response = client.get(_list_url(membership.journal))
-        assert response.status_code == 200
-        assert response.context["tab"] != "archived"
-        assert issue in list(response.context["active_issues"])
-
-    def test_archived_tab_shows_archived_issues(self, client, user, membership, issue):
-        Issue.objects.filter(pk=issue.pk).update(state=Issue.State.PUBLISHED)
-        client.force_login(user)
-        response = client.get(_list_url(membership.journal, tab="archived"))
-        assert response.status_code == 200
-        assert response.context["tab"] == "archived"
-        assert issue.pk in [i.pk for i in response.context["archived_issues"]]
-
-    def test_active_issue_not_in_archived_tab(self, client, user, membership, issue):
-        client.force_login(user)
-        response = client.get(_list_url(membership.journal, tab="archived"))
-        assert issue.pk not in [i.pk for i in response.context["archived_issues"]]
-
-    def test_counts_in_context(self, client, user, membership, issue, db):
-        from apps.journals.models import Journal
-
-        Issue.objects.create(
-            journal=membership.journal, number="2",
-            thematic_title="Deuxième", editor_name="Ed",
+    def test_lists_only_running_issues(self, client, user, membership, issue):
+        published = Issue.objects.create(
+            journal=membership.journal, number="2", thematic_title="Paru", editor_name="Ed"
         )
-        Issue.objects.filter(pk=issue.pk).update(state=Issue.State.PUBLISHED)
+        Issue.objects.filter(pk=published.pk).update(state=Issue.State.PUBLISHED)
         client.force_login(user)
         response = client.get(_list_url(membership.journal))
-        assert response.context["active_count"] == 1
-        assert response.context["archived_count"] == 1
+        assert response.context["active_issues"] == [issue]
+
+    def test_same_number_twice_is_shown(self, client, user, membership, issue):
+        Issue.objects.create(
+            journal=membership.journal, number=issue.number, thematic_title="B", editor_name="Ed"
+        )
+        client.force_login(user)
+        response = client.get(_list_url(membership.journal))
+        assert response.context["duplicate_numbers"] == {issue.number}
+
+    def test_late_step(self, client, user, membership, issue):
+        Issue.objects.filter(pk=issue.pk).update(
+            state=Issue.State.IN_REVIEW,
+            deadline_reviews=timezone.localdate() - datetime.timedelta(days=5),
+        )
+        client.force_login(user)
+        response = client.get(_list_url(membership.journal))
+        assert response.context["active_issues"][0].days_late == 5
 
     def test_other_journal_issues_not_shown(self, client, user, membership, db):
         from apps.journals.models import Journal

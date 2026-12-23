@@ -1,10 +1,14 @@
+import datetime
 import json
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.articles.models import Article
 from apps.contacts.models import Contact
+from apps.issues.models import Issue
+from apps.reviews.models import ReviewRequest
 
 
 def _list_url(journal):
@@ -79,24 +83,28 @@ class TestContactListView:
         response = client.get(_list_url(membership.journal))
         assert all(c.journal == membership.journal for c in response.context["contacts"])
 
-    def test_annotated_counts_present(self, client, user, membership, contact):
+    def _now(self, client, user, journal, contact):
         client.force_login(user)
-        response = client.get(_list_url(membership.journal))
-        c = next(c for c in response.context["contacts"] if c.pk == contact.pk)
-        assert hasattr(c, "article_count")
-        assert hasattr(c, "review_count")
+        contacts = client.get(_list_url(journal)).context["contacts"]
+        return next(c for c in contacts if c.pk == contact.pk).now
 
-    def test_article_count_reflects_authored(self, client, user, membership, contact, article):
-        client.force_login(user)
-        response = client.get(_list_url(membership.journal))
-        c = next(c for c in response.context["contacts"] if c.pk == contact.pk)
-        assert c.article_count == 1
+    def test_nothing_in_progress(self, client, user, membership, contact):
+        assert self._now(client, user, membership.journal, contact) == []
 
-    def test_review_count_reflects_reviews(self, client, user, membership, contact, review_request):
-        client.force_login(user)
-        response = client.get(_list_url(membership.journal))
-        c = next(c for c in response.context["contacts"] if c.pk == contact.pk)
-        assert c.review_count == 1
+    def test_author_and_reviewer_at_work(self, client, user, membership, contact, review_request):
+        yesterday = timezone.localdate() - datetime.timedelta(days=1)
+        ReviewRequest.objects.filter(pk=review_request.pk).update(
+            state=ReviewRequest.State.SENT, deadline=yesterday
+        )
+        article_item, review_item = self._now(client, user, membership.journal, contact)
+        assert article_item.text == "Texte attendu"
+        assert not article_item.is_late
+        assert review_item.text.startswith("Relit Dupont pour le ")
+        assert review_item.is_late
+
+    def test_archived_issue_is_not_in_progress(self, client, user, membership, contact, article):
+        Issue.objects.filter(pk=article.issue_id).update(state=Issue.State.PUBLISHED)
+        assert self._now(client, user, membership.journal, contact) == []
 
 
 # ──────────────────────────── ContactDetailView ────────────────────────────

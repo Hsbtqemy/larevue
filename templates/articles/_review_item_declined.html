@@ -1,39 +1,15 @@
-{% load edito %}
 {% url 'articles:review_delete' slug=journal.slug issue_id=issue.pk article_id=article.pk review_id=review.pk as review_delete_url %}
-
-<div class="review-card" id="review-declined-{{ review.pk }}">
-
-  <div class="review-head">
-    <span class="review-reviewer">
-      {% if review.reviewer %}
-        <a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}" style="color:inherit;text-decoration:none">{{ review.reviewer_name_snapshot }}</a>
-      {% else %}
-        {{ review.reviewer_name_snapshot }}
-      {% endif %}
+<div class="review-item" id="review-declined-{{ review.pk }}" x-data="{ removing: false }">
+  <div class="line">
+    <strong class="line-name">{% if review.reviewer %}<a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">{{ review.reviewer_name_snapshot }}</a>{% else %}{{ review.reviewer_name_snapshot }}{% endif %}</strong>
+    <span class="line-text muted">a refusé de relire</span>
+    {% if not is_archived %}
+    <span class="line-actions" x-show="!removing"><button type="button" class="link" @click="removing = true">Retirer</button></span>
+    <span class="line-actions" x-show="removing" x-cloak>
+      <span>Retirer cette ligne&nbsp;?</span>
+      <button type="button" class="btn sm" hx-post="{{ review_delete_url }}" hx-target="#review-declined-{{ review.pk }}" hx-swap="outerHTML">Retirer</button>
+      <button type="button" class="link" @click="removing = false">Annuler</button>
     </span>
-    <div style="display:flex;gap:6px;align-items:center">
-      {% state_badge review %}
-      {% if not is_archived %}
-        <div x-data="{ confirming: false }">
-          <button x-show="!confirming" @click="confirming = true" type="button" class="btn ghost sm" title="Supprimer">
-            {% icon "trash" 12 %}
-          </button>
-          <div x-show="confirming" style="display:flex;gap:4px;align-items:center">
-            <span class="small muted">Supprimer ?</span>
-            <button hx-post="{{ review_delete_url }}"
-                    hx-target="#review-declined-{{ review.pk }}"
-                    hx-swap="outerHTML"
-                    type="button"
-                    class="btn danger sm">Oui</button>
-            <button @click="confirming = false" type="button" class="btn ghost sm">Non</button>
-          </div>
-        </div>
-      {% endif %}
-    </div>
+    {% endif %}
   </div>
-
-  <div class="review-card-meta">
-    <span>v{{ review.article_version.version_number }}</span>
-  </div>
-
 </div>

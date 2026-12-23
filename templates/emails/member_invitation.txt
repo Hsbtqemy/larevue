@@ -7,5 +7,5 @@ Bonjour {{ member_name }},
 Pour choisir votre mot de passe, cliquez sur ce lien :
 {{ activation_url }}
 
-Ce lien est valable 7 jours. Si vous n'attendiez pas cet email, vous pouvez l'ignorer.
+Ce lien est valable 7 jours. Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer.
 {% endautoescape %}{% endblock %}

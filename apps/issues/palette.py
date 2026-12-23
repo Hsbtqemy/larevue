@@ -1,15 +1,16 @@
-"""Couleur de fond d'un numéro à l'accueil : la teinte la plus proche de son image."""
+"""Couleur d'un numéro : proche de son image, et différente de celle des numéros voisins."""
 
 import colorsys
 import logging
 
 from django.core.cache import cache
+from django.db.models import F
 from PIL import Image
 
 logger = logging.getLogger(__name__)
 
-# Clé (classe CSS) → teinte, de 0 à 1. Les couleurs elles-mêmes sont dans todo.css.
-PALETTE = {"brick": 0.035, "ochre": 0.108, "olive": 0.206, "slate": 0.567}
+# Clé (classe CSS) → teinte, de 0 à 1. Les couleurs elles-mêmes sont dans edito.css.
+PALETTE = {"brick": 0.035, "slate": 0.567, "olive": 0.206, "ochre": 0.108, "prune": 0.915}
 CACHE_SECONDS = 30 * 24 * 3600
 
 
@@ -18,8 +19,8 @@ def _hue_distance(a, b):
     return min(gap, 1 - gap)
 
 
-def _color_from_image(file) -> str:
-    """Retourne la clé dominante, ou une chaîne vide pour une image sans couleur."""
+def _colors_from_image(file) -> list[str]:
+    """Clés présentes dans l'image, la plus forte d'abord. Vide pour une image sans couleur."""
     with file.open("rb") as handle, Image.open(handle) as image:
         image.draft("RGB", (128, 128))
         pixels = image.convert("RGB").resize((48, 48)).tobytes()
@@ -30,31 +31,54 @@ def _color_from_image(file) -> str:
         if saturation > 0.35 and value > 0.15:
             nearest = min(PALETTE, key=lambda key: _hue_distance(hue, PALETTE[key]))
             votes[nearest] += saturation * value
-    best = max(votes, key=votes.get)
-    return best if votes[best] else ""
+    floor = 0.15 * sum(votes.values())
+    ranked = sorted(votes, key=votes.get, reverse=True)
+    return [key for key in ranked if votes[key] and votes[key] >= floor]
 
 
-def _image_color(file) -> str:
-    cache_key = f"issue-color:{file.name}"
-    color = cache.get(cache_key)
-    if color is None:
+def _image_colors(file) -> list[str]:
+    cache_key = f"issue-colors:{file.name}"
+    colors = cache.get(cache_key)
+    if colors is None:
         try:
-            color = _color_from_image(file)
+            colors = _colors_from_image(file)
         except Exception:
-            # Fichier absent ou illisible : l'accueil doit s'afficher quand même.
+            # Fichier absent ou illisible : la page doit s'afficher quand même.
             logger.warning("Couleur illisible pour %s", file.name, exc_info=True)
-            color = ""
-        cache.set(cache_key, color, CACHE_SECONDS)
-    return color
+            colors = []
+        cache.set(cache_key, colors, CACHE_SECONDS)
+    return colors
 
 
-def assign_colors(issues) -> None:
-    """Pose `issue.color`. Sans image, évite de répéter la couleur du numéro précédent."""
+def journal_colors(journal) -> dict[int, str]:
+    """Couleur de chaque numéro de la revue, archives comprises.
+
+    Un numéro qui a une image prend la couleur de l'image. Les autres évitent les couleurs
+    des numéros voisins. Les numéros archivés comptent aussi : une couleur ne change donc
+    pas quand un autre numéro paraît.
+    """
+    issues = list(
+        journal.issues.order_by(F("sort_order").asc(nulls_last=True), "pk").only(
+            "journal", "state", "cover_image"
+        )
+    )
     keys = list(PALETTE)
-    previous = None
+    chosen = [next(iter(_image_colors(i.cover_image)), "") if i.cover_image else "" for i in issues]
+    for index, color in enumerate(chosen):
+        if color:
+            continue
+        # Du plus proche au plus lointain ; on garde toujours au moins une couleur libre.
+        free = keys[index % len(keys) :] + keys[: index % len(keys)]
+        for gap in range(1, len(keys)):
+            for near in (index - gap, index + gap):
+                if 0 <= near < len(chosen) and chosen[near] in free and len(free) > 1:
+                    free.remove(chosen[near])
+        chosen[index] = free[0]
+    return {issue.pk: color for issue, color in zip(issues, chosen, strict=True)}
+
+
+def assign_colors(journal, issues) -> None:
+    """Pose `issue.color` sur chaque numéro."""
+    colors = journal_colors(journal)
     for issue in issues:
-        color = _image_color(issue.cover_image) if issue.cover_image else ""
-        if not color:
-            start = issue.pk % len(keys)
-            color = next(k for k in keys[start:] + keys[:start] if k != previous)
-        issue.color = previous = color
+        issue.color = colors.get(issue.pk, next(iter(PALETTE)))

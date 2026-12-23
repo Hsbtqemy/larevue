@@ -1,6 +1,7 @@
 {% load edito %}
 <div x-data="prefs()"
      class="prefs-anchor"
+     @open-prefs.window="openFromMenu()"
      @click.outside="open = false"
      @keydown.escape.window="open = false">
 
@@ -19,8 +20,8 @@
        aria-label="Préférences">
 
     <div class="prefs-popover-head">
-      <span class="prefs-popover-title">Préférences</span>
-      <button class="prefs-close" aria-label="Fermer" @click="open = false">
+      <span class="prefs-popover-title">Affichage</span>
+      <button class="prefs-close" x-ref="close" aria-label="Fermer" @click="open = false">
         {% icon "close" 14 %}
       </button>
     </div>

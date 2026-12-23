@@ -30,6 +30,7 @@ def _form_errors(form):
 
 class AdministrationView(SuperuserRequiredMixin, View):
     template_name = "administration/index.html"
+    TABS = {"projets": "projects", "utilisateurs": "users"}
 
     def get(self, request):
         archived_states = [s.value for s in Issue.ARCHIVED_STATES]
@@ -70,6 +71,7 @@ class AdministrationView(SuperuserRequiredMixin, View):
             "user_form": UserCreateForm(),
             "user_search_url": reverse("administration:user_search"),
             "journal": first.journal if first else None,
+            "admin_tab": self.TABS.get(request.GET.get("onglet"), "journals"),
         })
 
 
@@ -245,6 +247,7 @@ class JournalMembersView(SuperuserRequiredMixin, View):
         issues = journal.issues.all()
         return render(request, self.template_name, {
             "journal": journal,
+            "admin_tab": "projects" if journal.kind == Journal.Kind.STANDALONE else "journals",
             "memberships": memberships,
             "active_issue_count": issues.exclude(state__in=archived_states).count(),
             "published_issue_count": issues.filter(state=Issue.State.PUBLISHED).count(),
@@ -361,7 +364,7 @@ _EMAIL_TYPES = {
         "context": _review_with_deadline_context,
     },
     "review_reminder": {
-        "label": "Rappel avant deadline",
+        "label": "Relance avant la date limite",
         "context": _review_with_deadline_context,
     },
     "review_received_reviewer": {

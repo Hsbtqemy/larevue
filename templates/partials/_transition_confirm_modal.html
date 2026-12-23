@@ -1,19 +1,8 @@
 {% load edito %}
+{# Un changement d'étape et sa confirmation. Contexte : spec, transition_url, trigger_cls, blocking (articles qui n'ont pas fini l'étape) #}
 {% if spec.enabled %}
 <div x-data="transitionConfirm('{{ transition_url|escapejs }}', '{{ spec.name|escapejs }}')">
-  {% if dropdown %}
-    <button type="button"
-            class="btn ghost dropdown-item"
-            role="menuitem"
-            @click="show()"
-            style="width:100%;text-align:left;justify-content:flex-start;border-radius:6px">
-      {{ spec.label }}
-    </button>
-  {% else %}
-    <button type="button" class="btn {{ spec.ui_variant }}" @click="show()">
-      {{ spec.label }}
-    </button>
-  {% endif %}
+  <button type="button" class="{% if trigger_cls %}{{ trigger_cls }}{% else %}btn {{ spec.ui_variant }}{% endif %}" @click="show()">{{ spec.label }}</button>
 
   <template x-teleport="body">
     <div x-show="open"
@@ -23,21 +12,26 @@
          x-transition.opacity>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-transition-{{ spec.name }}" x-trap="open">
         <div class="modal-head">
-          <h3 id="modal-title-transition-{{ spec.name }}">{{ spec.label }} ?</h3>
+          <h2 id="modal-title-transition-{{ spec.name }}">{{ spec.label }}&nbsp;?</h2>
         </div>
         <div class="modal-body">
-          <p style="font-size:14px;color:var(--ink-muted);margin-bottom:16px">{{ spec.description }}</p>
+          {% if blocking and spec.force_label %}
+          <p>{% if blocking|length == 1 %}Un article n'a pas fini cette étape&nbsp;:{% else %}{{ blocking|length }} articles n'ont pas fini cette étape&nbsp;:{% endif %}</p>
+          <ul class="blocking">
+            {% for article in blocking %}
+            <li><span><strong>{{ article.title }}</strong>, {{ article.status|lower }}</span><a class="link" href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">Ouvrir</a></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          <p class="muted">{{ spec.description }}</p>
           <div class="field full">
-            <label style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:500;color:var(--ink-muted)">
-              Note (optionnelle)
-            </label>
-            <textarea x-model="note"
+            <label for="note-{{ spec.name }}">Note pour l'équipe, facultative</label>
+            <textarea x-model="note" id="note-{{ spec.name }}"
                       class="text-input"
-                      rows="3"
-                      placeholder="Ajouter une note à propos de cette décision…"></textarea>
+                      rows="3"></textarea>
           </div>
           <template x-if="error">
-            <div class="form-msg err" x-text="error" style="margin-top:8px"></div>
+            <div class="form-msg err" role="alert" x-text="error" style="margin-top:8px"></div>
           </template>
         </div>
         <div class="modal-foot">
@@ -48,18 +42,11 @@
                   class="btn {% if spec.ui_variant|slice:':6' == 'danger' %}danger{% else %}primary{% endif %}"
                   @click="confirm()"
                   :disabled="submitting">
-            <span x-text="submitting ? 'Envoi…' : '{{ spec.label|escapejs }}'">{{ spec.label }}</span>
+            <span x-text="submitting ? 'Envoi…' : '{% if blocking and spec.force_label %}{{ spec.force_label|escapejs }}{% else %}{{ spec.label|escapejs }}{% endif %}'">{% if blocking and spec.force_label %}{{ spec.force_label }}{% else %}{{ spec.label }}{% endif %}</span>
           </button>
         </div>
       </div>
     </div>
   </template>
 </div>
-{% else %}
-<button type="button"
-        class="btn {{ spec.ui_variant }}"
-        disabled
-        title="{{ spec.disabled_reason }}">
-  {{ spec.label }}
-</button>
 {% endif %}

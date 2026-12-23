@@ -172,26 +172,6 @@ class TestJournalDashboardView:
         )
         assert issue.thematic_title not in response.content.decode()
 
-    def test_switcher_popover_visible_with_multiple_journals(self, client, user, membership, db):
-        second_journal = Journal.objects.create(name="Troisième revue", slug="troisieme-revue")
-        Membership.objects.create(user=user, journal=second_journal)
-        client.force_login(user)
-        response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
-        )
-        content = response.content.decode()
-        assert "revueSwitcher" in content
-        assert 'aria-haspopup="menu"' in content
-
-    def test_switcher_static_with_single_journal(self, client, user, membership):
-        client.force_login(user)
-        response = client.get(
-            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
-        )
-        content = response.content.decode()
-        assert "revueSwitcher" not in content
-        assert "revue-switcher-current" in content
-
     def test_issue_cards_link_to_detail_no_delete_trigger(self, client, user, membership, issue):
         client.force_login(user)
         response = client.get(
@@ -227,9 +207,7 @@ class TestDashboardContext:
             reverse("journal_calendar", kwargs={"slug": membership.journal.slug})
         )
         deadlines = response.context["upcoming_deadlines"]
-        assert any(d["type"] == "issue_deadline" for d in deadlines)
-        issue_deadline = next(d for d in deadlines if d["type"] == "issue_deadline")
-        assert issue_deadline["date"] == future_date
+        assert [(d.who, d.date) for d in deadlines] == [("Parution prévue", future_date)]
 
     def test_other_journal_issues_not_in_context(self, client, db):
         from apps.accounts.models import User
@@ -252,7 +230,7 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal1.slug})
         )
-        active_issues = response.context["busy_issues"] + response.context["idle_issues"]
+        active_issues = response.context["running_issues"] + response.context["projects"]
         assert all(i.journal_id == journal1.pk for i in active_issues)
 
     def test_active_issues_sorted_by_planned_date_asc_nulls_last(self, client, user, membership):
@@ -276,7 +254,7 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal.slug})
         )
-        issues = response.context["busy_issues"] + response.context["idle_issues"]
+        issues = response.context["running_issues"] + response.context["projects"]
         ids = [i.pk for i in issues]
         assert ids == [near.pk, far.pk, null.pk], f"Expected [near, far, null], got {ids}"
 
@@ -302,7 +280,7 @@ class TestDashboardContext:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": journal.slug})
         )
-        active_issues = response.context["busy_issues"] + response.context["idle_issues"]
+        active_issues = response.context["running_issues"] + response.context["projects"]
         states = {i.state for i in active_issues}
         assert IssueModel.State.PUBLISHED not in states
         assert IssueModel.State.REFUSED   not in states

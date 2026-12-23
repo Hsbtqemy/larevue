@@ -9,5 +9,5 @@ Pour activer votre compte et choisir votre mot de passe, cliquez sur ce lien :
 
 Ce lien est valable 7 jours.
 
-Si vous n'attendiez pas cet email, vous pouvez l'ignorer en toute sécurité.
+Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer en toute sécurité.
 {% endblock %}

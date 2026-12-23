@@ -7,7 +7,11 @@ from apps.issues.models import Issue, IssueDocument
 class IssueEditForm(forms.ModelForm):
     class Meta:
         model = Issue
-        fields = ["number", "thematic_title", "editor_name", "planned_publication_date", "description", "blind_review"]
+        fields = [
+            "number", "sort_order", "thematic_title", "editor_name", "description",
+            "deadline_articles", "deadline_reviews", "deadline_v2", "deadline_final_check",
+            "deadline_sent_to_publisher", "planned_publication_date", "blind_review",
+        ]
         widgets = {
             "planned_publication_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "description": forms.Textarea(attrs={"rows": 4}),

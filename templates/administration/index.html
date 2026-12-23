@@ -3,186 +3,79 @@
 
 {% block title %}Administration — Edito{% endblock %}
 
+{% block body_class %}{% endblock %}
+
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
-{% block body_class %}{% endblock %}
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color|default:'slate' }}">
-  {% include "partials/_sidebar.html" with sidebar_active="admin" %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="admin" %}
+
   <main class="main">
-  <div style="max-width:1180px;margin:0 auto;padding:32px 24px 60px">
-
-    <div style="margin-bottom:28px">
-      <div class="admin-eyebrow">{% icon "lock" 11 cls="icon" %} Espace superuser</div>
-      <h1 style="font-family:var(--font-display);font-size:26px;font-weight:500;margin:0 0 6px">Administration</h1>
-      <div style="font-size:14px;color:var(--ink-muted)">Pilotage de la plateforme : revues, utilisateurs, accès.</div>
-    </div>
-
-    {# ========== REVUES ========== #}
-    <section class="admin-section">
-      <header class="admin-section-head">
-        <div>
-          <h2>Revues <span class="count">{{ journals|length }}</span></h2>
-          <div class="admin-section-sub">Une revue regroupe ses propres membres, numéros et archives.</div>
-        </div>
-        <div x-data="editModal('{% url 'administration:journal_create' %}')">
+    {% if admin_tab == "users" %}
+    <div class="page-head">
+      <h1>Utilisateurs</h1>
+      <div x-data="editModal('{% url 'administration:user_create' %}')">
           <button type="button" class="btn primary" @click="openModal()">
-            {% icon "plus" 13 %} Créer une revue
+            Créer un utilisateur
           </button>
           <template x-teleport="body">
             <div x-show="open" x-cloak class="modal-backdrop" @click.self="close()" @keydown.escape.window="close()" x-transition.opacity>
-              <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-journal-create" style="max-width:480px" x-trap="open">
+              <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-user-create" x-trap="open">
                 <div class="modal-head">
-                  <h3 id="modal-title-journal-create">Créer une revue</h3>
-                  <div class="sub">Une nouvelle revue avec ses propres membres et numéros.</div>
-                </div>
-                <div class="modal-body">
-                  <form id="journal-create-form" @submit.prevent="submit($el)" class="modal-form">
-                    {% csrf_token %}
-                    <div class="form-field">
-                      <label class="form-label">Nom complet *</label>
-                      <input type="text" name="name" class="text-input" required autofocus
-                             @input="$el.closest('form').querySelector('[name=slug]').value = $el.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')">
-                      <template x-if="fieldErrors('name').length">
-                        <div class="form-error" x-text="fieldErrors('name').join(', ')"></div>
-                      </template>
-                    </div>
-                    <div class="form-field">
-                      <label class="form-label">Identifiant URL *</label>
-                      <input type="text" name="slug" class="text-input" required pattern="[a-z0-9\-]+">
-                      <template x-if="fieldErrors('slug').length">
-                        <div class="form-error" x-text="fieldErrors('slug').join(', ')"></div>
-                      </template>
-                    </div>
-                    <div class="form-field">
-                      <label class="form-label">Couleur d'accent</label>
-                      <div class="accent-picker" x-data="{ accent: '{{ accent_choices.0.0 }}' }">
-                        {% for value, label in accent_choices %}
-                        <button type="button"
-                                class="accent-pick"
-                                :class="{ on: accent === '{{ value }}' }"
-                                @click="accent = '{{ value }}'">
-                          <input type="radio" name="accent_color" value="{{ value }}" :checked="accent === '{{ value }}'" style="display:none">
-                          <span class="dot" style="background:var(--accent-{{ value }})"></span>
-                          {{ label }}
-                        </button>
-                        {% endfor %}
-                      </div>
-                    </div>
-                    <template x-if="fieldErrors('__all__').length">
-                      <div class="form-error" x-text="fieldErrors('__all__').join(', ')"></div>
-                    </template>
-                  </form>
-                </div>
-                <div class="modal-foot">
-                  <button type="button" class="btn ghost sm" @click="close()">Annuler</button>
-                  <button type="submit" form="journal-create-form" class="btn primary sm" :disabled="saving">
-                    <span x-text="saving ? 'Création…' : 'Créer la revue'"></span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </template>
-        </div>
-      </header>
-
-      {% include "administration/_journal_table.html" with journal_list=journals first_column_label="Revue" empty_message="Aucune revue créée." %}
-    </section>
-
-    {# ========== PROJETS PERSONNELS ========== #}
-    <section class="admin-section" style="margin-top:32px">
-      <header class="admin-section-head">
-        <div>
-          <h2>Projets personnels <span class="count">{{ personal_projects|length }}</span></h2>
-          <div class="admin-section-sub">Créés en libre-service par les utilisateur·ices (livre, actes de colloque…).</div>
-        </div>
-      </header>
-
-      {% include "administration/_journal_table.html" with journal_list=personal_projects first_column_label="Projet" empty_message="Aucun projet personnel créé." %}
-    </section>
-
-    {# ========== UTILISATEURS ========== #}
-    <section class="admin-section">
-      <header class="admin-section-head">
-        <div>
-          <h2>Utilisateurs <span class="count">{{ users|length }}</span></h2>
-          <div class="admin-section-sub">Comptes pouvant se connecter à Edito, toutes revues confondues.</div>
-        </div>
-        <div x-data="editModal('{% url 'administration:user_create' %}')">
-          <button type="button" class="btn primary" @click="openModal()">
-            {% icon "plus" 13 %} Créer un utilisateur
-          </button>
-          <template x-teleport="body">
-            <div x-show="open" x-cloak class="modal-backdrop" @click.self="close()" @keydown.escape.window="close()" x-transition.opacity>
-              <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-user-create" style="max-width:460px" x-trap="open">
-                <div class="modal-head">
-                  <h3 id="modal-title-user-create">Créer un utilisateur</h3>
+                  <h2 id="modal-title-user-create">Créer un utilisateur</h2>
                   <div class="sub">Un mot de passe temporaire sera généré automatiquement.</div>
                 </div>
                 <div class="modal-body">
                   <form id="user-create-form" @submit.prevent="submit($el)" class="modal-form">
                     {% csrf_token %}
-                    <div class="form-field">
-                      <label class="form-label">Adresse e-mail *</label>
-                      <input type="email" name="email" class="text-input" required autocomplete="off">
+                    <div class="field">
+                      <label for="f-email">Adresse e-mail</label>
+                      <input id="f-email" type="email" name="email" class="text-input" required autocomplete="off">
                       <template x-if="fieldErrors('email').length">
-                        <div class="form-error" x-text="fieldErrors('email').join(', ')"></div>
+                        <div class="form-msg err" x-text="fieldErrors('email').join(', ')"></div>
                       </template>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-                      <div class="form-field">
-                        <label class="form-label">Prénom *</label>
-                        <input type="text" name="first_name" class="text-input" required>
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="f-first_name">Prénom</label>
+                        <input id="f-first_name" type="text" name="first_name" class="text-input" required>
                         <template x-if="fieldErrors('first_name').length">
-                          <div class="form-error" x-text="fieldErrors('first_name').join(', ')"></div>
+                          <div class="form-msg err" x-text="fieldErrors('first_name').join(', ')"></div>
                         </template>
                       </div>
-                      <div class="form-field">
-                        <label class="form-label">Nom *</label>
-                        <input type="text" name="last_name" class="text-input" required>
+                      <div class="field">
+                        <label for="f-last_name">Nom</label>
+                        <input id="f-last_name" type="text" name="last_name" class="text-input" required>
                         <template x-if="fieldErrors('last_name').length">
-                          <div class="form-error" x-text="fieldErrors('last_name').join(', ')"></div>
+                          <div class="form-msg err" x-text="fieldErrors('last_name').join(', ')"></div>
                         </template>
                       </div>
                     </div>
                     {% if assignable_journals %}
-                    <div class="form-field">
-                      <label class="form-label">Accès aux revues</label>
-                      <div class="revue-checkboxes">
+                    <div class="field">
+                      <span class="label">Revues</span>
+                      <div class="checks">
                         {% for j in assignable_journals %}
-                        <label class="revue-checkbox-label" x-data
-                               :class="{ checked: $el.querySelector('input').checked }"
-                               @change="$el.classList.toggle('checked', $el.querySelector('input').checked)">
+                        <label class="check-label">
                           <input type="checkbox" name="journal_ids" value="{{ j.pk }}">
                           {{ j.name }}
                         </label>
                         {% endfor %}
                       </div>
-                      <div style="font-size:11.5px;color:var(--ink-faint);margin-top:6px">
-                        La personne pourra être ajoutée à d'autres revues depuis les fiches.
-                      </div>
                     </div>
                     {% endif %}
-                    <label class="check-row" style="cursor:pointer;display:flex;align-items:flex-start;gap:10px">
-                      <input type="checkbox" name="is_superuser" value="true" style="margin-top:2px;accent-color:var(--ink);flex-shrink:0">
-                      <span>
-                        <span style="display:block;font-weight:500;font-size:13.5px">Droits superuser</span>
-                        <span style="font-size:12px;color:var(--ink-faint)">Accès total à l'administration de la plateforme.</span>
-                      </span>
-                    </label>
+                    <label class="check-label"><input type="checkbox" name="is_superuser" value="true"> Peut administrer toute la plateforme</label>
                     <template x-if="fieldErrors('__all__').length">
-                      <div class="form-error" x-text="fieldErrors('__all__').join(', ')"></div>
+                      <div class="form-msg err" x-text="fieldErrors('__all__').join(', ')"></div>
                     </template>
                   </form>
                 </div>
                 <div class="modal-foot">
-                  <button type="button" class="btn ghost sm" @click="close()">Annuler</button>
-                  <button type="submit" form="user-create-form" class="btn primary sm" :disabled="saving">
+                  <button type="button" class="btn ghost" @click="close()">Annuler</button>
+                  <button type="submit" form="user-create-form" class="btn primary" :disabled="saving">
                     <span x-text="saving ? 'Création…' : 'Créer le compte'"></span>
                   </button>
                 </div>
@@ -190,136 +83,95 @@
             </div>
           </template>
         </div>
-      </header>
-
-      <div class="admin-table-wrap">
-        {% if users %}
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th class="col-main">Nom</th>
-              <th class="col-email">Adresse e-mail</th>
-              <th class="col-revues">Revues</th>
-              <th class="col-status">Statut</th>
-              <th class="col-date">Inscrit·e le</th>
-              <th class="col-actions"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for u in users %}
-            <tr onclick="window.location.href='{% url 'administration:user_detail' user_id=u.pk %}'" style="cursor:pointer">
-              <td class="col-main">
-                <div class="admin-user-cell">
-                  <div class="avatar">{{ u.first_name|slice:":1" }}{{ u.last_name|slice:":1" }}</div>
-                  <div class="admin-user-text">
-                    <div class="n">
-                      {{ u.get_full_name|default:u.email }}
-                      {% if u.is_superuser %}
-                      <span class="role-pill superuser-pill">{% icon "lock" 9 cls="icon" %} superuser</span>
-                      {% elif u.is_reviewer %}
-                      <span class="role-pill reviewer-pill">{% icon "users" 9 cls="icon" %} relecteur·ice</span>
-                      {% endif %}
-                      {% if u.must_change_password %}
-                      <span class="badge warn no-dot" style="font-size:10.5px;padding:1px 7px">mdp temp.</span>
-                      {% endif %}
+    </div>
+    <div class="page">
+      <table class="table stack">
+        <thead><tr><th scope="col">Nom</th><th scope="col">Adresse e-mail</th><th scope="col">Revues</th><th scope="col">Rôle</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td class="table-main">{{ u.get_full_name|default:u.email }}</td>
+            <td class="muted">{{ u.email }}</td>
+            <td>{% for m in u.memberships_preview %}{{ m.journal.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Aucune</span>{% endfor %}</td>
+            <td>{% include "administration/_user_role.html" with account=u %}{% if not u.is_active %}<span class="late row-note">Compte désactivé</span>{% elif u.must_change_password %}<span class="muted row-note">Mot de passe temporaire</span>{% endif %}</td>
+            <td class="table-end"><a href="{% url 'administration:user_detail' user_id=u.pk %}">Gérer<span class="visually-hidden"> {{ u.get_full_name|default:u.email }}</span></a></td>
+          </tr>
+          {% empty %}<tr><td colspan="5">Aucun utilisateur.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif admin_tab == "projects" %}
+    <div class="page-head"><h1>Projets personnels</h1></div>
+    <div class="page">
+      {% include "administration/_journal_table.html" with journal_list=personal_projects first_column_label="Projet" empty_message="Aucun projet personnel. Chacun peut créer le sien." %}
+    </div>
+    {% else %}
+    <div class="page-head">
+      <h1>Revues</h1>
+      <div x-data="editModal('{% url 'administration:journal_create' %}')">
+          <button type="button" class="btn primary" @click="openModal()">
+            Créer une revue
+          </button>
+          <template x-teleport="body">
+            <div x-show="open" x-cloak class="modal-backdrop" @click.self="close()" @keydown.escape.window="close()" x-transition.opacity>
+              <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-journal-create" x-trap="open">
+                <div class="modal-head">
+                  <h2 id="modal-title-journal-create">Créer une revue</h2>
+                </div>
+                <div class="modal-body">
+                  <form id="journal-create-form" @submit.prevent="submit($el)" class="modal-form">
+                    {% csrf_token %}
+                    <div class="field">
+                      <label for="f-name">Nom complet</label>
+                      <input id="f-name" type="text" name="name" class="text-input" required autofocus
+                             @input="$el.closest('form').querySelector('[name=slug]').value = $el.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')">
+                      <template x-if="fieldErrors('name').length">
+                        <div class="form-msg err" x-text="fieldErrors('name').join(', ')"></div>
+                      </template>
                     </div>
-                    <div class="d">{{ u.journal_count }} {{ u.journal_count|pluralize:"revue,revues" }}</div>
-                  </div>
+                    <div class="field">
+                      <label for="f-slug">Adresse dans Edito</label>
+                      <input id="f-slug" type="text" name="slug" class="text-input" required pattern="[a-z0-9\-]+">
+                      <template x-if="fieldErrors('slug').length">
+                        <div class="form-msg err" x-text="fieldErrors('slug').join(', ')"></div>
+                      </template>
+                    </div>
+                    <div class="field">
+                      <span class="label">Couleur</span>
+                      <div class="accent-picker" x-data="{ accent: '{{ accent_choices.0.0 }}' }">
+                        {% for value, label in accent_choices %}
+                        <button type="button"
+                                class="accent-pick"
+                                :class="{ on: accent === '{{ value }}' }"
+                                @click="accent = '{{ value }}'">
+                          <input type="radio" name="accent_color" value="{{ value }}" :checked="accent === '{{ value }}'" style="display:none">
+                          <span class="swatch" style="background:var(--accent-{{ value }})"></span>
+                          {{ label }}
+                        </button>
+                        {% endfor %}
+                      </div>
+                    </div>
+                    <template x-if="fieldErrors('__all__').length">
+                      <div class="form-msg err" x-text="fieldErrors('__all__').join(', ')"></div>
+                    </template>
+                  </form>
                 </div>
-              </td>
-              <td class="col-email">
-                <span style="font-family:var(--font-mono);font-size:12.5px;color:var(--ink-muted)">{{ u.email }}</span>
-              </td>
-              <td class="col-revues">
-                <div class="revue-dots-row">
-                  {% for m in u.memberships_preview|slice:":3" %}
-                  <span class="revue-dot-mini"
-                        style="background:var(--accent-{{ m.journal.accent_color }}-soft);color:var(--accent-{{ m.journal.accent_color }})"
-                        title="{{ m.journal.name }}">
-                    {{ m.journal.name|slice:":1"|upper }}
-                  </span>
-                  {% empty %}
-                  <span style="font-size:12px;color:var(--ink-faint)">—</span>
-                  {% endfor %}
-                  {% if u.journal_count > 3 %}
-                  <span class="revue-dot-mini more">+{{ u.journal_count|add:"-3" }}</span>
-                  {% endif %}
-                </div>
-              </td>
-              <td class="col-status">
-                {% if u.is_active %}
-                <span class="badge done no-dot" style="font-size:12px">Actif</span>
-                {% else %}
-                <span class="badge refused no-dot" style="font-size:12px">Désactivé</span>
-                {% endif %}
-              </td>
-              <td class="col-date" style="color:var(--ink-muted);font-size:13px">{{ u.date_joined|date:"d/m/Y" }}</td>
-              <td class="col-actions" onclick="event.stopPropagation()">
-                <div class="row-menu" x-data="kebabMenu()" @keydown.escape.window="close()">
-                  <button type="button" class="row-menu-btn" aria-label="Actions"
-                          :aria-expanded="open.toString()" @click.stop="toggle($el)">
-                    {% icon "dots" 16 %}
+                <div class="modal-foot">
+                  <button type="button" class="btn ghost" @click="close()">Annuler</button>
+                  <button type="submit" form="journal-create-form" class="btn primary" :disabled="saving">
+                    <span x-text="saving ? 'Création…' : 'Créer la revue'"></span>
                   </button>
-                  <template x-teleport="body">
-                    <div class="popover row-menu-pop" x-show="open" x-cloak
-                         :style="`position:fixed;right:${x}px;top:${y}px`"
-                         @click.outside="close()" role="menu">
-                      <a href="{% url 'administration:user_detail' user_id=u.pk %}"
-                         class="popover-item" style="text-decoration:none" role="menuitem">
-                        {% icon "chevronR" 13 %} <span style="flex:1">Ouvrir la fiche</span>
-                      </a>
-                      <div class="popover-sep"></div>
-                      <form method="post" action="{% url 'administration:user_reset_password' user_id=u.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="popover-item" role="menuitem" style="width:100%;text-align:left"
-                                @click="if(!confirm('Réinitialiser le mot de passe de {{ u.first_name|default:u.email|escapejs }} ?')) $event.preventDefault(); else close()">
-                          {% icon "edit" 13 %} <span style="flex:1">Réinitialiser le mot de passe</span>
-                        </button>
-                      </form>
-                      <div class="popover-sep"></div>
-                      <form method="post" action="{% url 'administration:user_toggle_active' user_id=u.pk %}"
-                            @submit.prevent="close(); postAndReload($el.action)">
-                        {% csrf_token %}
-                        {% if u.is_active %}
-                        <button type="submit" class="popover-item danger" role="menuitem" style="width:100%;text-align:left">
-                          {% icon "close" 13 %} <span style="flex:1">Désactiver le compte</span>
-                        </button>
-                        {% else %}
-                        <button type="submit" class="popover-item" role="menuitem" style="width:100%;text-align:left">
-                          {% icon "check" 13 %} <span style="flex:1">Réactiver le compte</span>
-                        </button>
-                        {% endif %}
-                      </form>
-                    </div>
-                  </template>
                 </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <div class="admin-empty">Aucun utilisateur.</div>
-        {% endif %}
-      </div>
-    </section>
-
-    {# ========== OUTILS ========== #}
-    <section class="admin-section" style="margin-top:32px">
-      <header class="admin-section-head" style="margin-bottom:16px">
-        <div>
-          <h2>Outils</h2>
-          <div class="admin-section-sub">Utilitaires de vérification et de configuration.</div>
+              </div>
+            </div>
+          </template>
         </div>
-      </header>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a href="{% url 'administration:email_preview' %}" class="btn sm">
-          {% icon "mail" 13 %} Aperçu des emails automatiques
-        </a>
-      </div>
-    </section>
-
-  </div>
+    </div>
+    <div class="page">
+      {% include "administration/_journal_table.html" with journal_list=journals first_column_label="Revue" empty_message="Aucune revue." %}
+    </div>
+    {% endif %}
   </main>
 </div>
 {% endblock %}

@@ -169,26 +169,33 @@ def send_review_received_reviewer(review) -> None:
         logger.exception("send_review_received_reviewer failed for review %s", review.pk)
 
 
+def review_reminder_mail(review) -> dict:
+    """Sujet, modèle et contexte de la relance, pour l'envoi comme pour l'aperçu."""
+    journal = review.article.issue.journal
+    deadline = review.deadline.strftime("%d/%m/%Y")
+    return {
+        "subject": f"Rappel : relecture à déposer avant le {deadline} — {journal.name}",
+        "template_base": "review_reminder",
+        "context": {
+            "reviewer_name": review.reviewer_name_snapshot,
+            "journal_name": journal.name,
+            "article_title": review.article.title,
+            "deadline": deadline,
+            "dashboard_url": _reviewer_url(review.reviewer) if review.reviewer else "",
+        },
+    }
+
+
 def send_review_reminder(review) -> bool:
-    """Envoie le rappel et indique si l'email est bien parti."""
+    """Envoie la relance et indique si l'e-mail est bien parti."""
     reviewer = review.reviewer
     if not reviewer or not reviewer.email:
         return False
-    journal = review.article.issue.journal
-    deadline = review.deadline.strftime("%d/%m/%Y")
     try:
         send_template_email(
             to=reviewer.email,
-            subject=f"Rappel : relecture à déposer avant le {deadline} — {journal.name}",
-            template_base="review_reminder",
-            context={
-                "reviewer_name": review.reviewer_name_snapshot,
-                "journal_name": journal.name,
-                "article_title": review.article.title,
-                "deadline": deadline,
-                "dashboard_url": _reviewer_url(reviewer),
-            },
-            journal=journal,
+            journal=review.article.issue.journal,
+            **review_reminder_mail(review),
         )
     except Exception:
         logger.exception("send_review_reminder failed for review %s", review.pk)

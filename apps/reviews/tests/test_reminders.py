@@ -160,7 +160,7 @@ class TestSecondReminder:
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("query", ["", "?fmt=row"])
+@pytest.mark.parametrize("query", ["", "?fmt=waiting"])
 class TestManualReminder:
     def _post(self, client, user, review, query):
         article = review.article
@@ -182,23 +182,23 @@ class TestManualReminder:
         assert response.status_code == 200
         assert len(mail.outbox) == 1
         assert due_review.reminder_sent_at is not None
-        assert "pas pu être envoyé" not in response.content.decode()
+        assert "pas partie" not in response.content.decode()
 
     def test_failure_is_shown_and_not_recorded(self, client, user, membership, due_review, query):
         with SMTP_DOWN:
             response = self._post(client, user, due_review, query)
         due_review.refresh_from_db()
         assert response.status_code == 200
-        assert "pas pu être envoyé" in response.content.decode()
+        assert "pas partie" in response.content.decode()
         assert due_review.reminder_sent_at is None
-        assert not InternalNote.objects.filter(content__contains="a envoyé un rappel").exists()
+        assert not InternalNote.objects.filter(content__contains="a relancé").exists()
 
 
 @pytest.mark.django_db
 def test_calendar_loads_htmx_for_reminder_button(client, user, membership, due_review):
-    """Sans htmx, le bouton « Rappel » du calendrier ne fait rien."""
+    """Sans htmx, le bouton « Relancer » du calendrier ne fait rien."""
     client.force_login(user)
     url = reverse("journal_calendar", kwargs={"slug": membership.journal.slug})
     content = client.get(url).content.decode()
-    assert "?fmt=row" in content
+    assert "?fmt=waiting" in content
     assert "js/htmx.min" in content

@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
-from django.utils import timezone
 from django.db.models import Max
+from django.utils import timezone
 from django_fsm import FSMField, transition
 
 from apps.core.models import BaseModel, TimestampedModel

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static edito %}
+
+{% block title %}{{ journal.name }}{% endblock %}
+
+{% block body_class %}{% endblock %}
+
+{% block extra_head %}
+{% include "partials/_styles.html" %}
+<script src="{% static 'js/htmx.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="dashboard" %}
+
+  <main class="main home">
+    <header class="page-head">
+      <h1><span class="phone-only">Accueil</span><span class="desk-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</span></h1>
+      <a class="link" href="{% url 'contacts:create' slug=journal.slug %}">Nouveau contact</a>
+      <a class="{% if journal.kind == 'standalone' %}btn primary{% else %}link{% endif %}" href="{% url 'article_create_from_journal' slug=journal.slug %}">Nouvel article</a>
+      {% if journal.kind != "standalone" %}<a class="btn primary" href="{% url 'issues:create' slug=journal.slug %}">Nouveau numéro</a>{% endif %}
+    </header>
+
+    {% if running_issues %}
+    <div class="home-issues{% if projects %} has-projects{% endif %}">
+      <h2 class="rule phone-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</h2>
+      <div class="covers">
+        {% for issue in running_issues %}
+        <article class="cover-card tint-{{ issue.color }}">
+          <a class="cover{% if issue.cover_image %} has-image{% endif %}" href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
+            {% if issue.cover_image %}<img src="{{ issue.cover_image.url }}" alt="">{% endif %}
+            {% if journal.kind != "standalone" %}<span class="cover-number{% if issue.number|length > 5 %} is-long{% endif %}">{{ issue.number }}</span>{% endif %}
+            <h2>{{ issue.thematic_title }}</h2>
+          </a>
+          <div class="cover-info">
+            <p class="cover-state">{{ issue.words }}</p>
+            <p>{% if issue.due %}{% if issue.state == issue.State.SENT_TO_PUBLISHER %}parution le{% else %}jusqu'au{% endif %} {{ issue.due|date_words }}{% if issue.days_late %}, <span class="late">{{ issue.days_late }} jour{{ issue.days_late|pluralize }} de retard</span>{% endif %}{% elif issue.state != issue.State.UNDER_REVIEW %}<span class="muted">date à fixer</span>{% endif %}</p>
+            <dl class="counts">
+              {% for row in issue.counts %}
+              <div class="{% if row.is_past %}is-past{% elif not row.count %}is-zero{% endif %}">
+                <dt>{{ row.label }}</dt>
+                <dd>{% if row.is_past %}{% icon "check" 17 %}<span class="visually-hidden">fait</span>{% else %}{{ row.count }}{% endif %}</dd>
+              </div>
+              {% endfor %}
+            </dl>
+            <p class="muted cover-foot">{{ issue.editor_name }}{% if issue.planned_publication_date and issue.state != issue.State.SENT_TO_PUBLISHER %}, parution le {{ issue.planned_publication_date|date_words }}{% endif %}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      {% if projects %}
+      <section class="projects" aria-labelledby="projects-title">
+        <h2 class="rule" id="projects-title">En projet</h2>
+        <ul>
+          {% for issue in projects %}
+          <li class="tint-{{ issue.color }}">
+            <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
+              <span class="project-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>
+              <span><strong>{{ issue.thematic_title }}</strong><span class="muted">{{ issue.get_state_display }}<br>{{ issue.editor_name }}</span></span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </div>
+
+    <div class="home-lists">
+      <section aria-labelledby="todo-title">
+        <h2 class="rule" id="todo-title">À faire</h2>
+        {% if late_tasks %}
+        <h3 class="late">En retard</h3>
+        <ul class="rows">{% for task in late_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        {% endif %}
+        {% if next_tasks %}
+        {% if late_tasks %}<h3>Ensuite</h3>{% endif %}
+        <ul class="rows">{% for task in next_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        {% endif %}
+        {% if more_tasks %}
+        <details>
+          <summary class="link">{{ more_tasks|length }} autre{{ more_tasks|length|pluralize }}</summary>
+          <ul class="rows">{% for task in more_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if not late_tasks and not next_tasks %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
+        {% if done_tasks %}
+        <h3>Fait aujourd'hui</h3>
+        <ul class="rows">{% for task in done_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        {% endif %}
+      </section>
+
+      <section aria-labelledby="waiting-title">
+        <h2 class="rule" id="waiting-title">On attend</h2>
+        {% if waiting %}
+        <ul class="rows">{% for item in waiting %}{% include "journals/_waiting.html" with issue=item.issue %}{% endfor %}</ul>
+        {% else %}<p class="muted rows-empty">Rien n'est attendu pour l'instant.</p>{% endif %}
+      </section>
+    </div>
+
+    {% elif has_past_issues %}
+    <p class="home-none muted">Aucun numéro en cours. Les numéros parus sont dans les <a class="link" href="{% url 'journal_archives' slug=journal.slug %}">archives</a>.</p>
+
+    {% else %}
+    <section class="start" aria-labelledby="start-title">
+      <h2 class="rule" id="start-title">Pour commencer</h2>
+      <ul class="rows">
+        <li class="row">{% include "partials/_box.html" %}<span>Créer un numéro&nbsp;: un titre et un responsable suffisent</span><a class="link row-end" href="{% url 'issues:create' slug=journal.slug %}">Créer</a></li>
+        <li class="row">{% include "partials/_box.html" with done=has_team %}<span>Inviter les membres de la rédaction</span><a class="link row-end" href="{% url 'journal_team' slug=journal.slug %}">Inviter</a></li>
+        <li class="row">{% include "partials/_box.html" with done=has_contacts %}<span>Ajouter les auteur·ices et relecteur·ices que vous connaissez</span><a class="link row-end" href="{% url 'contacts:create' slug=journal.slug %}">Ajouter</a></li>
+      </ul>
+    </section>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

@@ -59,6 +59,16 @@ document.addEventListener("htmx:configRequest", (e) => {
   e.detail.headers["X-CSRFToken"] = getCsrfToken();
 });
 
+// Page d'un article : après un envoi, un avis saisi ou un relecteur ajouté, le bandeau
+// « à faire » se recharge. Les relances et les notes ne le changent pas.
+document.addEventListener("htmx:afterRequest", (e) => {
+  const { successful, requestConfig } = e.detail;
+  if (!successful || requestConfig.verb === "get" || !document.getElementById("article-band")) return;
+  if (/\/reviews\/(?!.*reminder)/.test(requestConfig.path)) {
+    document.body.dispatchEvent(new CustomEvent("article-changed"));
+  }
+});
+
 document.addEventListener("alpine:init", () => {
 
   Alpine.store("nav", {
@@ -80,6 +90,11 @@ document.addEventListener("alpine:init", () => {
       if (options.length) {
         const match = options.find(o => String(o[0]) === String(this.draft));
         return match ? match[1] : this.draft;
+      }
+      if (this.type === "date" && this.draft) {
+        const date = new Date(`${this.draft}T12:00`);
+        const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+        return date.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year });
       }
       return this.draft;
     },
@@ -255,7 +270,12 @@ document.addEventListener("alpine:init", () => {
     errors: {},
     saving: false,
 
-    openModal() { this.errors = {}; this.open = true; },
+    // focusId : champ à présenter d'emblée, par exemple une date cliquée dans la page.
+    openModal(focusId = null) {
+      this.errors = {};
+      this.open = true;
+      if (focusId) setTimeout(() => document.getElementById(focusId)?.focus(), 60);
+    },
     close() { this.open = false; this.errors = {}; },
 
     fieldErrors(name) { return this.errors[name] || []; },
@@ -338,6 +358,11 @@ document.addEventListener("alpine:init", () => {
       this.theme    = html.getAttribute("data-theme")    || "chaleureuse";
       this.contrast = html.getAttribute("data-contrast") || "normal";
       this.zoom     = html.getAttribute("data-zoom")     || "normal";
+    },
+
+    openFromMenu() {
+      this.open = true;
+      this.$nextTick(() => this.$refs.close.focus());
     },
 
     applyPref(key, value) {
@@ -538,10 +563,14 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
-  Alpine.data("revueSwitcher", () => ({
+  // Menu de la barre du haut : Échap le referme et rend le focus à son bouton.
+  Alpine.data("dropdown", () => ({
     open: false,
-    toggle() { this.open = !this.open; },
-    close() { this.open = false; },
+    close(button) {
+      if (!this.open) return;
+      this.open = false;
+      button?.focus();
+    },
   }));
 
   Alpine.data("kebabMenu", () => ({

@@ -6,115 +6,58 @@
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color }}">
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="contacts" %}
 
-  {# ===== SIDEBAR ===== #}
-  {% include "partials/_sidebar.html" with sidebar_active="contacts" %}
-
-  {# ===== MAIN ===== #}
   <main class="main">
-
-    <div class="accent-strip" style="background:var(--accent)"></div>
-
-    <div class="accent-bandeau">
-      <div class="eyebrow">{{ journal.name }}</div>
-      <h1 class="bandeau-h1">Contacts</h1>
-    </div>
-
-    <div class="main-content"
-         x-data="{
+    <div x-data="{
            q: '',
            roleFilter: '',
            show(row) {
              const { roles, text } = row.dataset;
-             if (this.roleFilter && !roles.split(',').filter(Boolean).includes(this.roleFilter)) return false;
-             if (this.q.trim() && !text.includes(this.q.toLowerCase().trim())) return false;
-             return true;
+             if (this.roleFilter && !roles.split(',').includes(this.roleFilter)) return false;
+             return text.includes(this.q.toLowerCase().trim());
            }
          }">
-
-      <div class="section">
-
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
-          <input type="search"
-                 x-model="q"
-                 placeholder="Rechercher par nom ou affiliation…"
-                 class="text-input"
-                 style="flex:1;max-width:320px">
-          <a href="{% url 'contacts:create' slug=journal.slug %}"
-             class="btn primary sm"
-             style="text-decoration:none;margin-left:auto">
-            {% icon "plus" 14 cls="icon" %} Nouveau contact
-          </a>
-        </div>
-
-        <div class="filter-chips" style="margin-bottom:16px">
-          <button type="button" class="chip" :class="{on: !roleFilter}" @click="roleFilter=''">Tous</button>
-          {% for role in roles %}
-            <button type="button" class="chip" :class="{on: roleFilter==='{{ role.value }}'}" @click="roleFilter='{{ role.value }}'">{{ role.label }}</button>
-          {% endfor %}
-        </div>
-
-        {% if contacts %}
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Nom</th>
-                <th>Affiliation</th>
-                <th>Rôles</th>
-                <th style="text-align:center">Articles</th>
-                <th style="text-align:center">Relectures</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for contact in contacts %}
-                <tr data-roles="{{ contact.usual_roles|join:',' }}"
-                    data-text="{{ contact.full_name|lower }} {{ contact.affiliation|lower }}"
-                    x-show="show($el)"
-                    @click="if (!$event.target.closest('a')) window.location='{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}'"
-                    style="cursor:pointer">
-                  <td>
-                    <a href="{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}" style="font-weight:500;color:var(--ink);text-decoration:none">{{ contact.full_name }}</a>
-                    {% if contact.email %}
-                      <div style="font-size:12px;font-family:var(--font-mono);color:var(--ink-muted)">{{ contact.email }}</div>
-                    {% endif %}
-                  </td>
-                  <td style="color:var(--ink-muted);font-size:13px">{{ contact.affiliation|default:"—" }}</td>
-                  <td>
-                    <div style="display:flex;gap:4px;flex-wrap:wrap">
-                      {% for role_label in contact.usual_roles_display %}
-                        <span class="role-chip">{{ role_label }}</span>
-                      {% empty %}
-                        <span style="color:var(--ink-faint);font-size:12px">—</span>
-                      {% endfor %}
-                    </div>
-                  </td>
-                  <td style="text-align:center;font-size:13px;color:var(--ink-muted)">{{ contact.article_count }}</td>
-                  <td style="text-align:center;font-size:13px;color:var(--ink-muted)">{{ contact.review_count }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        {% else %}
-          <div class="empty">
-            <h4>Aucun contact</h4>
-            <p>
-              <a href="{% url 'contacts:create' slug=journal.slug %}" style="color:var(--accent)">Ajouter le premier contact</a>
-            </p>
-          </div>
-        {% endif %}
-
+    <div class="page-head">
+      <h1>Contacts</h1>
+      {% if contacts %}
+      <div class="filters" role="group" aria-label="Filtrer par rôle">
+        <button type="button" :aria-pressed="(!roleFilter).toString()" @click="roleFilter=''">Tous</button>
+        {% for role in roles %}
+        <button type="button" :aria-pressed="(roleFilter==='{{ role.value }}').toString()" @click="roleFilter='{{ role.value }}'">{{ role.label }}</button>
+        {% endfor %}
       </div>
+      <input type="search" class="search" x-model="q" placeholder="Chercher un nom" aria-label="Chercher un nom ou une affiliation">
+      {% endif %}
+      <a class="btn" href="{% url 'reviewer_invite' slug=journal.slug %}">Inviter un relecteur</a>
+      <a class="btn primary" href="{% url 'contacts:create' slug=journal.slug %}">Nouveau contact</a>
     </div>
 
+    <div class="page">
+      {% if contacts %}
+      <table class="table stack">
+        <thead><tr><th scope="col">Nom</th><th scope="col">Affiliation</th><th scope="col">Rôle</th><th scope="col">En ce moment</th></tr></thead>
+        <tbody>
+          {% for contact in contacts %}
+          <tr data-roles="{{ contact.usual_roles|join:',' }}" data-text="{{ contact.full_name|lower }} {{ contact.affiliation|lower }}" x-show="show($el)">
+            <td class="table-main"><a href="{% url 'contacts:detail' slug=journal.slug pk=contact.pk %}">{{ contact.full_name }}</a></td>
+            <td class="muted">{{ contact.affiliation }}</td>
+            <td>{{ contact.usual_roles_display|join:", " }}</td>
+            <td>{% include "contacts/_now.html" with items=contact.now %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>Aucun contact. <a href="{% url 'contacts:create' slug=journal.slug %}">Ajouter un contact</a></p>
+      {% endif %}
+    </div>
+    </div>
   </main>
-
 </div>
 {% endblock %}

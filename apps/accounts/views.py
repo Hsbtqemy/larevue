@@ -12,10 +12,21 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
-from apps.accounts.forms import ProfilePasswordForm, ReviewerActivateForm, ReviewerInviteForm, ReviewerSubmitForm
+from apps.accounts.forms import (
+    ProfilePasswordForm,
+    ReviewerActivateForm,
+    ReviewerInviteForm,
+    ReviewerSubmitForm,
+)
 from apps.accounts.tokens import load_invitation_token, make_invitation_token
 from apps.contacts.models import Contact
-from apps.core.mail import send_review_received_editors, send_review_received_reviewer, send_review_resubmitted_editors, send_reviewer_added, send_reviewer_invitation
+from apps.core.mail import (
+    send_review_received_editors,
+    send_review_received_reviewer,
+    send_review_resubmitted_editors,
+    send_reviewer_added,
+    send_reviewer_invitation,
+)
 from apps.core.mixins import JournalMemberRequiredMixin
 from apps.core.utils import actor_name, create_audit_note, file_response
 from apps.issues.models import Issue

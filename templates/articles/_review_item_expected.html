@@ -7,137 +7,71 @@
 {% url 'articles:review_patch' slug=journal.slug issue_id=issue.pk article_id=article.pk review_id=review.pk as review_patch_url %}
 {% url 'articles:review_reminder' slug=journal.slug issue_id=issue.pk article_id=article.pk review_id=review.pk as review_reminder_url %}
 
-<div class="review-card" id="review-active-{{ review.pk }}"
-     x-data="{ receiveOpen: false }">
-
-  <div class="review-head">
-    <span class="review-reviewer">
-      {% if review.reviewer %}
-        <a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}" style="color:inherit;text-decoration:none">{{ review.reviewer_name_snapshot }}</a>
-      {% else %}
-        {{ review.reviewer_name_snapshot }}
-      {% endif %}
+<div class="review-item can-remind" id="review-active-{{ review.pk }}" x-data="{ receiveOpen: false, removing: false }">
+  <div class="line">
+    <strong class="line-name">{% if review.reviewer %}<a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">{{ review.reviewer_name_snapshot }}</a>{% else %}{{ review.reviewer_name_snapshot }}{% endif %}</strong>
+    <span class="line-text">
+      {% if review.state == review.State.ASSIGNED %}à envoyer, réponse pour le{% else %}attendue le{% endif %}
+      {% if not is_archived %}{% inline_editable "deadline" review review_patch_url %}{% else %}{{ review.deadline|date_tiny }}{% endif %}
+      {% if review.is_overdue %}<span class="late">{{ review.days_late }} jour{{ review.days_late|pluralize }} de retard</span>{% endif %}
+      {% if review.reminder_sent_at %}<span class="muted line-note">relance envoyée le {{ review.reminder_sent_at|date_tiny }}</span>{% endif %}
     </span>
-    <div style="display:flex;gap:6px;align-items:center">
-      {% state_badge review %}
-      {% if not is_archived %}
-        <button type="button" @click="receiveOpen = true" class="btn primary sm">
-          Enregistrer
-        </button>
-        {% if review.state == review.State.ASSIGNED %}
-          <button hx-post="{{ review_send_url }}"
-                  hx-target="#review-active-{{ review.pk }}"
-                  hx-swap="outerHTML"
-                  {% if article.issue.blind_review and not review.anonymous_file %}
-                  hx-confirm="Aucun fichier anonymisé n'a été téléversé. Envoyer quand même le fichier original ?"
-                  {% endif %}
-                  type="button"
-                  class="btn ghost sm">
-            Envoyer au relecteur
-          </button>
-          <div x-data="{ confirming: false }">
-            <button x-show="!confirming" @click="confirming = true" type="button" class="btn ghost sm" title="Annuler la désignation">
-              {% icon "trash" 12 %}
-            </button>
-            <div x-show="confirming" style="display:flex;gap:4px;align-items:center">
-              <span class="small muted">Confirmer ?</span>
-              <button hx-post="{{ review_delete_url }}"
-                      hx-target="#review-active-{{ review.pk }}"
-                      hx-swap="outerHTML"
-                      type="button"
-                      class="btn danger sm">Oui</button>
-              <button @click="confirming = false" type="button" class="btn ghost sm">Non</button>
-            </div>
-          </div>
-        {% else %}
-          <div x-data="{ confirming: false }">
-            <button x-show="!confirming" @click="confirming = true" type="button" class="btn ghost sm"
-                    title="{% if review.reminder_sent_at %}Rappel envoyé le {{ review.reminder_sent_at|date:'d/m/Y' }}{% else %}Envoyer un rappel{% endif %}">
-              {% icon "mail" 12 %} Rappel
-            </button>
-            <div x-show="confirming" style="display:flex;gap:4px;align-items:center">
-              {% if review.reminder_sent_at %}
-                <span class="small muted">Déjà envoyé le {{ review.reminder_sent_at|date:"d/m" }}. Confirmer ?</span>
-              {% else %}
-                <span class="small muted">Envoyer un rappel ?</span>
-              {% endif %}
-              <button hx-post="{{ review_reminder_url }}"
-                      hx-target="#review-active-{{ review.pk }}"
-                      hx-swap="outerHTML"
-                      type="button"
-                      class="btn primary sm">Oui</button>
-              <button @click="confirming = false" type="button" class="btn ghost sm">Non</button>
-            </div>
-          </div>
-          <button hx-post="{{ review_decline_url }}"
-                  hx-target="#review-active-{{ review.pk }}"
-                  hx-swap="outerHTML"
-                  type="button"
-                  class="btn ghost sm">
-            Refuser
-          </button>
-        {% endif %}
+    {% if not is_archived %}
+    <span class="line-actions" x-show="!removing">
+      {% if review.state == review.State.ASSIGNED %}
+      <button type="button" class="link" hx-post="{{ review_send_url }}" hx-target="#review-active-{{ review.pk }}" hx-swap="outerHTML"
+              hx-confirm="{% if article.issue.blind_review and not review.anonymous_file %}Aucun fichier anonymisé n'est déposé. Envoyer quand même le fichier original à {{ review.reviewer_name_snapshot }} ?{% else %}Envoyer l'article par e-mail à {{ review.reviewer_name_snapshot }} ?{% endif %}">Envoyer</button>
+      <button type="button" class="link" @click="removing = true">Retirer</button>
+      {% else %}
+      {% if review not in due_reviews %}<button type="button" class="link remind" hx-get="{{ review_reminder_url }}" hx-target="next .reminder-slot">Relancer</button>{% endif %}
+      <button type="button" class="link" @click="removing = true">A refusé</button>
       {% endif %}
-    </div>
+      <button type="button" class="link" @click="receiveOpen = true">Saisir l'avis</button>
+    </span>
+    <span class="line-actions" x-show="removing" x-cloak>
+      {% if review.state == review.State.ASSIGNED %}
+      <span>Retirer {{ review.reviewer_name_snapshot }}&nbsp;?</span>
+      <button type="button" class="btn sm" hx-post="{{ review_delete_url }}" hx-target="#review-active-{{ review.pk }}" hx-swap="outerHTML">Retirer</button>
+      {% else %}
+      <span>{{ review.reviewer_name_snapshot }} refuse de relire&nbsp;?</span>
+      <button type="button" class="btn sm" hx-post="{{ review_decline_url }}" hx-target="#review-active-{{ review.pk }}" hx-swap="outerHTML">Confirmer</button>
+      {% endif %}
+      <button type="button" class="link" @click="removing = false">Annuler</button>
+    </span>
+    {% endif %}
   </div>
+  <div class="reminder-slot">{% if reminder_failed %}{% include "articles/_reminder_failed.html" %}{% endif %}</div>
 
   {% if article.issue.blind_review %}
   <div class="review-blind-row">
     {% if review.anonymous_file %}
-      <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-muted)">
-        {% icon "check" 12 %} Fichier anonymisé
-      </span>
-      <a href="{{ review.anonymous_file.url }}" download class="btn ghost sm" style="font-size:12px">{% icon "download" 12 %}</a>
+      <span>Fichier anonymisé déposé</span>
+      <a href="{{ review.anonymous_file.url }}" download class="link">Télécharger</a>
       {% if not is_archived %}
       <button hx-delete="{{ review_anon_url }}"
               hx-target="#review-active-{{ review.pk }}"
               hx-swap="outerHTML"
-              type="button" class="btn ghost sm" style="font-size:12px" title="Supprimer le fichier anonymisé">
-        {% icon "trash" 12 %}
+              type="button" class="link">Retirer
       </button>
       {% endif %}
     {% else %}
-      <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--tone-warn-ink)">
-        {% icon "warn" 13 %} À l'aveugle — téléversez une version sans nom d'auteur
-      </span>
+      <span>À l'aveugle&nbsp;: déposez une version sans le nom de l'auteur·ice.</span>
       {% if not is_archived %}
       <form hx-post="{{ review_anon_url }}"
             hx-target="#review-active-{{ review.pk }}"
             hx-swap="outerHTML"
             hx-encoding="multipart/form-data"
-            style="display:inline-flex;align-items:center;gap:6px">
+           >
         {% csrf_token %}
-        <input type="file" name="anonymous_file" accept=".pdf,.doc,.docx" required
-               style="font-size:12px;max-width:180px">
-        <button type="submit" class="btn ghost sm" style="font-size:12px;flex-shrink:0">Téléverser</button>
+        <input type="file" name="anonymous_file" accept=".pdf,.doc,.docx" required aria-label="Fichier anonymisé"
+              >
+        <button type="submit" class="btn sm">Déposer</button>
       </form>
       {% endif %}
     {% endif %}
   </div>
   {% endif %}
 
-  <div class="review-card-meta">
-    <span>Deadline :
-      {% if not is_archived %}
-        {% inline_editable "deadline" review review_patch_url %}
-      {% else %}
-        {{ review.deadline|date_short }}
-      {% endif %}
-    </span>
-    {% if review.is_overdue %}
-      <span class="sep">·</span>
-      <span class="badge refused" style="font-size:10px">+{{ review.deadline|days_late }} j. de retard</span>
-    {% endif %}
-    {% if review.reminder_sent_at %}
-      <span class="sep">·</span>
-      <span style="color:var(--ink-faint)">Rappel le {{ review.reminder_sent_at|date:"d/m/Y" }}</span>
-    {% endif %}
-    <span class="sep">·</span>
-    <span>v{{ review.article_version.version_number }}</span>
-  </div>
-  {% if reminder_failed %}
-    <div class="form-msg err" role="alert">Le rappel n'a pas pu être envoyé.</div>
-  {% endif %}
 
   {% if not is_archived %}
   <template x-teleport="body">
@@ -154,27 +88,27 @@
               hx-encoding="multipart/form-data">
           {% csrf_token %}
           <div class="modal-head">
-            <h3 id="modal-title-review-receive-{{ review.pk }}">Enregistrer la relecture</h3>
+            <h2 id="modal-title-review-receive-{{ review.pk }}">Saisir l'avis</h2>
             <div class="sub">{{ review.reviewer_name_snapshot }}</div>
           </div>
           <div class="modal-body">
             <div class="edit-meta-form">
               <div class="field full">
-                <label for="review-verdict-{{ review.pk }}">Verdict *</label>
+                <label for="review-verdict-{{ review.pk }}">Avis</label>
                 <select id="review-verdict-{{ review.pk }}" name="verdict" class="text-input" required>
-                  <option value="">— Choisir —</option>
+                  <option value="">Choisir</option>
                   {% for val, label in review.Verdict.choices %}
                     <option value="{{ val }}">{{ label }}</option>
                   {% endfor %}
                 </select>
               </div>
               <div class="field full">
-                <label>Fichier annoté <span class="faint">(optionnel)</span></label>
-                <input type="file" name="received_file" style="font-size:13px">
+                <label for="review-file-{{ review.pk }}">Fichier annoté, facultatif</label>
+                <input type="file" id="review-file-{{ review.pk }}" name="received_file">
               </div>
               <div class="field full">
-                <label>Notes internes <span class="faint">(optionnel)</span></label>
-                <textarea name="internal_notes" class="text-input" rows="3"></textarea>
+                <label for="review-notes-{{ review.pk }}">Note pour l'équipe, facultative</label>
+                <textarea id="review-notes-{{ review.pk }}" name="internal_notes" class="text-input" rows="3"></textarea>
               </div>
             </div>
           </div>

@@ -1,130 +1,93 @@
 {% extends "base.html" %}
 {% load static edito %}
 
-{% block title %}{{ article.title }} — N°{{ issue.number }} — {{ journal.name }}{% endblock %}
+{% block title %}{{ article.title }} — {{ journal.name }}{% endblock %}
 
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 <script src="{% static 'js/htmx.min.js' %}"></script>
 {% endblock %}
 
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color }}">
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="issues" %}
 
-  {# ===== SIDEBAR ===== #}
-  {% include "partials/_sidebar.html" with sidebar_active="issues" %}
+  <main class="main split tint-{{ issue.color }}" x-data="editModal('{{ edit_url|escapejs }}')">
 
-  {# ===== MAIN ===== #}
-  <main class="main">
-
-    <div class="accent-strip" style="background:var(--accent)"></div>
-
-    {# ===== Article header ===== #}
-    <div x-data="editModal('{{ edit_url|escapejs }}')">
-    <div class="article-detail-header">
-
-      <nav class="breadcrumb" style="margin-bottom:10px" aria-label="Fil d'Ariane">
-        <a href="{% url 'journal_dashboard' slug=journal.slug %}">{{ journal.name }}</a>
-        <span class="sep">{% icon "chevronR" 12 %}</span>
-        <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">N°{{ issue.number }} — {{ issue.thematic_title }}</a>
-        <span class="sep">{% icon "chevronR" 12 %}</span>
-        <span aria-current="page">Article</span>
+  {# ===== Colonne : le numéro et ses articles ===== #}
+  <aside class="panel" aria-label="{% if journal.kind == 'standalone' %}Projet{% else %}Numéro {{ issue.number }}{% endif %}">
+    <a class="panel-back" href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">{% icon "arrowL" 18 %} {% if journal.kind == "standalone" %}Projet{% else %}Numéro {{ issue.number }}{% endif %}</a>
+    {% if issue.cover_image %}<img class="panel-image is-small" src="{{ issue.cover_image.url }}" alt="">{% endif %}
+    <div class="panel-in">
+      <p class="panel-title">{{ issue.thematic_title }}</p>
+      <nav aria-label="Articles du numéro">
+        <ul class="siblings">
+          {% for sibling in siblings %}
+          <li><a href="{{ sibling.url }}"{% if sibling.pk == article.pk %} aria-current="page"{% endif %}>{{ sibling.title }}<small>{{ sibling.displayed_author_name }}</small></a></li>
+          {% endfor %}
+        </ul>
       </nav>
+    </div>
+  </aside>
 
-      <div class="article-header-row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px">
+  {# ===== Article ===== #}
+  <div class="split-main" id="article">
+    <h1 class="article-h1">{{ article.title }}</h1>
+    <div class="article-meta">
+      <span>{% if article.author %}<a href="{% url 'contacts:detail' slug=journal.slug pk=article.author_id %}">{{ article.displayed_author_name }}</a>{% else %}{{ article.displayed_author_name|default:"Auteur·ice à préciser" }}{% endif %}, {{ article.get_article_type_display|lower }}</span>
+      {% include "articles/_header_counters.html" %}
+      {% if not is_archived %}<button type="button" class="link" @click="openModal()">Modifier</button>{% endif %}
+    </div>
 
-        <div style="flex:1;min-width:0">
-          <h1 class="editable-h1">
-            {% if not is_archived %}
-              {% inline_editable "title" article patch_url %}
-            {% else %}
-              {{ article.title }}
-            {% endif %}
-          </h1>
+    {% if not is_archived %}{% include "articles/_band.html" %}{% endif %}
 
-          <div class="article-meta-row">
-            <div>
-              <span class="muted">Auteur·ice : </span>
-              <strong>
-                {% if article.author %}
-                  <a href="{% url 'contacts:detail' slug=journal.slug pk=article.author_id %}" style="color:inherit;text-decoration:none">{{ article.author.full_name }}</a>
-                {% elif not is_archived %}
-                  {% inline_editable "author_name_override" article patch_url placeholder="—" %}
-                {% else %}
-                  {{ article.displayed_author_name|default:"—" }}
-                {% endif %}
-              </strong>
-            </div>
-            <div>
-              <span class="muted">Type : </span>
-              <strong>
-                {% if not is_archived %}
-                  {% inline_editable "article_type" article patch_url %}
-                {% else %}
-                  {{ article.get_article_type_display }}
-                {% endif %}
-              </strong>
-            </div>
-            <div>{% state_badge article %}</div>
-            {% include "articles/_header_counters.html" %}
+    <div class="article-zones">
+      <div class="article-main">
+        <section id="relectures" aria-labelledby="reviews-title">
+          <h2 id="reviews-title">Relectures</h2>
+          <div class="review-list">
+            <div id="reviews-active-list">{% for review in active_reviews %}{% include "articles/_review_item_expected.html" %}{% endfor %}</div>
+            <div id="reviews-received-list">{% for review in received_reviews %}{% include "articles/_review_item_received.html" %}{% endfor %}</div>
+            <div id="reviews-declined-list">{% for review in declined_reviews %}{% include "articles/_review_item_declined.html" %}{% endfor %}</div>
           </div>
+          {% include "articles/_review_create_modal.html" %}
+        </section>
 
-          <div class="article-abstract" style="margin-top:12px">
-            <span class="label-sm muted">Résumé</span>
-            <div class="abstract-body" style="margin-top:4px">
-              {% if not is_archived %}
-                {% inline_editable "abstract" article patch_url input_type="textarea" placeholder="Ajouter un résumé…" %}
-              {% else %}
-                {{ article.abstract|default:"—" }}
-              {% endif %}
-            </div>
+        <section aria-labelledby="versions-title">
+          <h2 id="versions-title">Versions</h2>
+          <div class="versions" id="versions-list">
+            {% for version in versions %}{% include "articles/_version_item.html" with is_latest=forloop.first %}{% empty %}<p class="muted zone-empty">Aucun fichier déposé.</p>{% endfor %}
           </div>
-        </div>
+          {% if show_file_upload %}{% include "articles/_version_upload_modal.html" with upload_url=file_upload_url is_first=file_upload_is_first %}{% endif %}
+        </section>
 
-        {# Action buttons #}
-        <div style="display:flex;gap:8px;align-items:flex-start;flex-shrink:0">
-
-          {# ── FSM transition buttons ── #}
-          {% for spec in transitions.primary %}
-            {% include "partials/_transition_confirm_modal.html" with spec=spec transition_url=transition_url %}
-          {% endfor %}
-          {% for spec in transitions.secondary %}
-            {% include "partials/_transition_confirm_modal.html" with spec=spec transition_url=transition_url %}
-          {% endfor %}
-          {% if transitions.advanced %}
-            <div x-data="{ advOpen: false }" style="position:relative">
-              <button type="button" class="btn ghost sm" @click="advOpen = !advOpen"
-                      aria-label="Actions avancées" aria-haspopup="menu" :aria-expanded="advOpen.toString()">
-                {% icon "dots" 14 cls="icon" %}
-              </button>
-              <div x-show="advOpen"
-                   @click.outside="advOpen = false"
-                   role="menu"
-                   style="position:absolute;right:0;top:calc(100% + 4px);z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:4px;min-width:220px;box-shadow:0 4px 16px rgba(0,0,0,.08)">
-                {% for spec in transitions.advanced %}
-                  {% include "partials/_transition_confirm_modal.html" with spec=spec transition_url=transition_url dropdown=True %}
-                {% endfor %}
-              </div>
-            </div>
-          {% endif %}
-
-          {# ── Edit / delete (editable states only) ── #}
-          {% if not is_archived %}
-            <button type="button" class="btn ghost sm" @click="openModal()">
-              {% icon "edit" 14 cls="icon" %} Modifier
-            </button>
-            {% include "partials/_confirm_delete.html" with delete_url=delete_url title="Supprimer cet article ?" require_typing=article.title message="L'article, ses versions et ses relectures seront supprimés définitivement du numéro." trigger_label="" trigger_aria_label="Supprimer l'article" trigger_cls="btn danger-ghost sm" confirm_label="Supprimer l'article" %}
-          {% endif %}
-
-        </div>
-
+        <section aria-labelledby="abstract-title">
+          <h2 id="abstract-title">Résumé</h2>
+          <div class="abstract-body">
+            {% if not is_archived %}{% inline_editable "abstract" article patch_url input_type="textarea" placeholder="Pas encore de résumé. Cliquez pour l'écrire." %}{% else %}{{ article.abstract|default:"Pas de résumé."|linebreaksbr }}{% endif %}
+          </div>
+        </section>
       </div>
-    </div>{# /article-detail-header #}
+
+      <section class="article-notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">Notes de l'équipe</h2>
+        {% if not is_archived %}
+        <form class="note-composer" hx-post="{{ note_create_url }}" hx-target="#notes-list" hx-swap="afterbegin"
+              hx-on::after-request="if(event.detail.successful) { this.reset(); document.getElementById('notes-empty')?.remove(); }">
+          {% csrf_token %}
+          <label class="visually-hidden" for="note-content">Écrire une note</label>
+          <textarea id="note-content" name="content" placeholder="Écrire une note" rows="3" required></textarea>
+          <button type="submit" class="btn">Ajouter la note</button>
+        </form>
+        {% endif %}
+        <div id="notes-list">
+          {% for note in internal_notes %}{% include "articles/_note.html" %}{% empty %}<p id="notes-empty" class="muted">Aucune note pour l'instant.</p>{% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
 
     {# Edit metadata modal #}
     {% if not is_archived %}
@@ -132,11 +95,10 @@
          class="modal-backdrop"
          @click.self="close()"
          @keydown.escape.window="close()"
-         style="display:none">
+         x-cloak>
       <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-article-edit" x-trap="open">
         <div class="modal-head">
-          <h3 id="modal-title-article-edit">Modifier les métadonnées</h3>
-          <div class="sub">{{ article.title }}</div>
+          <h2 id="modal-title-article-edit">Modifier l'article</h2>
         </div>
         <div class="modal-body">
           <form x-ref="editForm" @submit.prevent="submit($refs.editForm)">
@@ -173,6 +135,7 @@
           </form>
         </div>
         <div class="modal-foot">
+          <button type="button" class="link late modal-delete" @click="close(); $dispatch('ask-delete')">Supprimer l'article</button>
           <button type="button" class="btn ghost" @click="close()">Annuler</button>
           <button type="button" class="btn primary" @click="submit($refs.editForm)" :disabled="saving">
             <span x-text="saving ? 'Enregistrement…' : 'Enregistrer'">Enregistrer</span>
@@ -182,160 +145,9 @@
     </div>
     {% endif %}
 
-    </div>{# /editModal wrapper #}
-
-    {# ===== Zones principales ===== #}
-    <div class="article-zones">
-
-      {# ===== Colonne principale ===== #}
-      <div style="min-width:0;display:flex;flex-direction:column;gap:24px">
-
-        {# ===== Versions ===== #}
-        <div class="zone">
-          <div class="zone-head">
-            <h3>Versions du manuscrit</h3>
-            {% if show_file_upload %}{% include "articles/_version_upload_modal.html" with upload_url=file_upload_url is_first=file_upload_is_first %}{% endif %}
-          </div>
-          <div class="versions-timeline" id="versions-list">
-            {% for version in versions %}
-              {% include "articles/_version_item.html" with version=version is_latest=forloop.first %}
-            {% empty %}
-              <div class="empty" style="padding:16px 0">
-                <p style="font-size:13px">Aucun fichier déposé pour cet article.</p>
-              </div>
-            {% endfor %}
-          </div>
-        </div>
-
-        {# ===== Relectures ===== #}
-        <div class="zone">
-          <div class="zone-head">
-            <h3>Relectures</h3>
-          </div>
-
-          {% include "articles/_review_create_modal.html" with review_create_url=review_create_url version_count=version_count reviewer_search_url=reviewer_search_url reviewer_invite_url=reviewer_invite_url default_deadline=default_deadline is_archived=is_archived %}
-
-          {% if active_reviews %}
-            <div style="margin-top:16px">
-              <div class="tiny muted" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">En cours</div>
-              <div id="reviews-active-list">
-                {% for review in active_reviews %}
-                  {% include "articles/_review_item_expected.html" with review=review %}
-                {% endfor %}
-              </div>
-            </div>
-          {% else %}
-            <div id="reviews-active-list"></div>
-          {% endif %}
-
-          {% if received_reviews %}
-            <div style="margin-top:20px">
-              <div class="tiny muted" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Reçues</div>
-              <div id="reviews-received-list">
-                {% for review in received_reviews %}
-                  {% include "articles/_review_item_received.html" with review=review %}
-                {% endfor %}
-              </div>
-            </div>
-          {% else %}
-            <div id="reviews-received-list"></div>
-          {% endif %}
-
-          {% if declined_reviews %}
-            <div style="margin-top:20px">
-              <div class="tiny muted" style="margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Refusées</div>
-              <div id="reviews-declined-list">
-                {% for review in declined_reviews %}
-                  {% include "articles/_review_item_declined.html" with review=review %}
-                {% endfor %}
-              </div>
-            </div>
-          {% else %}
-            <div id="reviews-declined-list"></div>
-          {% endif %}
-
-          {% if not active_reviews and not received_reviews and not declined_reviews %}
-            <div class="empty" style="padding:16px 0;margin-top:8px">
-              <p style="font-size:13px">Aucune relecture désignée.</p>
-            </div>
-          {% endif %}
-
-        </div>
-
-      </div>
-
-      {# ===== Sidebar ===== #}
-      <div style="display:flex;flex-direction:column;gap:24px">
-
-        {# Notes internes #}
-        <div class="zone">
-          <div class="zone-head">
-            <h3>Notes internes</h3>
-            <span class="faint mono small">Équipe uniquement</span>
-          </div>
-
-          <div id="notes-list">
-            {% for note in internal_notes %}
-              {% include "articles/_note.html" with note=note %}
-            {% empty %}
-              <div id="notes-empty" class="empty" style="padding:18px 12px">
-                <p style="font-size:12.5px">Aucune note pour l'instant.</p>
-              </div>
-            {% endfor %}
-          </div>
-
-          {% if not is_archived %}
-            <div class="note-composer">
-              <form hx-post="{{ note_create_url }}"
-                    hx-target="#notes-list"
-                    hx-swap="afterbegin"
-                    hx-on::after-request="if(event.detail.successful) { this.reset(); const empty = document.getElementById('notes-empty'); if (empty) empty.remove(); }">
-                {% csrf_token %}
-                <textarea name="content" placeholder="Ajouter une note pour l'équipe…" rows="3"></textarea>
-                <div class="actions">
-                  <button type="submit" class="btn sm primary">Publier la note</button>
-                </div>
-              </form>
-            </div>
-          {% else %}
-            <div class="small muted" style="padding:12px 0;font-style:italic">
-              Les notes ne sont plus modifiables sur les articles archivés.
-            </div>
-          {% endif %}
-        </div>
-
-        {# Infos rapides #}
-        <div class="zone">
-          <div class="zone-head">
-            <h3 style="font-size:14px">Infos rapides</h3>
-          </div>
-          <div style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px">
-            <div>
-              <div class="tiny muted">Numéro</div>
-              <div>N°{{ issue.number }} — {{ issue.thematic_title }}</div>
-            </div>
-            <div>
-              <div class="tiny muted">Position dans le numéro</div>
-              <div class="mono" style="display:flex;align-items:center;gap:6px">
-                {% inline_editable "order" article patch_url input_type="number" %}
-                <span>sur {{ article_count_in_issue }}</span>
-              </div>
-            </div>
-            <div>
-              <div class="tiny muted">Dernière version</div>
-              <div class="mono">{% if latest_version_number %}v{{ latest_version_number }}{% else %}—{% endif %}</div>
-            </div>
-            <div>
-              <div class="tiny muted">Responsable éditorial·e</div>
-              <div>{{ issue.editor_name }}</div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>{# /article-zones #}
-
+    {% if not is_archived %}
+    {% include "partials/_confirm_delete.html" with delete_url=delete_url title="Supprimer cet article ?" require_typing="supprimer" message="Ses versions et ses relectures seront supprimées aussi." listen=True confirm_label="Supprimer l'article" %}
+    {% endif %}
   </main>
-
-</div>{# /app-shell #}
+</div>
 {% endblock %}

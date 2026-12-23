@@ -3,48 +3,20 @@
 
 {% block title %}{{ target_user.get_full_name|default:target_user.email }} — Administration — Edito{% endblock %}
 
+{% block body_class %}{% endblock %}
+
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
-{% block body_class %}{% endblock %}
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color|default:'slate' }}">
-  {% include "partials/_sidebar.html" with sidebar_active="admin" %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="admin" admin_tab="users" %}
+
   <main class="main">
-  <div style="max-width:900px;margin:0 auto;padding:32px 24px 60px">
-
-    {# ===== HEADER ===== #}
-    <div style="margin-bottom:28px">
-      <a href="{% url 'administration:index' %}" class="btn sm" style="margin-bottom:16px;display:inline-flex">
-        {% icon "back" 13 %} Administration
-      </a>
-      <div class="admin-detail-head">
-        <div class="avatar" style="width:48px;height:48px;border-radius:10px;font-size:16px;font-weight:600;flex-shrink:0">
-          {{ target_user.first_name|slice:":1" }}{{ target_user.last_name|slice:":1" }}
-        </div>
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px">
-            <h1 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin:0">
-              {{ target_user.get_full_name|default:target_user.email }}
-            </h1>
-            {% if target_user.is_superuser %}
-            <span class="role-pill superuser-pill big">{% icon "lock" 10 cls="icon" %} superuser</span>
-            {% elif target_user.is_reviewer %}
-            <span class="role-pill reviewer-pill big">{% icon "users" 10 cls="icon" %} relecteur·ice</span>
-            {% endif %}
-            {% if target_user.must_change_password %}
-            <span class="badge warn no-dot" style="font-size:11px">mdp temporaire</span>
-            {% endif %}
-          </div>
-          <div style="font-family:var(--font-mono);font-size:12.5px;color:var(--ink-muted)">{{ target_user.email }}</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-shrink:0">
-
-          {# ---- Modifier le profil ---- #}
+    <div class="page-head has-back">
+      <a class="back" href="{% url 'administration:index' %}?onglet=utilisateurs">{% icon "arrowL" 18 %} Utilisateurs</a>
+      <h1>{{ target_user.get_full_name|default:target_user.email }}</h1>
           <div x-data="{
             open: false,
             saving: false,
@@ -76,45 +48,40 @@
               } finally { this.saving = false; }
             },
           }">
-            <button type="button" class="btn ghost sm" @click="open = true">
-              {% icon "edit" 13 %} Modifier le profil
-            </button>
+            <button type="button" class="btn" @click="open = true">Modifier</button>
             <template x-teleport="body">
               <div x-show="open" x-cloak class="modal-backdrop"
                    @click.self="open = false" @keydown.escape.window="open = false"
                    x-transition.opacity>
-                <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-user-edit" style="max-width:460px" x-trap="open">
+                <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-user-edit" x-trap="open">
                   <div class="modal-head">
-                    <h3 id="modal-title-user-edit">Modifier le profil</h3>
+                    <h2 id="modal-title-user-edit">Modifier l'utilisateur</h2>
                   </div>
                   <div class="modal-body">
                     <div class="field">
-                      <label>Prénom <span class="req">*</span></label>
-                      <input type="text" x-model="firstName" class="text-input" placeholder="Prénom">
+                      <label for="f-firstName">Prénom</label>
+                      <input id="f-firstName" type="text" x-model="firstName" class="text-input">
                       <template x-if="errors.first_name">
                         <div class="form-msg err" x-text="errors.first_name[0]"></div>
                       </template>
                     </div>
                     <div class="field">
-                      <label>Nom <span class="req">*</span></label>
-                      <input type="text" x-model="lastName" class="text-input" placeholder="Nom">
+                      <label for="f-lastName">Nom</label>
+                      <input id="f-lastName" type="text" x-model="lastName" class="text-input">
                       <template x-if="errors.last_name">
                         <div class="form-msg err" x-text="errors.last_name[0]"></div>
                       </template>
                     </div>
                     <div class="field">
-                      <label>Adresse e-mail <span class="req">*</span></label>
-                      <input type="email" x-model="email" class="text-input" placeholder="email@exemple.fr">
+                      <label for="f-email">Adresse e-mail</label>
+                      <input id="f-email" type="email" x-model="email" class="text-input" placeholder="email@exemple.fr">
                       <template x-if="errors.email">
                         <div class="form-msg err" x-text="errors.email[0]"></div>
                       </template>
                     </div>
                     <div class="field">
-                      <div style="display:flex;align-items:center;gap:10px">
-                        <input type="checkbox" id="edit-is-superuser" x-model="isSuperuser"
-                               :disabled="isSelf && isSuperuser">
-                        <label for="edit-is-superuser" style="margin:0;font-weight:400;cursor:pointer">Superutilisateur·ice</label>
-                      </div>
+                      <label class="check-label"><input type="checkbox" id="edit-is-superuser" x-model="isSuperuser"
+                               :disabled="isSelf && isSuperuser"> Peut administrer toute la plateforme</label>
                       <template x-if="errors.is_superuser">
                         <div class="form-msg err" x-text="errors.is_superuser[0]"></div>
                       </template>
@@ -130,25 +97,21 @@
               </div>
             </template>
           </div>
-
-          {# ---- Réinitialiser mot de passe ---- #}
-          <div x-data="{ open: false, submitting: false }">
-            <button type="button" class="btn ghost sm" @click="open = true">
-              {% icon "edit" 13 %} Réinitialiser mdp
-            </button>
+      <div x-data="{ open: false, submitting: false }">
+            <button type="button" class="btn" @click="open = true">Nouveau mot de passe</button>
             <template x-teleport="body">
               <div x-show="open" x-cloak class="modal-backdrop" @click.self="open = false" @keydown.escape.window="open = false" x-transition.opacity>
-                <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-reset-pwd" style="max-width:420px" x-trap="open">
+                <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-reset-pwd" x-trap="open">
                   <div class="modal-head">
-                    <h3 id="modal-title-reset-pwd">Réinitialiser le mot de passe ?</h3>
+                    <h2 id="modal-title-reset-pwd">Créer un nouveau mot de passe ?</h2>
                     <div class="sub">Un nouveau mot de passe temporaire sera généré. {{ target_user.first_name|default:"L'utilisateur·ice" }} devra le changer à sa prochaine connexion.</div>
                   </div>
                   <div class="modal-foot">
-                    <button type="button" class="btn ghost sm" @click="open = false">Annuler</button>
+                    <button type="button" class="btn ghost" @click="open = false">Annuler</button>
                     <form method="post" action="{% url 'administration:user_reset_password' user_id=target_user.pk %}" @submit="submitting = true">
                       {% csrf_token %}
-                      <button type="submit" class="btn sm" :disabled="submitting">
-                        <span x-text="submitting ? 'Traitement…' : 'Réinitialiser'"></span>
+                      <button type="submit" class="btn primary" :disabled="submitting">
+                        <span x-text="submitting ? 'Traitement…' : 'Créer le mot de passe'"></span>
                       </button>
                     </form>
                   </div>
@@ -156,138 +119,56 @@
               </div>
             </template>
           </div>
-        </div>
-      </div>
     </div>
 
-    {# ===== STATS ===== #}
-    <div class="admin-stats-grid">
-      <div class="admin-stat">
-        <div class="lbl">Statut</div>
-        <div class="val">
-          {% if target_user.is_active %}
-          <span class="badge done no-dot" style="font-size:12px">Actif·ve</span>
-          {% else %}
-          <span class="badge refused no-dot" style="font-size:12px">Inactif·ve</span>
-          {% endif %}
-        </div>
-      </div>
-      <div class="admin-stat">
-        <div class="lbl">Rôle</div>
-        <div class="val">{% if target_user.is_superuser %}Superutilisateur·ice{% elif target_user.is_reviewer %}Relecteur·ice{% else %}Membre{% endif %}</div>
-      </div>
-      <div class="admin-stat">
-        <div class="lbl">Revues</div>
-        <div class="val">{{ memberships|length }}</div>
-      </div>
-      <div class="admin-stat">
-        <div class="lbl">Inscrit·e le</div>
-        <div class="val" style="color:var(--ink-muted);font-size:13px">{{ target_user.date_joined|date:"d/m/Y" }}</div>
-      </div>
-    </div>
-
-    {# ===== COMPTE ===== #}
-    <div class="profile-section" style="margin-bottom:20px">
-      <div class="profile-section-head" style="margin-bottom:16px">
-        <h2 style="font-family:var(--font-ui);font-size:15px;font-weight:600">Compte</h2>
-      </div>
-      <div class="admin-meta-grid">
-        <div>
-          <span class="lbl">Adresse e-mail</span>
-          <span class="val" style="font-family:var(--font-mono);font-size:13px">{{ target_user.email }}</span>
-        </div>
-        <div>
-          <span class="lbl">Inscrit·e le</span>
-          <span class="val">{{ target_user.date_joined|date:"d/m/Y à H:i" }}</span>
-        </div>
-        <div>
-          <span class="lbl">Dernière connexion</span>
-          <span class="val">{{ target_user.last_login|date:"d/m/Y à H:i"|default:"Jamais" }}</span>
-        </div>
-        <div>
-          <span class="lbl">Mdp temporaire</span>
-          <span class="val">{{ target_user.must_change_password|yesno:"Actif,Non" }}</span>
-        </div>
-      </div>
-    </div>
-
-    {# ===== REVUES ===== #}
-    <div class="profile-section" style="margin-bottom:20px">
-      <div class="profile-section-head" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
-        <div>
-          <h2 style="font-family:var(--font-ui);font-size:15px;font-weight:600;margin:0 0 3px">
-            Revues <span style="font-weight:400;color:var(--ink-muted)">({{ memberships|length }})</span>
-          </h2>
-          <div style="font-size:12.5px;color:var(--ink-muted)">Revues auxquelles cet·te utilisateur·ice a accès.</div>
-        </div>
-        {% if available_journals %}
-        <div x-data="{ open: false }" @click.outside="open = false" style="position:relative">
-          <button type="button" class="btn sm" @click="open = !open">
-            {% icon "plus" 12 %} Ajouter
-          </button>
-          <div x-show="open" x-cloak
-               style="position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:50;box-shadow:var(--shadow-md);min-width:220px;padding:4px">
-            {% for j in available_journals %}
-            <form method="post" action="{% url 'administration:user_add_journal' user_id=target_user.pk %}">
-              {% csrf_token %}
-              <input type="hidden" name="journal_id" value="{{ j.pk }}">
-              <button type="submit" class="popover-item" style="width:100%;display:flex;align-items:center;gap:8px">
-                <span style="display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;background:var(--accent-{{ j.accent_color }})"></span>
-                {{ j.name }}
-              </button>
-            </form>
+    <div class="page two-columns">
+      <div>
+        <section aria-labelledby="journals-title">
+          <h2 class="rule" id="journals-title">Revues et projets</h2>
+          <ul class="rows">
+            {% for m in memberships %}
+            <li class="row">
+              <span class="swatch" style="background:var(--accent-{{ m.journal.accent_color }})"></span>
+              <span class="row-label"><a href="{% url 'administration:journal_members' slug=m.journal.slug %}"><strong>{{ m.journal.name }}</strong></a><span class="muted row-note">depuis le {{ m.created_at|date_words }}</span></span>
+              <span class="row-end">
+                {% url 'administration:user_remove_journal' user_id=target_user.pk slug=m.journal.slug as remove_url %}
+                {% include "partials/_confirm_delete.html" with delete_url=remove_url trigger_label="Retirer" trigger_cls="link" title="Retirer de cette revue ?" message="Cette personne ne verra plus le contenu." confirm_label="Retirer" undoable=True %}
+              </span>
+            </li>
+            {% empty %}<li class="row muted">Aucune revue.</li>
             {% endfor %}
-          </div>
-        </div>
-        {% endif %}
-      </div>
-
-      {% if memberships %}
-      <ul class="admin-members-list">
-        {% for m in memberships %}
-        <li class="admin-member-row">
-          <div class="avatar sm" style="background:var(--accent-{{ m.journal.accent_color }}-soft);color:var(--accent-{{ m.journal.accent_color }});border-radius:6px">
-            {{ m.journal.name|slice:":2"|upper }}
-          </div>
-          <div style="flex:1;min-width:0">
-            <div class="n">
-              <a href="{% url 'administration:journal_members' slug=m.journal.slug %}"
-                 style="text-decoration:none;color:inherit">
-                {{ m.journal.name }}
-              </a>
+          </ul>
+          {% if available_journals %}
+          <form method="post" action="{% url 'administration:user_add_journal' user_id=target_user.pk %}" class="add-row">
+            {% csrf_token %}
+            <div class="add-field">
+              <label for="add-journal">Ajouter à une revue</label>
+              <select name="journal_id" id="add-journal" required>
+                <option value="">Choisir</option>
+                {% for j in available_journals %}<option value="{{ j.pk }}">{{ j.name }}</option>{% endfor %}
+              </select>
             </div>
-            <div style="font-size:12px;color:var(--ink-faint)">Membre depuis le {{ m.created_at|date:"d/m/Y" }}</div>
-          </div>
-          {% url 'administration:user_remove_journal' user_id=target_user.pk slug=m.journal.slug as remove_url %}
-          {% include "partials/_confirm_delete.html" with delete_url=remove_url trigger_label="Retirer" trigger_cls="btn ghost sm" title="Retirer de cette revue ?" message="L'utilisateur·ice perdra l'accès à cette revue." confirm_label="Retirer" %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="admin-empty">Aucune revue.</div>
-      {% endif %}
-    </div>
-
-    {# ===== ZONE SENSIBLE ===== #}
-    <div class="profile-section danger" style="margin-bottom:20px">
-      <div class="profile-section-head" style="margin-bottom:12px">
-        <h2 style="font-family:var(--font-ui);font-size:15px;font-weight:600">Zone sensible</h2>
-        <div style="font-size:12.5px;color:var(--ink-muted)">Ces actions modifient l'accès à la plateforme.</div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <form x-data method="post" action="{% url 'administration:user_toggle_active' user_id=target_user.pk %}"
-              @submit.prevent="postAndReload($el.action)">
-          {% csrf_token %}
-          {% if target_user.is_active %}
-          <button type="submit" class="btn danger-ghost">Désactiver ce compte</button>
-          {% else %}
-          <button type="submit" class="btn ghost">Réactiver ce compte</button>
+            <button type="submit" class="btn">Ajouter</button>
+          </form>
           {% endif %}
-        </form>
+        </section>
+        <section aria-labelledby="access-title">
+          <h2 id="access-title">Accès à Edito</h2>
+          <p>{% if target_user.is_active %}Si vous désactivez le compte, cette personne ne pourra plus se connecter. Vous pourrez le réactiver.{% else %}Ce compte est désactivé : cette personne ne peut pas se connecter.{% endif %}</p>
+          <form x-data method="post" action="{% url 'administration:user_toggle_active' user_id=target_user.pk %}" @submit.prevent="postAndReload($el.action)">
+            {% csrf_token %}
+            <button type="submit" class="btn{% if target_user.is_active %} danger-ghost{% endif %}">{% if target_user.is_active %}Désactiver le compte{% else %}Réactiver le compte{% endif %}</button>
+          </form>
+        </section>
       </div>
+      <dl class="info">
+        <div><dt>Adresse e-mail</dt><dd>{{ target_user.email }}</dd></div>
+        <div><dt>Rôle</dt><dd>{% include "administration/_user_role.html" with account=target_user %}</dd></div>
+        <div><dt>Inscription</dt><dd>{{ target_user.date_joined|date:"j F Y" }}</dd></div>
+        <div><dt>Dernière connexion</dt><dd>{{ target_user.last_login|date:"j F Y, H:i"|default:"Jamais" }}</dd></div>
+        {% if target_user.must_change_password %}<div><dt>Mot de passe</dt><dd>Temporaire, à changer à la prochaine connexion</dd></div>{% endif %}
+      </dl>
     </div>
-
-  </div>
   </main>
 </div>
 {% endblock %}
