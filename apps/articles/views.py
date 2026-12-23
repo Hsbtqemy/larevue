@@ -835,12 +835,14 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
 
     def get(self, request, issue_id, article_id, review_id, **kwargs):
         review = self.get_object_or_404()
+        mail = review_reminder_mail(review)
         fragment = render_to_string(
             "articles/_reminder_dialog.html",
             {
                 "review": review,
                 "journal": request.journal,
-                "subject": review_reminder_mail(review)["subject"],
+                "subject": mail["subject"],
+                "deposit_url": mail["context"]["dashboard_url"],
                 "message": review_reminder_message(review),
                 "fmt": self._fmt(),
             },

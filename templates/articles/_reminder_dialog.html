@@ -19,8 +19,10 @@
       </div>
       <div class="field">
         <label for="reminder-message">Message</label>
+        {% if journal.email_intro %}<p class="reminder-fixed">{{ journal.email_intro }}</p>{% endif %}
         <textarea id="reminder-message" name="message" class="text-input" rows="11" required autofocus>{{ message }}</textarea>
-        <p class="field-hint">Edito ajoute dessous le bouton « Déposer ma relecture »{% if journal.email_intro %}, et au-dessus l'introduction de vos réglages{% endif %}.</p>
+        <p class="reminder-fixed"><strong>Déposer ma relecture</strong> {{ deposit_url }}</p>
+        <p class="field-hint">Ce bouton est toujours ajouté à l'e-mail, avec cette adresse.</p>
       </div>
       <div class="form-msg err" role="alert" x-show="error" x-cloak x-text="error"></div>
     </div>

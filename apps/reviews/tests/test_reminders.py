@@ -228,6 +228,8 @@ def test_proposed_message_is_plain_text(client, user, membership, due_review):
         "articles:review_reminder",
         args=[membership.journal.slug, article.issue_id, article.pk, due_review.pk],
     )
-    assert "Article : L'absence" in client.get(url).context["message"]
+    context = client.get(url).context
+    assert "Article : L'absence" in context["message"]
+    assert context["deposit_url"].startswith("http")
     client.post(url)
     assert "Article : L'absence" in mail.outbox[0].body
