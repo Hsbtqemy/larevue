@@ -121,6 +121,8 @@ def build_home(journal) -> dict:
         "running_issues": running,
         "projects": projects,
         "task_count": len(tasks),
+        # Un numéro peut dépasser sa date sans qu'aucune action ne soit en retard.
+        "late_count": len(late) or sum(1 for i in issues if i.days_late),
         "tasks": tasks[:VISIBLE_TASKS],
         "more_tasks": tasks[VISIBLE_TASKS:],
         "done_tasks": _done_today(journal, issues, today),

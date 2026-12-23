@@ -80,7 +80,7 @@ class HomeView(TemplateView):
                 m.journal
                 for m in self.request.user.memberships.select_related("journal")
                 .prefetch_related("journal__issues")
-                .all()
+                .order_by("journal__name")
             ]
         return self._journals
 
@@ -96,6 +96,8 @@ class HomeView(TemplateView):
         ctx = super().get_context_data(**kwargs)
         journals = self._get_journals()
         ctx["journals"] = journals
+        for journal in journals:
+            journal.board = build_home(journal)
         periodicals, standalones = Journal.split_by_kind(journals)
         ctx["journal_groups"] = [
             (label, group)
