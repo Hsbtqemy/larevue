@@ -38,103 +38,91 @@ span.row-end { font-size: 13.5px; }
 .reminder .reminder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding-top: 14px; }
 .reminder-failed { margin: 4px 0 14px; padding: 12px 0 0; border-top: 3px solid var(--late); }
 
-/* ---------- Accueil ---------- */
-.home { container-type: inline-size; }
-.home > :not(.page-head) { margin: 24px 32px 0; }
-.task .row { padding: 10px 0; }
-.task .row-label { font-weight: 500; }
-.task .row-note, .task .row-label .late { font-weight: 400; }
+/* ---------- Accueil : agir, puis le chemin et le sommaire de chaque numéro ---------- */
+.home { container-type: inline-size; padding-bottom: 56px; }
+.home .page-head { padding-bottom: 14px; }
+.home > :not(.page-head) { margin: 0 32px; }
+.todo h2 { margin: 0; padding: 22px 0 4px; font: 600 15px/1.4 var(--font-ui); }
+.tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.task { border-bottom: 1px solid var(--line); }
+.task .row { min-height: 66px; padding: 10px 0; }
+.task .row-label { flex: 1; font-weight: 500; }
+.task .late { margin: 0; font-weight: 500; }
+.task .row-note { font-weight: 400; }
+.task .row-note a { color: var(--ink-muted); }
+/* Par où commencer : un seul bouton plein dans la page. */
+.is-first .btn:not(:hover) { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 .is-done .row-label { font-weight: 400; }
 .is-single .number { display: none; }
-.home h3 { margin: 0; padding: 14px 0 5px; font: 600 1em/1.4 var(--font-ui); letter-spacing: 0; }
-.home .rows + h3 { border-top: 1px solid var(--line); }
-.home h3.late { color: var(--late); }
-.home-issues { display: grid; gap: 24px; }
-.home-issues.has-projects { grid-template-columns: minmax(0, 1fr) 270px; }
-.covers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 32px 24px; align-items: start; }
-.cover-card { max-width: 440px; }
-.cover { display: flex; flex-direction: column; min-height: 204px; padding: 20px; background: var(--b); color: var(--o); text-decoration: none; }
-.cover img { flex: none; max-width: none; width: calc(100% + 40px); height: 104px; margin: -20px -20px 14px; object-fit: cover; object-position: center 40%; }
+.todo summary { display: inline-block; padding: 14px 0; list-style: none; }
+.todo summary::-webkit-details-marker { display: none; }
+.home-issue { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 28px 48px; align-items: start; }
+.home > .home-issue, .home > .projects { margin-top: 48px; }
+.cover { display: flex; flex-direction: column; min-height: 170px; padding: 20px; background: var(--b); color: var(--o); text-decoration: none; }
+.cover img { flex: none; max-width: none; width: calc(100% + 40px); height: 120px; margin: -20px -20px 14px; object-fit: cover; object-position: center 40%; }
 .cover h2 { color: inherit; font-size: 21px; line-height: 1.17; overflow-wrap: anywhere; }
 .cover:hover h2 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .cover-number { margin-bottom: auto; padding-bottom: 14px; font: 500 74px/.9 var(--font-display); letter-spacing: -.035em; }
 .cover-number.is-long { font-size: 34px; line-height: 1.05; letter-spacing: -.01em; }
 .has-image .cover-number { margin: 0 0 4px; padding: 0; font-size: 17px; line-height: 1; letter-spacing: 0; }
 .cover:focus-visible { outline-offset: 3px; }
-.cover-info { padding-top: 13px; }
-.cover-info p { margin: 0; line-height: 1.45; }
-.cover-info .cover-state { font-size: 15.5px; font-weight: 600; }
-.counts { margin: 11px 0 0; }
-.counts div { display: flex; align-items: center; justify-content: space-between; min-height: 29px; border-top: 1px solid var(--line); }
-.counts div:last-child { border-color: var(--bt); }
-.counts dt { font-size: 14px; }
-.counts dd { display: flex; margin: 0; font-size: 14px; font-weight: 600; }
-.counts svg { stroke-width: 2.2; }
-.counts .is-zero { color: var(--ink-faint); }
-.counts .is-zero dd { font-weight: 400; }
-.counts .is-past dt { color: var(--ink-muted); }
-.counts .is-past dd { color: var(--bt); }
-.cover-info .cover-empty { margin: 11px 0; }
-.cover-info .cover-foot { margin-top: 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 14px; }
-.projects ul { margin: 0; padding: 0; list-style: none; }
-.projects li + li { border-top: 1px solid var(--line); }
+.cover-state { margin: 14px 0 10px; }
+.path { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.path li { display: flex; align-items: center; gap: 12px; min-height: 34px; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 14px; }
+.path li > :first-child { flex: 1; }
+.path .is-current { border-color: var(--bt); color: var(--ink); font-weight: 600; }
+.path .is-complete .path-count { color: var(--bt); }
+.path-count { display: flex; }
+.path-count svg { stroke-width: 2.2; }
+.path-date { min-width: 58px; text-align: right; white-space: nowrap; }
+.path-by { margin: 10px 0 0; font-size: 14px; }
+.contents .rule h3 { font-size: 20px; line-height: 1.2; }
+.contents .rule .link { font-size: 14px; }
+.contents h4 { margin: 0; padding: 16px 0 4px; font: 600 14px/1.4 var(--font-ui); }
+.contents ul { margin: 0; padding: 0; list-style: none; }
+.contents li { border-bottom: 1px solid var(--line); }
+.contents li a { display: flex; align-items: baseline; gap: 24px; padding: 11px 0; text-decoration: none; }
+.contents li a > :first-child { flex: 1; min-width: 0; }
+.contents strong { display: block; font: 500 17px/1.3 var(--font-display); overflow-wrap: anywhere; }
+.contents a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.contents .muted { font-size: 14px; }
+.contents-state { flex: 0 1 230px; font-size: 14px; }
+.contents-state svg { display: inline; vertical-align: -3px; color: var(--bt); stroke-width: 2.2; }
+.projects ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
 .projects a { display: flex; gap: 14px; padding: 14px 0; text-decoration: none; line-height: 1.4; }
 .projects strong { display: block; margin-bottom: 3px; font: 500 17px/1.2 var(--font-display); }
 .projects a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .project-number { display: grid; flex: none; place-items: center; min-width: 58px; height: 58px; padding: 0 6px; background: var(--b); color: var(--o); font: 500 27px/1 var(--font-display); }
 .project-number.is-long { max-width: 90px; font-size: 15px; text-align: center; overflow-wrap: anywhere; }
-.home-lists { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 34px 52px; align-items: start; padding-bottom: 56px; }
-.home-lists { margin-top: 36px; }
-@container (max-width: 960px) {
-  .home-body { --one: 280px; }
-}
-/* Un ou deux numéros : les choses à faire se placent à côté, pas en dessous. */
-.is-few .home-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 34px 48px; align-items: start; }
-.is-one .home-body { grid-template-columns: var(--one, 340px) minmax(0, 1fr); }
-.is-few .home-issues.has-projects { grid-template-columns: minmax(0, 1fr); }
-.is-few .home-lists { grid-template-columns: minmax(0, 1fr); margin: 0; }
-.home summary { display: inline-block; padding: 12px 0; list-style: none; }
-.home summary::-webkit-details-marker { display: none; }
 .start { max-width: 720px; }
 .start .row { min-height: 58px; font-size: 16px; }
 
-@container (max-width: 1080px) {
-  .home-lists { grid-template-columns: minmax(0, 1fr) 360px; gap: 34px 36px; }
+@container (max-width: 980px) {
+  .tasks { grid-template-columns: minmax(0, 1fr); }
+  .home-issue { grid-template-columns: 270px minmax(0, 1fr); gap: 28px 32px; }
+  .contents li a { flex-direction: column; gap: 2px; }
+  .contents li a > :first-child, .contents-state { flex: none; }
 }
-@container (max-width: 960px) {
-  .home-issues.has-projects { grid-template-columns: minmax(0, 1fr); }
-  .projects ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }
-  .projects li + li { border: 0; }
-}
-@container (max-width: 780px) {
-  .is-few .home-body, .is-one .home-body { grid-template-columns: minmax(0, 1fr); }
-}
-@container (max-width: 820px) {
-  .home-lists { grid-template-columns: minmax(0, 1fr); }
-}
-/* Téléphone : ce qu'il y a à faire d'abord, puis les numéros. */
-@container (max-width: 640px) {
-  .page-head { gap: 8px 20px; }
+@container (max-width: 700px) {
+  .home-issue { grid-template-columns: minmax(0, 1fr); }
   .waiting .row { flex-wrap: wrap; }
   .waiting .row-label { flex: 1 1 130px; }
-  .cover-card { max-width: none; }
   .cover { min-height: 0; }
   .cover.has-image { position: relative; min-height: 120px; padding-left: 122px; }
   .has-image img { position: absolute; inset: 0 auto 0 0; width: 104px; height: 100%; margin: 0; }
-  .counts .is-zero, .counts .is-past { display: none; }
-  .projects ul { display: block; }
-  .projects li + li { border-top: 1px solid var(--line); }
+}
+@container (max-width: 480px) {
+  .task .row { flex-wrap: wrap; }
+  .task .row-label { flex-basis: 70%; }
+  .task .btn { margin-left: 0; }
 }
 @media (max-width: 767px) {
   .phone-only { display: revert; }
   .rule.phone-only { display: flex; }
   .desk-only { display: none; }
-  .home-body, .is-few .home-body { display: flex; flex-direction: column; gap: 34px; align-items: stretch; }
   .home .page-head h1 { flex-basis: 100%; }
-  .home .page-head .btn { margin-left: auto; }
-  .home > :not(.page-head) { margin: 24px 18px 0; }
-  .home .home-lists { order: 1; margin: 0; padding-bottom: 0; }
-  .home .home-issues { order: 2; margin-bottom: 40px; }
+  .home > :not(.page-head) { margin: 0 18px; }
+  .home > .home-issue, .home > .projects { margin-top: 40px; }
 }
 [data-contrast="eleve"] .box { border-width: 2.5px; }
 

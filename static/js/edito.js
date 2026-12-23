@@ -270,6 +270,9 @@ document.addEventListener("alpine:init", () => {
     errors: {},
     saving: false,
 
+    // Un lien de l'accueil peut ouvrir la fenêtre d'emblée.
+    init() { if (location.hash === "#modifier") this.openModal(); },
+
     // focusId : champ à présenter d'emblée, par exemple une date cliquée dans la page.
     openModal(focusId = null) {
       this.errors = {};
@@ -631,4 +634,9 @@ document.addEventListener("alpine:init", () => {
     };
   });
 
+});
+
+// Idem pour le choix d'un relecteur, sur la page d'un article.
+document.addEventListener("alpine:initialized", () => {
+  if (location.hash === "#relecteur") window.dispatchEvent(new CustomEvent("open-reviewer"));
 });

@@ -44,6 +44,12 @@ _NEXT_STEP = {
     Issue.State.IN_REVISION: (_NOT_VALIDATED, "Passer à la vérification finale"),
     Issue.State.FINAL_CHECK: (_NOT_VALIDATED, "Envoyer le {noun} à l'éditeur"),
 }
+_NEXT_STEP_ACTIONS = {
+    Issue.State.ACCEPTED: ("Tous les textes sont arrivés", "Passer en relecture"),
+    Issue.State.IN_REVIEW: ("Tous les articles sont relus", "Passer aux V2"),
+    Issue.State.IN_REVISION: ("Tous les articles sont validés", "Passer à la vérification"),
+    Issue.State.FINAL_CHECK: ("Tous les articles sont validés", "Envoyer à l'éditeur"),
+}
 
 
 @dataclass
@@ -51,6 +57,11 @@ class Task:
     label: str
     url: str = ""
     days_late: int = 0
+    # Sur l'accueil : pourquoi c'est à faire, et le bouton qui le fait.
+    reason: str = ""
+    action: str = ""
+    # Demande de relecture à envoyer : le bouton l'envoie, après confirmation.
+    to_send: ReviewRequest | None = None
     is_done: bool = False
     # Relance d'un relecteur : l'e-mail part de la ligne, après relecture du message.
     review: ReviewRequest | None = None
@@ -167,40 +178,48 @@ def is_reminder_due(review, today) -> bool:
 
 
 def _decision(article, issue, today):
-    """(libellé, jours de retard) de la prochaine décision sur l'article, ou None."""
+    """(libellé, jours de retard, raison, bouton) de la prochaine décision, ou None."""
     author = _author(article)
     reviews = list(article.review_requests.all())
     reviews_late = days_past(issue.deadline_reviews, today)
 
     if article.state == _A.PENDING:
         if late := days_past(issue.deadline_articles, today):
-            return f"Relancer {author}", late
+            return f"Relancer {author}", late, f"{author} n'a pas rendu son texte", "Relancer"
 
     elif article.state in _REVIEWABLE:
         if to_send := next((r for r in reviews if r.state == _R.ASSIGNED), None):
-            return f"Envoyer l'article à {to_send.reviewer_name_snapshot}", reviews_late
+            name = to_send.reviewer_name_snapshot
+            reason = f"{name} n'a pas encore reçu l'article"
+            return f"Envoyer l'article à {name}", reviews_late, reason, "Envoyer l'article"
         if any(r.state == _R.SENT for r in reviews):
             return None
         # Un avis verrouillé appartient à un tour précédent.
         if any(r.state == _R.RECEIVED and r.locked_at is None for r in reviews):
-            return "Lire les avis", reviews_late
-        return "Choisir un relecteur", reviews_late
+            return "Lire les avis", reviews_late, "Tous les avis sont arrivés", "Lire les avis"
+        reason = "Aucun relecteur n'est choisi"
+        return "Choisir un relecteur", reviews_late, reason, "Choisir un relecteur"
 
     elif article.state == _A.REVIEWS_RECEIVED:
         verdicts = {r.verdict for r in reviews if r.state == _R.RECEIVED and r.locked_at is None}
         if verdicts == {ReviewRequest.Verdict.FAVORABLE}:
-            return "Valider l'article", reviews_late
-        return f"Envoyer les avis à {author}", reviews_late
+            reason = "Tous les avis sont favorables"
+            return "Valider l'article", reviews_late, reason, "Valider l'article"
+        reason = f"{author} attend les avis"
+        return f"Envoyer les avis à {author}", reviews_late, reason, "Envoyer les avis"
 
     elif article.state == _A.IN_AUTHOR_REVISION:
         if _has_new_version(article):
-            return f"Vérifier la V{_latest_version_number(article)}", 0
+            version = f"la V{_latest_version_number(article)}"
+            return f"Vérifier {version}", 0, f"L{version[1:]} est arrivée", f"Vérifier {version}"
         if late := days_past(issue.deadline_v2, today):
-            return f"Relancer {author}", late
+            version = f"sa V{_latest_version_number(article) + 1}"
+            return f"Relancer {author}", late, f"{author} n'a pas rendu {version}", "Relancer"
 
     elif article.state == _A.REVISED:
         late = days_past(issue.deadline_final_check, today)
-        return f"Vérifier la V{_latest_version_number(article) or 2}", late
+        version = f"la V{_latest_version_number(article) or 2}"
+        return f"Vérifier {version}", late, f"L{version[1:]} est arrivée", f"Vérifier {version}"
 
     return None
 
@@ -272,6 +291,8 @@ def article_tasks(article, issue, slug, today) -> list[Task]:
             f"Relancer {review.reviewer_name_snapshot}",
             url,
             days_past(review.deadline, today),
+            reason=f"{review.reviewer_name_snapshot} n'a pas rendu sa relecture",
+            action="Relancer",
             review=review,
             article=article,
             issue=issue,
@@ -280,8 +301,13 @@ def article_tasks(article, issue, slug, today) -> list[Task]:
         if is_reminder_due(review, today)
     ]
     if found := _decision(article, issue, today):
-        label, late = found
-        tasks.append(Task(label, url, late, article=article, issue=issue))
+        label, late, reason, action = found
+        task = Task(label, url, late, reason, action, article=article, issue=issue)
+        if action == "Envoyer l'article":
+            task.to_send = next(r for r in article.review_requests.all() if r.state == _R.ASSIGNED)
+        elif action == "Choisir un relecteur":
+            task.url += "#relecteur"
+        tasks.append(task)
     return tasks
 
 
@@ -298,23 +324,26 @@ def review_waiting(review, slug, today) -> Waiting:
     )
 
 
-def article_waiting(article, issue, slug, today) -> list[Waiting]:
-    url = article_url(article, issue, slug)
-    waiting = []
-    for review in article.review_requests.all():
-        if review.state == _R.SENT and not is_reminder_due(review, today):
-            waiting.append(review_waiting(review, slug, today))
-    author = article.displayed_author_name or f"« {article.title} »"
-    if article.state == _A.PENDING and not days_past(issue.deadline_articles, today):
-        waiting.append(Waiting(author, "son article", url, issue.deadline_articles, issue=issue))
-    if (
-        article.state == _A.IN_AUTHOR_REVISION
-        and not _has_new_version(article)
-        and not days_past(issue.deadline_v2, today)
-    ):
-        what = f"sa V{_latest_version_number(article) + 1}"
-        waiting.append(Waiting(author, what, url, issue.deadline_v2, issue=issue))
-    return waiting
+def article_outlook(article, issue, today) -> str:
+    """L'état de l'article dans le sommaire : où il en est, et jusqu'à quand."""
+
+    def until(date, words):
+        return f" {words} {_date_words(date)}" if date and date >= today else ""
+
+    status = article_status(article)
+    if article.state == _A.PENDING:
+        return status + until(issue.deadline_articles, "pour le")
+    if article.state == _A.IN_AUTHOR_REVISION and not _has_new_version(article):
+        return status + until(issue.deadline_v2, "pour le")
+    if article.state in _REVIEWABLE:
+        reviews = [r for r in article.review_requests.all() if r.locked_at is None]
+        running = [r for r in reviews if r.state == _R.SENT]
+        if running and not any(r.state == _R.ASSIGNED for r in reviews):
+            last = until(max(r.deadline for r in running), "jusqu'au")
+            if len(running) == 1 and len(reviews) == 1 and last:
+                return f"{running[0].reviewer_name_snapshot} relit{last}"
+            return status + last
+    return status
 
 
 @dataclass
@@ -385,17 +414,43 @@ def next_step_task(issue, articles, slug, today) -> Task | None:
         # La parution se constate : on la propose à partir de la date prévue.
         date = issue.planned_publication_date
         if date and date <= today:
-            return Task("Marquer comme publié", url, days_past(date, today), issue=issue)
+            return Task(
+                "Marquer comme publié",
+                url,
+                days_past(date, today),
+                "La date de parution est arrivée",
+                "Marquer comme publié",
+                issue=issue,
+            )
         return None
     if issue.state == Issue.State.UNDER_REVIEW:
-        return Task(f"Accepter ou refuser le {_noun(issue)}", url, issue=issue)
+        reason = f"Le {_noun(issue)} attend votre décision"
+        label = f"Accepter ou refuser le {_noun(issue)}"
+        return Task(label, url, reason=reason, action="Accepter ou refuser", issue=issue)
     if issue.state not in _NEXT_STEP or not articles:
         return None
     blocking, label = _NEXT_STEP[issue.state]
     if any(a.state in blocking for a in articles):
         return None
     late = days_past(getattr(issue, STATE_DEADLINE[issue.state]), today)
-    return Task(label.format(noun=_noun(issue)), url, late, issue=issue)
+    reason, action = _NEXT_STEP_ACTIONS[issue.state]
+    return Task(label.format(noun=_noun(issue)), url, late, reason, action, issue=issue)
+
+
+def setup_tasks(issue, articles, slug) -> list[Task]:
+    """Ce qui manque au numéro pour que son suivi serve à quelque chose."""
+    if issue.state not in _NEXT_STEP:
+        return []
+    tasks = []
+    if not articles:
+        url = reverse("articles:create", kwargs={"slug": slug, "issue_id": issue.pk})
+        reason = f"Le {_noun(issue)} n'a pas encore d'article"
+        tasks.append(Task("Ajouter un article", url, 0, reason, "Ajouter un article", issue=issue))
+    if not getattr(issue, STATE_DEADLINE[issue.state]):
+        url = f"{issue_url(issue, slug)}#modifier"
+        reason = "La date de l'étape en cours n'est pas fixée"
+        tasks.append(Task("Fixer les dates", url, 0, reason, "Fixer les dates", issue=issue))
+    return tasks
 
 
 def blocking_articles(issue, articles) -> list[Article]:
@@ -432,33 +487,6 @@ def blocking_sentence(issue, articles) -> str:
     if n := count(_NOT_VALIDATED):
         return f"{_plural(n, 'article reste à valider', 'articles restent à valider')}."
     return "Tous les articles sont validés."
-
-
-def article_counts(articles) -> list[dict]:
-    """Nombre d'articles à chaque étape. Une étape finie prend un libellé au passé."""
-    groups = [
-        ("Articles attendus", "Articles reçus", {_A.PENDING}),
-        ("À faire relire", "Envoyés en relecture", {_A.RECEIVED}),
-        ("En relecture", "Relus", {_A.IN_REVIEW, _A.REVIEWS_RECEIVED}),
-        ("En V2", "V2 reçues", {_A.IN_AUTHOR_REVISION, _A.REVISED}),
-        ("Validés", "", {_A.VALIDATED}),
-    ]
-    # Un article dont la relecture est demandée est déjà « en relecture », même si son
-    # état n'a pas été changé à la main.
-    states_now = [
-        _A.IN_REVIEW
-        if a.state == _A.RECEIVED
-        and any(r.state in (_R.SENT, _R.RECEIVED) for r in a.review_requests.all())
-        else a.state
-        for a in articles
-    ]
-    rows = []
-    is_past = bool(articles)
-    for label, past_label, states in groups:
-        count = sum(state in states for state in states_now)
-        is_past = is_past and not count and bool(past_label)
-        rows.append({"label": past_label if is_past else label, "count": count, "is_past": is_past})
-    return rows
 
 
 _STEPS = [
@@ -511,3 +539,50 @@ def issue_steps(issue, articles, today) -> list[Step]:
             step.label = "Projet accepté"
         steps.append(step)
     return steps
+
+
+# Échéance → (libellé, états où l'article a passé cette étape).
+_RELU = {_A.REVIEWS_RECEIVED, _A.IN_AUTHOR_REVISION, _A.REVISED, _A.VALIDATED}
+_MILESTONES = {
+    "deadline_articles": ("Textes reçus", set(_A.values) - {_A.PENDING}),
+    "deadline_reviews": ("Articles relus", _RELU),
+    "deadline_v2": ("V2 reçues", {_A.REVISED, _A.VALIDATED}),
+    "deadline_final_check": ("Articles validés", {_A.VALIDATED}),
+    "deadline_sent_to_publisher": ("Envoi à l'éditeur", None),
+    "planned_publication_date": ("Parution", None),
+}
+
+
+@dataclass
+class Milestone:
+    label: str
+    date: datetime.date | None
+    done: int | None  # Articles qui ont passé l'étape ; rien pour l'envoi et la parution.
+    total: int
+    is_current: bool
+    is_complete: bool
+    is_late: bool
+
+
+def issue_milestones(issue, articles, today) -> list[Milestone]:
+    """Le chemin du numéro jusqu'à la parution, avec le nombre d'articles arrivés à chaque étape."""
+    total = len(articles)
+    milestones = []
+    for step in issue_steps(issue, articles, today):
+        if not step.field:
+            continue
+        label, states = _MILESTONES[step.field]
+        done = None if states is None else sum(a.state in states for a in articles)
+        is_complete = step.is_past if done is None else bool(total) and done == total
+        milestones.append(
+            Milestone(
+                label,
+                step.date,
+                done,
+                total,
+                step.is_current,
+                is_complete,
+                is_late=not is_complete and bool(days_past(step.date, today)),
+            )
+        )
+    return milestones

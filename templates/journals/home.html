@@ -14,96 +14,95 @@
 <div class="app-shell">
   {% include "partials/_topbar.html" with tab="dashboard" %}
 
-  <main class="main home{% if running_issues|length < 3 %} is-few{% if running_issues|length == 1 %} is-one{% if not projects %} is-single{% endif %}{% endif %}{% endif %}">
+  <main class="main home">
     <header class="page-head">
-      <h1><span class="phone-only">Accueil</span><span class="desk-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</span></h1>
+      <h1>{% if running_issues %}À faire{% else %}Accueil{% endif %}</h1>
       <a class="link" href="{% url 'contacts:create' slug=journal.slug %}">Nouveau contact</a>
-      {% if running_issues or projects %}<a class="{% if journal.kind == 'standalone' %}btn primary{% else %}link{% endif %}" href="{% url 'article_create_from_journal' slug=journal.slug %}">Nouvel article</a>{% endif %}
-      {% if journal.kind != "standalone" %}<a class="btn primary" href="{% url 'issues:create' slug=journal.slug %}">Nouveau numéro</a>{% endif %}
+      {% if running_issues %}<a class="link" href="{% url 'reviewer_invite' slug=journal.slug %}">Inviter un relecteur</a>
+      <a class="{% if journal.kind == 'standalone' %}btn{% else %}link{% endif %}" href="{% url 'article_create_from_journal' slug=journal.slug %}">Nouvel article</a>{% endif %}
+      {% if journal.kind != "standalone" %}<a class="btn{% if not running_issues %} primary{% endif %}" href="{% url 'issues:create' slug=journal.slug %}">Nouveau numéro</a>{% endif %}
     </header>
 
     {% if running_issues %}
-    <div class="home-body">
-    <div class="home-issues{% if projects %} has-projects{% endif %}">
-      <h2 class="rule phone-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</h2>
-      <div class="covers">
-        {% for issue in running_issues %}
-        <article class="cover-card tint-{{ issue.color }}">
-          <a class="cover{% if issue.cover_image %} has-image{% endif %}" href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
-            {% if issue.cover_image %}<img src="{{ issue.cover_image.url }}" alt="">{% endif %}
-            {% if journal.kind != "standalone" %}<span class="cover-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>{% endif %}
-            <h2>{{ issue.thematic_title }}</h2>
-          </a>
-          <div class="cover-info">
-            <p class="cover-state">{{ issue.words }}</p>
-            <p>{% if issue.due %}{% if issue.state == issue.State.SENT_TO_PUBLISHER %}Parution prévue le{% elif issue.days_late %}Prévu pour le{% else %}Jusqu'au{% endif %} {{ issue.due|date_words }}{% if issue.days_late %}, <span class="late">{{ issue.days_late|duration }} de retard</span>{% endif %}{% elif issue.state != issue.State.UNDER_REVIEW %}<span class="muted">Date à fixer</span>{% endif %}</p>
-            {% if issue.has_articles %}
-            <dl class="counts">
-              {% for row in issue.counts %}
-              <div class="{% if row.is_past %}is-past{% elif not row.count %}is-zero{% endif %}">
-                <dt>{{ row.label }}</dt>
-                <dd>{% if row.is_past %}{% icon "check" 17 %}<span class="visually-hidden">fait</span>{% else %}{{ row.count }}{% endif %}</dd>
-              </div>
-              {% endfor %}
-            </dl>
-            {% else %}
-            <p class="cover-empty">Aucun article pour l'instant.</p>
-            {% endif %}
-            <p class="muted cover-foot">{{ issue.editor_name }}{% if issue.planned_publication_date and issue.state != issue.State.SENT_TO_PUBLISHER %}, parution prévue le {{ issue.planned_publication_date|date_words }}{% endif %}</p>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
+    <section class="todo{% if issue_count == 1 %} is-single{% endif %}" aria-label="À faire">
+      {% if late_tasks or setup_tasks or next_tasks %}
+      <ul class="tasks">
+        {% for task in late_tasks %}{% include "journals/_task.html" with issue=task.issue is_first=forloop.first %}{% endfor %}
+        {% for task in setup_tasks %}{% if forloop.first and not late_tasks %}{% include "journals/_task.html" with issue=task.issue is_first=True %}{% else %}{% include "journals/_task.html" with issue=task.issue %}{% endif %}{% endfor %}
+        {% for task in next_tasks %}{% if forloop.first and not late_tasks and not setup_tasks %}{% include "journals/_task.html" with issue=task.issue is_first=True %}{% else %}{% include "journals/_task.html" with issue=task.issue %}{% endif %}{% endfor %}
+      </ul>
+      {% else %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
+      {% if more_tasks %}
+      <details>
+        <summary class="link">{{ more_tasks|length }} autre{{ more_tasks|length|pluralize }}</summary>
+        <ul class="tasks">{% for task in more_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+      </details>
+      {% endif %}
+      {% if done_tasks %}
+      <h2>Fait aujourd'hui</h2>
+      <ul class="tasks">{% for task in done_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+      {% endif %}
+    </section>
 
-      {% if projects %}
-      <section class="projects" aria-labelledby="projects-title">
-        <h2 class="rule" id="projects-title">En projet</h2>
-        <ul>
-          {% for issue in projects %}
-          <li class="tint-{{ issue.color }}">
-            <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
-              <span class="project-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>
-              <span><strong>{{ issue.thematic_title }}</strong><span class="muted">{{ issue.get_state_display }}<br>{{ issue.editor_name }}</span></span>
-            </a>
+    {% for issue in running_issues %}
+    {% url 'issues:detail' slug=journal.slug issue_id=issue.pk as issue_url %}
+    <article class="home-issue tint-{{ issue.color }}" aria-labelledby="issue-{{ issue.pk }}">
+      <div class="home-path">
+        <a class="cover{% if issue.cover_image %} has-image{% endif %}" href="{{ issue_url }}">
+          {% if issue.cover_image %}<img src="{{ issue.cover_image.url }}" alt="">{% endif %}
+          {% if journal.kind != "standalone" %}<span class="cover-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>{% endif %}
+          <h2 id="issue-{{ issue.pk }}">{{ issue.thematic_title }}</h2>
+        </a>
+        <p class="cover-state"><strong>{{ issue.words }}</strong>{% if issue.days_late %}, <span class="late">{{ issue.days_late|duration }} de retard</span>{% endif %}</p>
+        {% if issue.state != issue.State.UNDER_REVIEW %}
+        <ol class="path">
+          {% for step in issue.milestones %}
+          <li{% if step.is_current %} class="is-current" aria-current="step"{% elif step.is_complete %} class="is-complete"{% endif %}>
+            <span>{{ step.label }}</span>
+            {% if step.is_complete %}<span class="path-count">{% icon "check" 16 %}<span class="visually-hidden">fait</span></span>
+            {% elif step.done is not None and step.total %}<span class="path-count">{{ step.done }} sur {{ step.total }}</span>{% endif %}
+            <span class="path-date{% if step.is_late %} late{% endif %}">{% if step.date %}{{ step.date|date_tiny }}{% if step.is_late %}<span class="visually-hidden">, en retard</span>{% endif %}{% elif not step.is_complete %}<a href="{{ issue_url }}#modifier">à fixer<span class="visually-hidden"> : {{ step.label }}</span></a>{% endif %}</span>
           </li>
           {% endfor %}
+        </ol>
+        {% endif %}
+        <p class="muted path-by">Dirigé par {{ issue.editor_name }}</p>
+      </div>
+      <section class="contents" aria-label="Sommaire de {{ issue.thematic_title }}">
+        <div class="rule"><h3>Sommaire</h3><a class="link" href="{% url 'articles:create' slug=journal.slug issue_id=issue.pk %}">Ajouter un article</a></div>
+        {% if issue.contents %}
+        {% regroup issue.contents by section as groups %}
+        {% for group in groups %}
+        {% if issue.has_sections %}<h4>{% if group.grouper %}{{ group.grouper.title }}{% else %}Hors section{% endif %}</h4>{% endif %}
+        <ul>
+          {% for article in group.list %}
+          <li><a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">
+            <span><strong>{{ article.title }}</strong>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}</span>{% endif %}</span>
+            <span class="contents-state">{% if article.state == "validated" %}{% icon "check" 16 %} {% endif %}{{ article.outlook }}</span>
+          </a></li>
+          {% endfor %}
         </ul>
+        {% endfor %}
+        {% else %}<p class="muted rows-empty">Aucun article pour l'instant.</p>{% endif %}
       </section>
-      {% endif %}
-    </div>
+    </article>
+    {% endfor %}
 
-    <div class="home-lists">
-      <section aria-labelledby="todo-title">
-        <h2 class="rule" id="todo-title">À faire</h2>
-        {% if late_tasks %}
-        <h3 class="late">En retard</h3>
-        <ul class="rows">{% for task in late_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
-        {% endif %}
-        {% if next_tasks %}
-        {% if late_tasks %}<h3>Ensuite</h3>{% endif %}
-        <ul class="rows">{% for task in next_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
-        {% endif %}
-        {% if more_tasks %}
-        <details>
-          <summary class="link">{{ more_tasks|length }} autre{{ more_tasks|length|pluralize }}</summary>
-          <ul class="rows">{% for task in more_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
-        </details>
-        {% endif %}
-        {% if not late_tasks and not next_tasks %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
-        {% if done_tasks %}
-        <h3>Fait aujourd'hui</h3>
-        <ul class="rows">{% for task in done_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
-        {% endif %}
-      </section>
-
-      <section aria-labelledby="waiting-title">
-        <h2 class="rule" id="waiting-title">On attend</h2>
-        {% if waiting %}
-        <ul class="rows">{% for item in waiting %}{% include "journals/_waiting.html" with issue=item.issue %}{% endfor %}</ul>
-        {% else %}<p class="muted rows-empty">Rien n'est attendu pour l'instant.</p>{% endif %}
-      </section>
-    </div>
-    </div>
+    {% if projects %}
+    <section class="projects" aria-labelledby="projects-title">
+      <h2 class="rule" id="projects-title">En projet</h2>
+      <ul>
+        {% for issue in projects %}
+        <li class="tint-{{ issue.color }}">
+          <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
+            <span class="project-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>
+            <span><strong>{{ issue.thematic_title }}</strong><span class="muted">{{ issue.get_state_display }}<br>{{ issue.editor_name }}</span></span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
 
     {% elif has_past_issues %}
     <p class="home-none muted">Aucun numéro en cours. Les numéros parus sont dans les <a class="link" href="{% url 'journal_archives' slug=journal.slug %}">archives</a>.</p>

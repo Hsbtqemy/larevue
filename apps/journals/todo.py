@@ -1,6 +1,4 @@
-"""Accueil d'une revue : les numéros en cours, ce qui est à faire, ce qu'on attend."""
-
-import datetime
+"""Accueil d'une revue : ce qui est à faire, puis le chemin et le sommaire de chaque numéro."""
 
 from django.db.models import F, Prefetch
 from django.utils import timezone
@@ -12,13 +10,14 @@ from apps.issues.palette import assign_colors
 from apps.issues.progress import (
     STATE_DEADLINE,
     Task,
-    article_counts,
+    article_outlook,
     article_tasks,
     article_url,
-    article_waiting,
     articles_with_reviews,
     days_past,
+    issue_milestones,
     next_step_task,
+    setup_tasks,
 )
 
 VISIBLE_NEXT = 8
@@ -78,8 +77,14 @@ def _prepare(issue, today):
     issue.words = _STATE_WORDS.get(issue.state, issue.get_state_display())
     issue.due = getattr(issue, STATE_DEADLINE.get(issue.state, ""), None)
     issue.days_late = days_past(issue.due, today)
-    issue.has_articles = bool(articles)
-    issue.counts = article_counts(articles)
+    issue.milestones = issue_milestones(issue, articles, today)
+    for article in articles:
+        article.outlook = article_outlook(article, issue, today)
+    # Le sommaire suit l'ordre des sections ; les articles sans section viennent à la fin.
+    issue.contents = sorted(
+        articles, key=lambda a: (a.section is None, a.section.order if a.section else 0)
+    )
+    issue.has_sections = any(a.section for a in articles)
 
 
 def build_home(journal) -> dict:
@@ -91,15 +96,15 @@ def build_home(journal) -> dict:
     )
     assign_colors(journal, issues)
 
-    tasks, waiting = [], []
+    tasks, setup = [], []
     for issue in issues:
         _prepare(issue, today)
         articles = list(issue.articles.all())
+        setup.extend(setup_tasks(issue, articles, journal.slug))
         if step := next_step_task(issue, articles, journal.slug, today):
             tasks.append(step)
         for article in articles:
             tasks.extend(article_tasks(article, issue, journal.slug, today))
-            waiting.extend(article_waiting(article, issue, journal.slug, today))
 
     running = [i for i in issues if not i.is_project]
     projects = [i for i in issues if i.is_project]
@@ -108,11 +113,12 @@ def build_home(journal) -> dict:
 
     upcoming = [t for t in tasks if not t.days_late]
     return {
+        "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
         "late_tasks": sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late),
+        "setup_tasks": setup,
         "next_tasks": upcoming[:VISIBLE_NEXT],
         "more_tasks": upcoming[VISIBLE_NEXT:],
         "done_tasks": _done_today(journal, issues, today),
-        "waiting": sorted(waiting, key=lambda w: w.date or datetime.date.max),
     }

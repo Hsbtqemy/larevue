@@ -13,7 +13,7 @@ from PIL import Image
 
 from apps.articles.models import Article, ArticleVersion
 from apps.core.templatetags.edito import duration
-from apps.issues.models import Issue
+from apps.issues.models import Issue, Section
 from apps.issues.palette import _colors_from_image, journal_colors
 from apps.journals.models import Journal
 from apps.journals.todo import build_home
@@ -116,7 +116,6 @@ class TestReminderTasks:
     def test_recent_reminder_is_silent_then_returns(self, journal, late_review):
         _set(late_review, reminder_sent_at=timezone.now() - datetime.timedelta(days=3))
         assert _labels(journal) == []
-        assert [w.who for w in build_home(journal)["waiting"]] == ["Jean Dupont"]
         _set(late_review, reminder_sent_at=timezone.now() - datetime.timedelta(days=8))
         assert _labels(journal) == ["Relancer Jean Dupont"]
 
@@ -277,14 +276,35 @@ def test_neighbours_have_different_colors(journal):
 
 @pytest.mark.django_db
 class TestReadableHome:
-    def test_requested_review_counts_as_in_review(self, journal, late_review, received_article):
-        _set(late_review.article, state=A.RECEIVED)
+    def test_every_task_says_why_and_offers_a_button(self, journal, late_review, received_article):
+        home = build_home(journal)
+
+        assert [(t.reason, t.action) for t in home["late_tasks"] + home["next_tasks"]] == [
+            ("Jean Dupont n'a pas rendu sa relecture", "Relancer"),
+            ("Aucun relecteur n'est choisi", "Choisir un relecteur"),
+        ]
+
+    def test_issue_without_date_or_article(self, journal, running_issue):
+        actions = [t.action for t in build_home(journal)["setup_tasks"]]
+        assert actions == ["Ajouter un article", "Fixer les dates"]
+
+    def test_path_counts_articles_past_each_step(self, journal, running_issue, received_article):
+        _set(running_issue, deadline_reviews=_days(-1))
 
         shown, = build_home(journal)["running_issues"]
 
-        counts = {row["label"]: row["count"] for row in shown.counts}
-        assert counts["À faire relire"] == 1
-        assert counts["En relecture"] == 1
+        path = [(m.label, m.done, m.is_complete, m.is_late) for m in shown.milestones]
+        assert path[:2] == [("Textes reçus", 1, True, False), ("Articles relus", 0, False, True)]
+        assert path[-1][:2] == ("Parution", None)
+
+    def test_contents_follow_sections(self, journal, running_issue, received_article, article):
+        section = Section.objects.create(issue=running_issue, title="Dossier", order=1)
+        _set(article, section=section)
+
+        shown, = build_home(journal)["running_issues"]
+
+        assert [a.pk for a in shown.contents] == [article.pk, received_article.pk]
+        assert shown.contents[0].outlook == "Texte attendu"
 
     def test_empty_project_is_not_called_a_number(self, client, user, membership):
         _set(membership.journal, kind=Journal.Kind.STANDALONE)
