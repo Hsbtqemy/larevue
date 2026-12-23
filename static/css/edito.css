@@ -28,22 +28,6 @@
   --primary:     #1f272b;
   --primary-ink: #ffffff;
 
-  /* Accents par revue */
-  --accent-terracotta: #b2482b;
-  --accent-terracotta-soft: #ead9d1;
-  --accent-terracotta-tint: #f7efeb;
-  --accent-olive:     #5b6831;
-  --accent-olive-soft: #dfe2cf;
-  --accent-olive-tint: #f1f3e8;
-  --accent-slate:     #4a6272;
-  --accent-slate-soft: #d4dde3;
-  --accent-slate-tint: #edf1f4;
-  --accent-plum:      #6e4359;
-  --accent-plum-soft: #e0d4e8;
-  --accent-plum-tint: #f3eef6;
-  --accent-ochre:     #7a5e15;
-  --accent-ochre-soft: #eadfbf;
-  --accent-ochre-tint: #f8f3e4;
 
   /* Sémantique (états) */
   --tone-neutral-bg:  #e8ebeb;
@@ -96,21 +80,6 @@
   --primary:     #1a1a1a;
   --primary-ink: #ffffff;
 
-  --accent-terracotta: #7a4f3b;
-  --accent-terracotta-soft: #ddd0c7;
-  --accent-terracotta-tint: #ede4db;
-  --accent-olive:     #545f3a;
-  --accent-olive-soft: #d4d6c8;
-  --accent-olive-tint: #e2e4d8;
-  --accent-slate:     #3d4d58;
-  --accent-slate-soft: #cdd4d9;
-  --accent-slate-tint: #dee3e7;
-  --accent-plum:      #5e3a70;
-  --accent-plum-soft: #d5cade;
-  --accent-plum-tint: #e6e0ec;
-  --accent-ochre:     #6e5314;
-  --accent-ochre-soft: #ddd4bc;
-  --accent-ochre-tint: #ece5d4;
 
   --tone-neutral-bg:  #eaeae8;
   --tone-neutral-ink: #3a3a38;
@@ -234,18 +203,73 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
   .top-logout { margin: 0; padding: 0; border: 0; }
 }
 
-/* Couleurs des numéros : --b le fond, --o le texte posé dessus,
-   --bt la même teinte lisible en texte ou en filet sur le fond de la page. */
-.tint-brick { --b: #b2482b; --o: #fff; --bt: #b2482b; }
-.tint-slate { --b: #4a6272; --o: #fff; --bt: #4a6272; }
-.tint-olive { --b: #5b6831; --o: #fff; --bt: #5b6831; }
-.tint-prune { --b: #6e4359; --o: #fff; --bt: #6e4359; }
-.tint-ochre { --b: #e0a53a; --o: #1f272b; --bt: #8a5f0c; }
-[data-theme="sombre"] .tint-brick { --bt: #ee9a80; }
-[data-theme="sombre"] .tint-slate { --bt: #a5bccb; }
-[data-theme="sombre"] .tint-olive { --bt: #bccb8a; }
-[data-theme="sombre"] .tint-prune { --bt: #dba9c4; }
-[data-theme="sombre"] .tint-ochre { --bt: #e6b65c; }
+/* Couleurs des numéros, classées par gamme (voir apps/issues/palette.py).
+   --b le fond, --o le texte posé dessus, --bt la même teinte lisible en texte
+   ou en filet sur le fond de la page. */
+.tint-atelier-brick { --b: #b2482b; --o: #fff; --bt: #b2482b; }
+.tint-atelier-slate { --b: #4a6272; --o: #fff; --bt: #4a6272; }
+.tint-atelier-olive { --b: #5b6831; --o: #fff; --bt: #5b6831; }
+.tint-atelier-ochre { --b: #e0a53a; --o: #1f272b; --bt: #8a5f0c; }
+.tint-atelier-prune { --b: #6e4359; --o: #fff; --bt: #6e4359; }
+.tint-rivage-sea { --b: #1f5f80; --o: #fff; --bt: #1f5f80; }
+.tint-rivage-sand { --b: #d8bd84; --o: #1f272b; --bt: #7d6126; }
+.tint-rivage-lagoon { --b: #2a7670; --o: #fff; --bt: #2a7670; }
+.tint-rivage-iris { --b: #5a64a0; --o: #fff; --bt: #5a64a0; }
+.tint-rivage-sky { --b: #9cc3cf; --o: #1f272b; --bt: #356f80; }
+.tint-jardin-peony { --b: #b0436a; --o: #fff; --bt: #b0436a; }
+.tint-jardin-pine { --b: #2f6b4a; --o: #fff; --bt: #2f6b4a; }
+.tint-jardin-iris { --b: #6b5a9c; --o: #fff; --bt: #6b5a9c; }
+.tint-jardin-moss { --b: #b4c25a; --o: #1f272b; --bt: #5f6b16; }
+.tint-jardin-clay { --b: #b9562f; --o: #fff; --bt: #b9562f; }
+.tint-affiche-orange { --b: #c8460e; --o: #fff; --bt: #c8460e; }
+.tint-affiche-cobalt { --b: #2350b8; --o: #fff; --bt: #2350b8; }
+.tint-affiche-yellow { --b: #f4bd1a; --o: #1f272b; --bt: #86620a; }
+.tint-affiche-emerald { --b: #0c7d62; --o: #fff; --bt: #0c7d62; }
+.tint-affiche-magenta { --b: #b93a86; --o: #fff; --bt: #b93a86; }
+.tint-encre-1 { --b: #2d567f; --o: #fff; --bt: #2d567f; }
+.tint-encre-2 { --b: #16324f; --o: #fff; --bt: #16324f; }
+.tint-encre-3 { --b: #577592; --o: #fff; --bt: #577592; }
+.tint-encre-4 { --b: #a9c3d9; --o: #1f272b; --bt: #41698c; }
+.tint-encre-5 { --b: #d3dfe9; --o: #1f272b; --bt: #41698c; }
+[data-theme="sombre"] .tint-atelier-brick { --bt: #ee9a80; }
+[data-theme="sombre"] .tint-atelier-slate { --bt: #a5bccb; }
+[data-theme="sombre"] .tint-atelier-olive { --bt: #bccb8a; }
+[data-theme="sombre"] .tint-atelier-ochre { --bt: #e6b65c; }
+[data-theme="sombre"] .tint-atelier-prune { --bt: #dba9c4; }
+[data-theme="sombre"] .tint-rivage-sea { --bt: #93b2c2; }
+[data-theme="sombre"] .tint-rivage-sand { --bt: #d8bd84; }
+[data-theme="sombre"] .tint-rivage-lagoon { --bt: #8cb5b2; }
+[data-theme="sombre"] .tint-rivage-iris { --bt: #a9aece; }
+[data-theme="sombre"] .tint-rivage-sky { --bt: #9cc3cf; }
+[data-theme="sombre"] .tint-jardin-peony { --bt: #d8a1b4; }
+[data-theme="sombre"] .tint-jardin-pine { --bt: #97b5a4; }
+[data-theme="sombre"] .tint-jardin-iris { --bt: #b2a9cc; }
+[data-theme="sombre"] .tint-jardin-moss { --bt: #b4c25a; }
+[data-theme="sombre"] .tint-jardin-clay { --bt: #d9a48f; }
+[data-theme="sombre"] .tint-affiche-orange { --bt: #e29f82; }
+[data-theme="sombre"] .tint-affiche-cobalt { --bt: #9aafde; }
+[data-theme="sombre"] .tint-affiche-yellow { --bt: #f4bd1a; }
+[data-theme="sombre"] .tint-affiche-emerald { --bt: #7cb9aa; }
+[data-theme="sombre"] .tint-affiche-magenta { --bt: #dc9dc2; }
+[data-theme="sombre"] .tint-encre-1 { --b: #3d6f9f; --bt: #9eb1c4; }
+[data-theme="sombre"] .tint-encre-2 { --b: #234a70; --bt: #a6b1bc; }
+[data-theme="sombre"] .tint-encre-3 { --bt: #a1b2c2; }
+[data-theme="sombre"] .tint-encre-4 { --bt: #a9c3d9; }
+[data-theme="sombre"] .tint-encre-5 { --bt: #d3dfe9; }
+
+/* Encre, boutons et fonds gris assortis à la gamme de la revue. Le mode sombre et
+   le contraste élevé gardent leurs propres encres. */
+:root[data-theme="chaleureuse"][data-contrast="normal"][data-palette="rivage"] { --ink: #12384a; --primary: #12384a; --bg-sunken: #edf3f5; }
+:root[data-theme="chaleureuse"][data-contrast="normal"][data-palette="jardin"] { --ink: #1d3b2c; --primary: #1d3b2c; --bg-sunken: #eff4ee; }
+:root[data-theme="chaleureuse"][data-contrast="normal"][data-palette="affiche"] { --ink: #1b1f3b; --primary: #1b1f3b; --bg-sunken: #f1f2f7; }
+:root[data-theme="chaleureuse"][data-contrast="normal"][data-palette="encre"] { --ink: #16324f; --primary: #16324f; --bg-sunken: #eef2f6; }
+
+/* Aperçu d'une gamme : ses cinq couleurs côte à côte */
+.palette-atelier { --strip: #b2482b 0% 20%, #4a6272 20% 40%, #5b6831 40% 60%, #e0a53a 60% 80%, #6e4359 80% 100%; }
+.palette-rivage { --strip: #1f5f80 0% 20%, #d8bd84 20% 40%, #2a7670 40% 60%, #5a64a0 60% 80%, #9cc3cf 80% 100%; }
+.palette-jardin { --strip: #b0436a 0% 20%, #2f6b4a 20% 40%, #6b5a9c 40% 60%, #b4c25a 60% 80%, #b9562f 80% 100%; }
+.palette-affiche { --strip: #c8460e 0% 20%, #2350b8 20% 40%, #f4bd1a 40% 60%, #0c7d62 60% 80%, #b93a86 80% 100%; }
+.palette-encre { --strip: #2d567f 0% 20%, #16324f 20% 40%, #577592 40% 60%, #a9c3d9 60% 80%, #d3dfe9 80% 100%; }
 
 /* Main area */
 .main {
@@ -342,12 +366,6 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
   border-color: var(--primary);
 }
 .btn.primary:hover { background: var(--ink); }
-.btn.accent {
-  background: var(--accent);
-  color: var(--ink-inverse);
-  border-color: var(--accent);
-}
-.btn.accent:hover { filter: brightness(0.92); }
 .btn.ghost {
   border-color: transparent;
   background: transparent;
@@ -408,13 +426,6 @@ label {
   color: var(--ink);
   cursor: pointer;
 }
-
-/* ---------- Accent colors par revue ---------- */
-[data-accent="terracotta"] { --accent: var(--accent-terracotta); --accent-soft: var(--accent-terracotta-soft); --accent-tint: var(--accent-terracotta-tint); }
-[data-accent="olive"]      { --accent: var(--accent-olive);      --accent-soft: var(--accent-olive-soft);      --accent-tint: var(--accent-olive-tint); }
-[data-accent="slate"]      { --accent: var(--accent-slate);      --accent-soft: var(--accent-slate-soft);      --accent-tint: var(--accent-slate-tint); }
-[data-accent="plum"]       { --accent: var(--accent-plum);       --accent-soft: var(--accent-plum-soft);       --accent-tint: var(--accent-plum-tint); }
-[data-accent="ochre"]      { --accent: var(--accent-ochre);      --accent-soft: var(--accent-ochre-soft);      --accent-tint: var(--accent-ochre-tint); }
 
 /* ---------- Modal ---------- */
 .modal-backdrop {
@@ -964,8 +975,8 @@ textarea.text-input {
   transition: border-color 140ms, background 140ms;
   user-select: none;
 }
-.file-drop-zone:hover { border-color: var(--accent); background: var(--accent-tint); }
-.file-drop-zone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+.file-drop-zone:hover { border-color: var(--ink); background: var(--surface-2); }
+.file-drop-zone.dragging { border-color: var(--ink); background: var(--bg-sunken); }
 .file-drop-zone input[type="file"] { display: none; }
 .file-drop-zone .drop-label { font-size: 13.5px; color: var(--ink-muted); }
 .file-drop-zone .drop-filename { font-size: 13.5px; font-weight: 500; color: var(--ink); }
@@ -980,7 +991,7 @@ textarea.text-input {
 
 /* ---------- Create-form page header ---------- */
 
-.field label .req { color: var(--accent); margin-left: 2px; font-weight: 600; }
+.field label .req { color: inherit; margin-left: 2px; font-weight: 600; }
 
 .saved-banner {
   display: inline-flex; align-items: center; gap: 6px;
@@ -1024,22 +1035,6 @@ textarea.text-input {
   --primary:     #eef1f1;
   --primary-ink: #14171c;
 
-  /* Accents par revue — recalibrés pour rester lisibles sur fond sombre */
-  --accent-terracotta:      #e08a66;
-  --accent-terracotta-soft: #4a2e22;
-  --accent-terracotta-tint: #2c1d16;
-  --accent-olive:           #b3c374;
-  --accent-olive-soft:      #353e21;
-  --accent-olive-tint:      #232818;
-  --accent-slate:           #8fb0c5;
-  --accent-slate-soft:      #2a3942;
-  --accent-slate-tint:      #1c252b;
-  --accent-plum:            #c090d5;
-  --accent-plum-soft:       #3a2545;
-  --accent-plum-tint:       #261833;
-  --accent-ochre:           #d4a852;
-  --accent-ochre-soft:      #3d3018;
-  --accent-ochre-tint:      #281f0e;
 
   /* Sémantique — fonds plus saturés, encres pâles pour ratio AA */
   --tone-neutral-bg:  #2c3038;  --tone-neutral-ink:  #e3ddd0;
@@ -1092,16 +1087,6 @@ textarea.text-input {
   --primary:     #000000;
   --primary-ink: #ffffff;
 
-  /* Accents : noir pour les bandes et étiquettes, plus de tons doux */
-  --accent-terracotta:      #8a3210;
-  --accent-terracotta-soft: #ffe6d6;
-  --accent-terracotta-tint: #fff3eb;
-  --accent-olive:           #3d4d10;
-  --accent-olive-soft:      #e6ecd0;
-  --accent-olive-tint:      #f3f6e6;
-  --accent-slate:           #1f3a4f;
-  --accent-slate-soft:      #d6e3eb;
-  --accent-slate-tint:      #ebf1f5;
 
   /* Sémantique : fonds très clairs, encres très foncées (AAA) */
   --tone-neutral-bg:  #e8e8e8;  --tone-neutral-ink:  #000000;
@@ -1137,15 +1122,6 @@ textarea.text-input {
   --primary:     #ffffff;
   --primary-ink: #000000;
 
-  --accent-terracotta:      #ffb392;
-  --accent-terracotta-soft: #4a1e0a;
-  --accent-terracotta-tint: #2a1308;
-  --accent-olive:           #d8e89a;
-  --accent-olive-soft:      #2a3510;
-  --accent-olive-tint:      #1a2008;
-  --accent-slate:           #b6d4e6;
-  --accent-slate-soft:      #1a2c38;
-  --accent-slate-tint:      #0e1820;
 
   --tone-neutral-bg:  #1f1f1f;  --tone-neutral-ink:  #ffffff;
   --tone-active-bg:   #4a2a10;  --tone-active-ink:   #ffd9a8;
@@ -1643,10 +1619,10 @@ details.documents-section > summary::marker { content: ""; display: none; }
 .popover-item.danger { color: var(--tone-refused-ink); }
 .popover-item.danger:hover { background: var(--tone-refused-bg); }
 
-/* Modales — accent picker */
+/* Modales — choix de la gamme */
 .modal-form { display: grid; gap: 14px; }
-.accent-picker { display: flex; gap: 8px; flex-wrap: wrap; }
-.accent-pick {
+.palette-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.palette-pick {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1660,13 +1636,8 @@ details.documents-section > summary::marker { content: ""; display: none; }
   transition: border-color 100ms, background 100ms;
   font-family: inherit;
 }
-.accent-pick:hover { border-color: var(--line-strong); }
-.accent-pick.on { border-color: var(--ink); background: var(--surface-2); }
-.accent-pick .dot {
-  width: 14px; height: 14px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
+.palette-pick:hover { border-color: var(--line-strong); }
+.palette-pick.on { border-color: var(--ink); background: var(--surface-2); }
 
 /* ===== Téléphone ===== */
 @media (max-width: 767px) {

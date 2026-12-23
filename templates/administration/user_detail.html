@@ -128,7 +128,7 @@
           <ul class="rows">
             {% for m in memberships %}
             <li class="row">
-              <span class="swatch" style="background:var(--accent-{{ m.journal.accent_color }})"></span>
+              <span class="swatch palette-{{ m.journal.palette }}"></span>
               <span class="row-label"><a href="{% url 'administration:journal_members' slug=m.journal.slug %}"><strong>{{ m.journal.name }}</strong></a><span class="muted row-note">depuis le {{ m.created_at|date_words }}</span></span>
               <span class="row-end">
                 {% url 'administration:user_remove_journal' user_id=target_user.pk slug=m.journal.slug as remove_url %}

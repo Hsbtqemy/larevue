@@ -17,13 +17,14 @@ def _journal_doc_upload_to(instance, filename):
 
 
 class Journal(BaseModel):
-    ACCENT_CHOICES = [
-        ("terracotta", "Terracotta"),
-        ("olive", "Olive"),
-        ("slate", "Ardoise"),
-        ("plum", "Prune"),
-        ("ochre", "Ocre"),
-    ]
+    class Palette(models.TextChoices):
+        """Cinq couleurs accordées, que se partagent les numéros (voir apps/issues/palette.py)."""
+
+        ATELIER = "atelier", "Atelier"
+        RIVAGE = "rivage", "Rivage"
+        JARDIN = "jardin", "Jardin"
+        AFFICHE = "affiche", "Affiche"
+        ENCRE = "encre", "Encre"
 
     class Kind(models.TextChoices):
         PERIODICAL = "periodical", "Revue périodique"
@@ -42,11 +43,11 @@ class Journal(BaseModel):
     logo = models.ImageField(
         upload_to="journals/logos/", blank=True, null=True, verbose_name="Logo"
     )
-    accent_color = models.CharField(
+    palette = models.CharField(
         max_length=20,
-        choices=ACCENT_CHOICES,
-        default="terracotta",
-        verbose_name="Couleur d'accentuation",
+        choices=Palette.choices,
+        default=Palette.ATELIER,
+        verbose_name="Gamme de couleurs",
     )
 
     directors = models.CharField(

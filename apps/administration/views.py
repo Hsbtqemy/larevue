@@ -66,7 +66,7 @@ class AdministrationView(SuperuserRequiredMixin, View):
             "personal_projects": personal_projects,
             "assignable_journals": assignable_journals,
             "users": users,
-            "accent_choices": Journal.ACCENT_CHOICES,
+            "palette_choices": Journal.Palette.choices,
             "journal_form": JournalCreateAdminForm(),
             "user_form": UserCreateForm(),
             "user_search_url": reverse("administration:user_search"),

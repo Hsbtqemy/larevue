@@ -138,15 +138,15 @@
                       </template>
                     </div>
                     <div class="field">
-                      <span class="label">Couleur</span>
-                      <div class="accent-picker" x-data="{ accent: '{{ accent_choices.0.0 }}' }">
-                        {% for value, label in accent_choices %}
+                      <span class="label">Gamme de couleurs</span>
+                      <div class="palette-picker" x-data="{ palette: '{{ palette_choices.0.0 }}' }">
+                        {% for value, label in palette_choices %}
                         <button type="button"
-                                class="accent-pick"
-                                :class="{ on: accent === '{{ value }}' }"
-                                @click="accent = '{{ value }}'">
-                          <input type="radio" name="accent_color" value="{{ value }}" :checked="accent === '{{ value }}'" style="display:none">
-                          <span class="swatch" style="background:var(--accent-{{ value }})"></span>
+                                class="palette-pick"
+                                :class="{ on: palette === '{{ value }}' }"
+                                @click="palette = '{{ value }}'">
+                          <input type="radio" name="palette" value="{{ value }}" :checked="palette === '{{ value }}'" style="display:none">
+                          <span class="swatch palette-{{ value }}"></span>
                           {{ label }}
                         </button>
                         {% endfor %}

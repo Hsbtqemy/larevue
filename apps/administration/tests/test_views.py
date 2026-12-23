@@ -109,7 +109,7 @@ class TestJournalCreateView:
         client.force_login(superuser)
         response = client.post(
             reverse("administration:journal_create"),
-            {"name": "Nouvelle revue", "slug": "nouvelle-revue", "accent_color": "terracotta"},
+            {"name": "Nouvelle revue", "slug": "nouvelle-revue", "palette": "atelier"},
         )
         assert response.status_code == 200
         data = response.json()
@@ -121,7 +121,7 @@ class TestJournalCreateView:
         client.force_login(superuser)
         response = client.post(
             reverse("administration:journal_create"),
-            {"name": "Autre revue", "slug": journal.slug, "accent_color": "olive"},
+            {"name": "Autre revue", "slug": journal.slug, "palette": "jardin"},
         )
         assert response.status_code == 400
         data = response.json()
@@ -131,7 +131,7 @@ class TestJournalCreateView:
         client.force_login(user)
         response = client.post(
             reverse("administration:journal_create"),
-            {"name": "X", "slug": "x", "accent_color": "terracotta"},
+            {"name": "X", "slug": "x", "palette": "atelier"},
         )
         assert response.status_code == 403
 

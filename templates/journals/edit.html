@@ -40,20 +40,21 @@
               {% endif %}
             </div>
 
-            <div class="field">
-              <span class="label">Couleur</span>
+            <div class="field full">
+              <span class="label">Gamme de couleurs</span>
               <div class="checks">
-                {% for val, label in form.fields.accent_color.choices %}
+                {% for val, label in form.fields.palette.choices %}
                   <label class="check-label">
-                    <input type="radio" name="accent_color" value="{{ val }}"
-                           {% if form.accent_color.value == val %}checked{% endif %}>
-                    <span class="swatch" style="background:var(--accent-{{ val }})"></span>
+                    <input type="radio" name="palette" value="{{ val }}"
+                           {% if form.palette.value == val %}checked{% endif %}>
+                    <span class="swatch palette-{{ val }}"></span>
                     {{ label }}
                   </label>
                 {% endfor %}
               </div>
-              {% if form.accent_color.errors %}
-                <div class="form-msg err">{{ form.accent_color.errors|join:" " }}</div>
+              <div class="field-hint">Chaque numéro prend une de ces couleurs. Les boutons et les fonds s'y accordent.</div>
+              {% if form.palette.errors %}
+                <div class="form-msg err">{{ form.palette.errors|join:" " }}</div>
               {% endif %}
             </div>
 

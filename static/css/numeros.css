@@ -397,7 +397,7 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 .label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 500; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 4px 0; }
 .checks .check-label { gap: 8px; }
-.swatch { flex: none; width: 15px; height: 15px; }
+.swatch { flex: none; width: 40px; height: 15px; background: linear-gradient(90deg, var(--strip)); }
 .days { display: flex; align-items: center; gap: 10px; }
 .days input { width: 76px; }
 .inline-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; }

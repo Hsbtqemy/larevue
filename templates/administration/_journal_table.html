@@ -5,7 +5,7 @@
   <tbody>
     {% for j in journal_list %}
     <tr>
-      <td class="table-main"><div class="cell"><span class="swatch" style="background:var(--accent-{{ j.accent_color }})"></span><a href="{% url 'journal_dashboard' slug=j.slug %}">{{ j.name }}</a></div></td>
+      <td class="table-main"><div class="cell"><span class="swatch palette-{{ j.palette }}"></span><a href="{% url 'journal_dashboard' slug=j.slug %}">{{ j.name }}</a></div></td>
       <td>{{ j.member_count }}<span class="phone-only"> membre{{ j.member_count|pluralize }}</span></td>
       <td>{% if j.standalone_status %}{{ j.standalone_status.get_state_display }}{% else %}{{ j.issue_count }}<span class="phone-only"> numéro{{ j.issue_count|pluralize }}</span>{% if j.active_issue_count %}<span class="muted">, dont {{ j.active_issue_count }} en cours</span>{% endif %}{% endif %}</td>
       <td class="muted">{{ j.created_at|date_words }}</td>
