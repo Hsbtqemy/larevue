@@ -1,4 +1,0 @@
-<p class="reminder-failed" role="alert">
-  <strong class="late">La relance n'est pas partie.</strong> {{ review.reviewer_name_snapshot }} n'a rien reçu.
-  {% if review.reviewer_id %}<a class="link" href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">Vérifier son adresse</a>{% endif %}
-</p>

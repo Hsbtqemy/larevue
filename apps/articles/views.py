@@ -28,6 +28,7 @@ from apps.articles.utils import oob_counters_html
 from apps.contacts.models import Contact
 from apps.core.mail import (
     review_reminder_mail,
+    review_reminder_message,
     send_review_assigned,
     send_review_received_editors,
     send_review_received_reviewer,
@@ -818,7 +819,7 @@ class ReviewRequestFileDownloadView(_ReviewRequestMixin, JournalMemberRequiredMi
 
 
 class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin, View):
-    """GET : le message à relire avant l'envoi. POST : l'envoi."""
+    """GET : la fenêtre où relire et retoucher le message. POST : l'envoi."""
 
     # Ligne à renvoyer selon l'endroit d'où part la relance.
     FRAGMENTS = {
@@ -835,19 +836,14 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
     def get(self, request, issue_id, article_id, review_id, **kwargs):
         review = self.get_object_or_404()
         mail = review_reminder_mail(review)
-        text = render_to_string(
-            "emails/review_reminder.txt",
-            {**mail["context"], "email_intro": request.journal.email_intro},
-        )
-        # Sans l'en-tête ni le pied communs à tous les e-mails.
-        body = text.split("-" * 40)[-1].split("\n--\n")[0]
         fragment = render_to_string(
-            "articles/_reminder_panel.html",
+            "articles/_reminder_dialog.html",
             {
                 "review": review,
                 "journal": request.journal,
                 "subject": mail["subject"],
-                "body": body.strip(),
+                "deposit_url": mail["context"]["dashboard_url"],
+                "message": review_reminder_message(review),
                 "fmt": self._fmt(),
             },
             request=request,
@@ -863,14 +859,22 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
         if review.state != ReviewRequest.State.SENT:
             return JsonResponse({"error": "Seule une relecture en cours peut être relancée."}, status=400)
 
-        reminder_failed = not send_review_reminder(review)
-        if not reminder_failed:
-            review.reminder_sent_at = timezone.now()
-            review.save(update_fields=["reminder_sent_at"])
-            create_audit_note(
-                article=review.article, author=request.user,
-                message=f"{actor_name(request.user)} a relancé {review.reviewer_name_snapshot}",
-            )
+        # Un objet tient sur une ligne ; vidé, on reprend celui d'Edito.
+        subject = " ".join(request.POST.get("subject", "").split())[:200]
+        message = request.POST.get("message", "").strip()
+        if "message" in request.POST and not message:
+            return JsonResponse({"error": "Le message est vide."}, status=400)
+
+        name = review.reviewer_name_snapshot
+        if not send_review_reminder(review, subject=subject, message=message):
+            error = f"La relance n'est pas partie : {name} n'a rien reçu. Vérifiez son adresse, puis réessayez."
+            return JsonResponse({"error": error}, status=502)
+        review.reminder_sent_at = timezone.now()
+        review.save(update_fields=["reminder_sent_at"])
+        create_audit_note(
+            article=review.article, author=request.user,
+            message=f"{actor_name(request.user)} a relancé {name}",
+        )
 
         fmt = self._fmt()
         ctx = {
@@ -878,17 +882,14 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
             "article": review.article,
             "issue": review.article.issue,
             "journal": request.journal,
-            "reminder_failed": reminder_failed,
             "after_reminder": True,
         }
         if fmt == "task":
-            from apps.issues.progress import Task, days_past  # avoid circular import
+            from apps.issues.progress import Task  # avoid circular import
 
-            name = review.reviewer_name_snapshot
             ctx["task"] = Task(
-                f"Relancer {name}" if reminder_failed else f"Relance envoyée à {name}",
-                days_late=days_past(review.deadline, timezone.localdate()),
-                is_done=not reminder_failed,
+                f"Relance envoyée à {name}",
+                is_done=True,
                 review=review,
                 article=review.article,
                 issue=review.article.issue,

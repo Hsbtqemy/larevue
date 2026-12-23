@@ -1,4 +1,4 @@
-{{ journal_name }}, Edito
+{% autoescape off %}{{ journal_name }}, Edito
 ----------------------------------------
 {% if email_intro %}
 {{ email_intro }}
@@ -8,4 +8,4 @@
 
 --
 Cet e-mail a été envoyé automatiquement par Edito pour {{ journal_name }}.
-Si vous avez reçu ce message par erreur, vous pouvez l'ignorer.
+Si vous avez reçu ce message par erreur, vous pouvez l'ignorer.{% endautoescape %}
