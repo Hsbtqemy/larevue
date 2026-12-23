@@ -112,6 +112,18 @@ class TestIssueDetailView:
         assert ([t.action for t in shown.tasks], shown.readers) == (["Relancer"], [])
         assert response.context["task_count"] == 1
 
+    def test_latest_file_is_one_click_away(self, client, user, membership, journal, issue, article):
+        from django.core.files.base import ContentFile
+
+        client.force_login(user)
+        assert "Fichier V" not in client.get(_detail_url(journal, issue)).content.decode()
+        for _ in range(2):
+            article.versions.create(file=ContentFile(b"x", name="texte.docx"), uploaded_by=user)
+        for url in (_detail_url(journal, issue), reverse("journal_dashboard", args=[journal.slug])):
+            page = client.get(url).content.decode()
+            assert "Fichier V2" in page
+            assert "Fichier V1" not in page
+
     def test_member_names_includes_editor(self, client, user, membership, journal, issue):
         client.force_login(user)
         ctx = client.get(_detail_url(journal, issue)).context

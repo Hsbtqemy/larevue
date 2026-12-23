@@ -36,6 +36,7 @@ from apps.issues.progress import (
     blocking_sentence,
     days_past,
     issue_steps,
+    latest_version,
 )
 from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
@@ -221,6 +222,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
         for article in articles:
             article.outlook = article_outlook(article, issue, today)
             article.icon = article_icon(article)
+            article.latest = latest_version(article)
             article.tasks = article_tasks(article, issue, journal.slug, today)
             # Un relecteur nommé dans « À faire » n'est pas répété à côté.
             named = {

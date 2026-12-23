@@ -409,6 +409,7 @@ class TestArticleVersionDownloadView:
         res = client.get(_version_download_url(journal, issue, article, article_version))
         assert res.status_code == 200
         assert res.get("Content-Disposition", "").startswith("attachment")
+        assert f"-v{article_version.version_number}." in res["Content-Disposition"]
 
     def test_archived_article_still_downloadable(self, client, user, membership, journal, issue, article, article_version):
         Issue.objects.filter(pk=issue.pk).update(state=Issue.State.PUBLISHED)

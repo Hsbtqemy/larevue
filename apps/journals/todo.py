@@ -19,6 +19,7 @@ from apps.issues.progress import (
     days_past,
     issue_contents,
     issue_milestones,
+    latest_version,
     next_step_task,
     setup_tasks,
 )
@@ -85,6 +86,7 @@ def _prepare(issue, today):
         article.outlook = article_outlook(article, issue, today)
         article.readers = article_readers(article)
         article.icon = article_icon(article)
+        article.latest = latest_version(article)
     sections = list(issue.sections.all())
     issue.has_sections = bool(sections)
     issue.contents = issue_contents(sections, articles)
