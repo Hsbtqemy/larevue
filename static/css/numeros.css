@@ -107,10 +107,14 @@ span.row-end { font-size: 13.5px; }
 .contents h4.is-rest { background: var(--bg-sunken); }
 .contents-count { flex: none; color: var(--ink-muted); font-size: 13.5px; font-weight: 400; }
 .contents h4 + ul { padding: 0 12px; }
-/* L'icône de l'article : la page est en pointillés tant que le texte n'est pas arrivé. */
-.text-icon { flex: none; color: var(--ink); }
-.is-pending .text-icon, .is-pending strong { color: var(--ink-muted); }
-.is-validated .text-icon { color: var(--bt); }
+/* L'icône de l'article. La couleur double la forme et le texte : gris en attente,
+   bleu reçu, ocre en cours (relecture, auteur), vert validé. Le rouge reste aux retards. */
+.text-icon { --received: #2a6496; --ongoing: #96650a; --done: #2c7a43; flex: none; fill: color-mix(in srgb, currentColor 14%, transparent); color: var(--received); }
+[data-theme="sombre"] .text-icon { --received: #8ec1ea; --ongoing: #e6b65c; --done: #84cd97; }
+.text-icon.is-textAwaited { fill: none; color: var(--ink-muted); }
+.text-icon:is(.is-textReview, .is-textAuthor) { color: var(--ongoing); }
+.text-icon.is-textDone { color: var(--done); }
+.is-pending strong { color: var(--ink-muted); }
 .contents ul { margin: 0; padding: 0; list-style: none; }
 .contents li + li { border-top: 1px solid var(--line); }
 .contents li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 210px; gap: 3px 12px; padding: 11px 0; }
