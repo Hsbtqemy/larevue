@@ -102,11 +102,11 @@ span.row-end { font-size: 13.5px; }
 .path-count svg { stroke-width: 2.2; }
 .path-date { min-width: 58px; text-align: right; white-space: nowrap; }
 /* Sections : une bande à la couleur du numéro, les articles rangés dessous. */
-.contents h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 20px 0 0; padding: 8px 12px; background: color-mix(in srgb, var(--b) 13%, var(--bg)); font: 600 15px/1.4 var(--font-ui); overflow-wrap: anywhere; }
-.contents .rule + h4 { margin-top: 14px; }
-.contents h4.is-rest { background: var(--bg-sunken); }
+.issue-contents h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 20px 0 0; padding: 8px 12px; background: color-mix(in srgb, var(--b) 13%, var(--bg)); font: 600 15px/1.4 var(--font-ui); overflow-wrap: anywhere; }
+.issue-contents .rule + h4 { margin-top: 14px; }
+.issue-contents h4.is-rest { background: var(--bg-sunken); }
 .contents-count { flex: none; color: var(--ink-muted); font-size: 13.5px; font-weight: 400; }
-.contents h4 + ul { padding: 0 12px; }
+.issue-contents h4 + ul { padding: 0 12px; }
 /* L'icône de l'article. La couleur double la forme et le texte : gris en attente,
    bleu reçu, ocre en cours (relecture, auteur), vert validé. Le rouge reste aux retards. */
 .text-icon { --received: #2a6496; --ongoing: #96650a; --done: #2c7a43; flex: none; fill: color-mix(in srgb, currentColor 14%, transparent); color: var(--received); }
@@ -115,17 +115,17 @@ span.row-end { font-size: 13.5px; }
 .text-icon:is(.is-textReview, .is-textAuthor) { color: var(--ongoing); }
 .text-icon.is-textDone { color: var(--done); }
 .is-pending strong { color: var(--ink-muted); }
-.contents ul { margin: 0; padding: 0; list-style: none; }
-.contents li + li { border-top: 1px solid var(--line); }
-.contents li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 210px; gap: 3px 12px; padding: 11px 0; }
+.issue-contents ul { margin: 0; padding: 0; list-style: none; }
+.issue-contents li + li { border-top: 1px solid var(--line); }
+.issue-contents li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 210px; gap: 3px 12px; padding: 11px 0; }
 .contents-title > a:not(.file-link) { text-decoration: none; }
 /* Toute la ligne ouvre l'article, sauf le lien vers le fichier. */
 .contents-title > a:not(.file-link)::after { content: ""; position: absolute; inset: 0; }
 .file-link { position: relative; z-index: 1; margin-left: 12px; font-size: 14px; white-space: nowrap; }
 .contents-title > a:first-child + .file-link { margin-left: 0; }
-.contents strong { display: block; font: 500 17px/1.3 var(--font-display); overflow-wrap: anywhere; }
-.contents li:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-.contents .muted { font-size: 14px; }
+.issue-contents strong { display: block; font: 500 17px/1.3 var(--font-display); overflow-wrap: anywhere; }
+.issue-contents li:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.issue-contents .muted { font-size: 14px; }
 .contents-state { padding-top: 1px; font-size: 14px; }
 .contents-reader { display: block; margin-top: 2px; color: var(--ink-muted); }
 .projects { margin-top: 48px; }
@@ -143,7 +143,7 @@ span.row-end { font-size: 13.5px; }
   .todo-in { padding-inline: 20px; }
   .board-issues { padding-inline: 24px; }
   .issue-body { grid-template-columns: 226px minmax(0, 1fr); gap: 28px; padding: 20px; }
-  .contents li { grid-template-columns: 24px minmax(0, 1fr); }
+  .issue-contents li { grid-template-columns: 24px minmax(0, 1fr); }
   .contents-state { grid-column: 2; }
 }
 /* Trop étroit pour deux colonnes : « À faire » passe avant les numéros. */

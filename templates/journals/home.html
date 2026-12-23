@@ -78,7 +78,7 @@
           {% if issue.description %}{% include "issues/_presentation.html" with words=35 %}{% endif %}
         </section>
         </div>
-        <section class="contents" aria-label="Sommaire de {{ issue.thematic_title }}">
+        <section class="issue-contents" aria-label="Sommaire de {{ issue.thematic_title }}">
           <div class="rule"><h3>Sommaire</h3><a class="link" href="{% url 'articles:create' slug=journal.slug issue_id=issue.pk %}">Ajouter un article</a></div>
           {% if issue.contents %}
           {% for group in issue.contents %}
