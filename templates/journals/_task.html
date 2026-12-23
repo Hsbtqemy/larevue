@@ -14,9 +14,9 @@
             hx-swap="none" hx-disabled-elt="this" hx-on::after-request="if (event.detail.successful) location.reload()"
             hx-confirm="{% if issue.blind_review and not task.to_send.anonymous_file %}Aucun fichier anonymisé n'est déposé. Envoyer quand même le fichier original à {{ task.to_send.reviewer_name_snapshot }} ?{% else %}Envoyer l'article par e-mail à {{ task.to_send.reviewer_name_snapshot }} ?{% endif %}">{{ task.action }}</button>
     {% elif task.action == "Relancer" and task.article.author.email %}
-    <a class="btn" href="mailto:{{ task.article.author.email }}?subject={{ task.article.title|urlencode }}">{{ task.action }}</a>
+    <a class="btn" href="mailto:{{ task.article.author.email }}?subject={{ task.article.title|urlencode }}">Écrire à {{ task.article.displayed_author_name }}</a>
     {% else %}
-    <a class="btn" href="{{ task.url }}">{{ task.action }}</a>
+    <a class="btn" href="{{ task.url }}">{% if task.action == "Relancer" %}Ouvrir l'article{% else %}{{ task.action }}{% endif %}</a>
     {% endif %}
   </div>
   {% if task.review and not task.is_done %}<div class="reminder-slot">{% if reminder_failed %}{% include "articles/_reminder_failed.html" with review=task.review %}{% endif %}</div>{% endif %}

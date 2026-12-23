@@ -129,8 +129,9 @@ span.row-end { font-size: 13.5px; }
 .contents-state { padding-top: 1px; font-size: 14px; }
 .contents-reader { display: block; margin-top: 2px; color: var(--ink-muted); }
 .projects { margin-top: 48px; }
-.projects ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.projects ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0 24px; margin: 0; padding: 0; list-style: none; }
 .projects a { display: flex; gap: 14px; padding: 14px 0; text-decoration: none; line-height: 1.4; }
+.projects a > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .projects strong { display: block; margin-bottom: 3px; font: 500 17px/1.2 var(--font-display); }
 .projects a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .project-number { display: grid; flex: none; place-items: center; min-width: 58px; height: 58px; padding: 0 6px; background: var(--b); color: var(--o); font: 500 27px/1 var(--font-display); }
@@ -287,8 +288,14 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
   .steps li, .steps button { min-height: 44px; }
   .split-main { padding: 22px 18px 44px; }
   .article-row { padding: 0; }
-  .drag-handle, .section-drag-handle { display: none; }
+  .drag-handle, .section-drag-handle, .drag-hint { display: none; }
   .section-delete-btn { opacity: 1; }
+}
+
+/* Sans souris, rien ne se révèle au survol. */
+@media (hover: none) {
+  .drag-handle, .section-drag-handle, .section-delete-btn { opacity: 1; }
+  .file-link, .path-date a { padding: 5px 0; }
 }
 
 /* ---------- Article ---------- */

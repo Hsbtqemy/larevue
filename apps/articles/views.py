@@ -180,14 +180,15 @@ _ARTICLE_TRANSITIONS = {
     },
     "mark_reviews_received": {
         "label": "Clore la relecture",
-        "description": "Vous n'attendez plus d'avis. Vous pourrez ensuite valider l'article ou envoyer les avis.",
+        "description": "Vous n'attendez plus d'avis. Vous pourrez ensuite valider l'article ou transmettre les avis.",
         "audit_verb": "a clos la phase de relecture",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "send_to_author": {
-        "label": "Envoyer les avis à l'auteur·ice",
-        "description": "Edito n'écrit pas à l'auteur·ice : pensez à lui transmettre les avis.",
+        "label": "Transmettre les avis à l'auteur·ice",
+        "confirm_label": "J'ai transmis les avis",
+        "description": "Edito n'écrit pas à l'auteur·ice. Envoyez-lui les avis, puis confirmez ici.",
         "audit_verb": "a retourné l'article à l'auteur",
         "ui_group": "advanced",
         "ui_variant": "ghost",
@@ -353,6 +354,7 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
         _kw = {"slug": journal.slug, "issue_id": issue.pk, "article_id": article.pk}
         ctx.update({
             "siblings": siblings,
+            "sections": list(issue.sections.all()),
             "band": band,
             "due_reviews": [
                 r for r in active_reviews if not is_archived and is_reminder_due(r, today)
@@ -435,7 +437,7 @@ class ArticleEditView(_ArticleJournalMixin, JournalMemberRequiredMixin, View):
         if guard:
             return guard
 
-        form = ArticleEditForm(request.POST, instance=article, journal=request.journal)
+        form = ArticleEditForm(request.POST, instance=article)
         if form.is_valid():
             form.save()
             author, override = _resolve_author(request.POST, request.journal)

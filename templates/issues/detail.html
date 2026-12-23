@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function () {
             {% if step.remaining %}<span>{{ step.remaining }}</span>{% else %}{% icon "check" 18 %}<span class="visually-hidden">fait</span>{% endif %}
           {% elif step.field and is_editable %}
             <button type="button" @click="openModal('em-{{ step.field }}')" title="Changer la date">
-              {% if step.days_late %}<span class="late">{{ step.days_late|duration }} de retard</span>{% elif step.date %}{{ step.date|date_tiny }}{% else %}date à fixer{% endif %}
+              {% if step.days_late %}<span{% if step.is_current %} class="late"{% endif %}>{{ step.days_late|duration }} de retard</span>{% elif step.date %}{{ step.date|date_tiny }}{% else %}date à fixer{% endif %}
             </button>
           {% elif step.field %}<span>{{ step.date|date_tiny }}</span>{% endif %}
         </li>
@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <span class="contents-count"></span>
         </div>
         <div class="article-list" data-section-id="{{ section.pk }}">
-          <div class="section-drop-zone"{% if section.articles_list %} style="display:none"{% endif %}>Aucun article. Glissez-en un ici.</div>
+          <div class="section-drop-zone"{% if section.articles_list %} style="display:none"{% endif %}>Aucun article.<span class="drag-hint"> Glissez-en un ici.</span></div>
           {% for article in section.articles_list %}{% include "issues/_article_row.html" %}{% endfor %}
         </div>
       </section>

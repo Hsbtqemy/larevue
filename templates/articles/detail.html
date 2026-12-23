@@ -126,6 +126,20 @@
                   <div class="form-msg err" x-text="fieldErrors('article_type').join(' ')"></div>
                 </template>
               </div>
+              {% if sections %}
+              <div class="field full">
+                <label for="em-section">Section</label>
+                <select id="em-section" name="section" class="text-input">
+                  <option value="">Hors section</option>
+                  {% for section in sections %}
+                    <option value="{{ section.pk }}"{% if article.section_id == section.pk %} selected{% endif %}>{{ section.title }}</option>
+                  {% endfor %}
+                </select>
+                <template x-if="fieldErrors('section').length">
+                  <div class="form-msg err" x-text="fieldErrors('section').join(' ')"></div>
+                </template>
+              </div>
+              {% endif %}
               <template x-if="fieldErrors('__all__').length">
                 <div class="field full">
                   <div class="form-msg err" x-text="fieldErrors('__all__').join(' ')"></div>

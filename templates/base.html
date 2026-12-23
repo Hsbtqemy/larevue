@@ -34,13 +34,13 @@
   <link rel="apple-touch-icon" href="{% static 'icons/icon-180.png' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
-  <script defer src="{% static 'js/edito.js' %}?v=20261223x"></script>
+  <script defer src="{% static 'js/edito.js' %}?v=20261223y"></script>
   <script defer src="{% static 'js/alpine-focus.min.js' %}"></script>
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
   <script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("{% url 'sw' %}",{scope:"/"}));</script>
   {% block extra_head %}{% endblock %}
 </head>
-<body class="{% block body_class %}min-h-screen bg-gray-50 text-gray-900{% endblock %}">
+<body class="{% block body_class %}{% endblock %}">
   <a href="#main-content" class="skip-link">Aller au contenu principal</a>
   {% include "partials/_prefs_button.html" %}
   {% include "partials/_saved_banner.html" %}

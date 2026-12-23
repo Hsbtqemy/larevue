@@ -27,7 +27,7 @@
     <div class="board">
     <aside class="todo{% if issue_count == 1 %} is-single{% endif %}" aria-labelledby="todo-title">
       <div class="todo-in">
-        <h2 id="todo-title">À faire</h2>
+        <h2 id="todo-title">À faire{% if task_count %} <span class="split-count">{{ task_count }}</span>{% endif %}</h2>
         {% if tasks %}
         <ul class="tasks">{% for task in tasks %}{% include "journals/_task.html" with issue=task.issue is_first=forloop.first %}{% endfor %}</ul>
         {% else %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
@@ -89,8 +89,7 @@
             <li class="is-{{ article.state }}">
               {% include "articles/_state_icon.html" %}
               <span class="contents-title"><a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}"><strong>{{ article.title }}</strong></a>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span>{% endif %}{% include "articles/_file_link.html" %}</span>
-              <span class="contents-state">{{ article.outlook }}
-                {% for name, answer in article.readers %}<span class="contents-reader">{{ name }}{% if answer %}, {{ answer }}{% endif %}</span>{% endfor %}</span>
+              <span class="contents-state">{% include "articles/_outlook.html" %}</span>
             </li>
             {% endfor %}
           </ul>
@@ -110,7 +109,7 @@
         <li class="tint-{{ issue.color }}">
           <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
             <span class="project-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>
-            <span><strong>{{ issue.thematic_title }}</strong><span class="muted">{{ issue.get_state_display }}<br>{{ issue.editor_name }}</span></span>
+            <span><strong>{{ issue.thematic_title }}</strong><span class="muted">{{ issue.words }}<br>{{ issue.editor_name }}</span></span>
           </a>
         </li>
         {% endfor %}

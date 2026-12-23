@@ -30,6 +30,7 @@ from apps.issues.progress import (
     STATE_DEADLINE,
     article_icon,
     article_outlook,
+    article_overdue,
     article_readers,
     article_tasks,
     articles_with_reviews,
@@ -38,6 +39,7 @@ from apps.issues.progress import (
     days_past,
     issue_steps,
     latest_version,
+    state_words,
 )
 from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
@@ -176,6 +178,7 @@ class IssueListView(JournalMemberRequiredMixin, TemplateView):
         )
         assign_colors(journal, issues)
         for issue in issues:
+            issue.words = state_words(issue)
             issue.sentence = blocking_sentence(issue, list(issue.articles.all()))
             deadline = STATE_DEADLINE.get(issue.state)
             issue.days_late = days_past(getattr(issue, deadline), today) if deadline else 0
@@ -222,6 +225,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
         articles = list(articles_with_reviews().filter(issue=issue))
         for article in articles:
             article.outlook = article_outlook(article, issue, today)
+            article.overdue = article_overdue(article, issue, today)
             article.icon = article_icon(article)
             article.latest = latest_version(article)
             article.tasks = article_tasks(article, issue, journal.slug, today)
@@ -231,7 +235,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
                 for task in article.tasks
                 if (review := task.review or task.to_send)
             }
-            article.readers = [r for r in article_readers(article) if r[0] not in named]
+            article.readers = [r for r in article_readers(article, today) if r[0] not in named]
         assign_colors(journal, [issue])
 
         sections = list(issue.sections.all())
