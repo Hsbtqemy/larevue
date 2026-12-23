@@ -715,6 +715,15 @@ document.addEventListener("alpine:init", () => {
     hide() { this.message = null; },
   }));
 
+  // Message affiché au chargement de la page. Une erreur ou un avertissement reste jusqu'à ce qu'on le ferme.
+  Alpine.data("flashMessage", (sticky) => ({
+    visible: true,
+
+    init() {
+      if (!sticky) setTimeout(() => { this.visible = false; }, 6000);
+    },
+  }));
+
   Alpine.data("savedBanner", () => {
     let timer = null;
     return {
