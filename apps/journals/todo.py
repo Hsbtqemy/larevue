@@ -12,6 +12,7 @@ from apps.issues.progress import (
     Task,
     article_icon,
     article_outlook,
+    article_overdue,
     article_readers,
     article_tasks,
     article_url,
@@ -22,22 +23,17 @@ from apps.issues.progress import (
     latest_version,
     next_step_task,
     setup_tasks,
+    state_words,
 )
 
 VISIBLE_TASKS = 6
-
-# Sur le tableau de bord, l'état dit ce que l'on attend.
-_STATE_WORDS = {
-    Issue.State.ACCEPTED: "En attente des articles",
-    Issue.State.SENT_TO_PUBLISHER: "Chez l'éditeur",
-}
 
 
 def _done_today(journal, issues, today) -> list[Task]:
     """Décisions prises aujourd'hui, retrouvées dans les notes automatiques des articles."""
     labels = {
         _ARTICLE_TRANSITIONS["validate"]["audit_verb"]: "Article validé",
-        _ARTICLE_TRANSITIONS["send_to_author"]["audit_verb"]: "Avis envoyés à l'auteur·ice",
+        _ARTICLE_TRANSITIONS["send_to_author"]["audit_verb"]: "Avis transmis à l'auteur·ice",
         _ARTICLE_TRANSITIONS["mark_reviews_received"]["audit_verb"]: "Avis lus",
         "a relancé ": "Relance envoyée à ",
     }
@@ -78,13 +74,14 @@ def _prepare(issue, today):
     issue.is_project = issue.state == Issue.State.UNDER_REVIEW or (
         issue.state == Issue.State.ACCEPTED and not articles
     )
-    issue.words = _STATE_WORDS.get(issue.state, issue.get_state_display())
+    issue.words = state_words(issue)
     issue.due = getattr(issue, STATE_DEADLINE.get(issue.state, ""), None)
     issue.days_late = days_past(issue.due, today)
     issue.milestones = issue_milestones(issue, articles, today)
     for article in articles:
         article.outlook = article_outlook(article, issue, today)
-        article.readers = article_readers(article)
+        article.overdue = article_overdue(article, issue, today)
+        article.readers = article_readers(article, today)
         article.icon = article_icon(article)
         article.latest = latest_version(article)
     sections = list(issue.sections.all())
@@ -123,6 +120,7 @@ def build_home(journal) -> dict:
         "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
+        "task_count": len(tasks),
         "tasks": tasks[:VISIBLE_TASKS],
         "more_tasks": tasks[VISIBLE_TASKS:],
         "done_tasks": _done_today(journal, issues, today),

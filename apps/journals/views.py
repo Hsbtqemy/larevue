@@ -17,7 +17,7 @@ from apps.core.mixins import JournalMemberRequiredMixin
 from apps.core.utils import file_response, html_or_pdf_response
 from apps.issues.models import Issue
 from apps.issues.palette import assign_colors
-from apps.issues.progress import Waiting, issue_url, review_waiting
+from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, review_waiting
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
 from apps.journals.models import Journal, JournalDocument, Membership
 from apps.journals.todo import build_home
@@ -184,12 +184,14 @@ class JournalCalendarView(JournalMemberRequiredMixin, TemplateView):
 
         # Une relecture en retard reste en tête de liste : on peut la relancer d'ici.
         upcoming = [review_waiting(review, journal.slug, today) for review in sent_reviews]
+        # De même pour la date de l'étape en cours.
         for issue in active_issues:
             for field, label in DEADLINE_LABELS.items():
                 date = getattr(issue, field, None)
-                if date and date >= today:
+                is_late = field == STATE_DEADLINE.get(issue.state) and bool(days_past(date, today))
+                if date and (date >= today or is_late):
                     url = issue_url(issue, journal.slug)
-                    upcoming.append(Waiting(label, "", url, date, issue=issue))
+                    upcoming.append(Waiting(label, "", url, date, is_late, issue=issue))
         upcoming.sort(key=lambda item: item.date)
         assign_colors(journal, [item.issue for item in upcoming])
 

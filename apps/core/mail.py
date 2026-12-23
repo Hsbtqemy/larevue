@@ -174,7 +174,7 @@ def review_reminder_mail(review) -> dict:
     journal = review.article.issue.journal
     deadline = review.deadline.strftime("%d/%m/%Y")
     return {
-        "subject": f"Rappel : relecture à déposer avant le {deadline} — {journal.name}",
+        "subject": f"Rappel : relecture attendue pour le {deadline} — {journal.name}",
         "template_base": "review_reminder",
         "context": {
             "reviewer_name": review.reviewer_name_snapshot,

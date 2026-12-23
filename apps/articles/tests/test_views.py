@@ -943,3 +943,38 @@ class TestArticleCreateFromJournalView:
         pks = [obj.pk for obj in form.fields["issue"].queryset]
         assert issue.pk not in pks
         assert active.pk in pks
+
+
+@pytest.mark.django_db
+class TestArticleSection:
+    def _post(self, client, journal, issue, article, **data):
+        return client.post(
+            _edit_url(journal, issue, article), {"title": "T", "article_type": "article", **data}
+        )
+
+    def test_choose_then_leave_a_section(self, client, user, membership, journal, issue, article):
+        from apps.issues.models import Section
+
+        section = Section.objects.create(issue=issue, title="Dossier", order=1)
+        client.force_login(user)
+
+        self._post(client, journal, issue, article, section=section.pk)
+        assert type(article).objects.get(pk=article.pk).section == section
+        self._post(client, journal, issue, article)
+        assert type(article).objects.get(pk=article.pk).section == section
+        self._post(client, journal, issue, article, section="")
+        assert type(article).objects.get(pk=article.pk).section is None
+
+    def test_section_of_another_issue_is_refused(
+        self, client, user, membership, journal, issue, article
+    ):
+        from apps.issues.models import Issue, Section
+
+        other = Issue.objects.create(
+            journal=journal, number="99", thematic_title="Autre", editor_name="E"
+        )
+        section = Section.objects.create(issue=other, title="Ailleurs", order=1)
+        client.force_login(user)
+        response = self._post(client, journal, issue, article, section=section.pk)
+        assert response.status_code == 400
+        assert "section" in response.json()["errors"]

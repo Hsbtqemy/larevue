@@ -1,0 +1,4 @@
+{% load edito %}
+{# Où en est l'article dans un sommaire. Une date dépassée est en rouge. Contexte : article (avec .outlook, .overdue, .readers) #}
+{{ article.outlook }}{% if article.overdue %} <span class="late">pour le {{ article.overdue|date_tiny }}<span class="visually-hidden">, en retard</span></span>{% endif %}
+{% for name, answer, is_late in article.readers %}<span class="contents-reader">{{ name }}{% if answer %}, <span{% if is_late %} class="late"{% endif %}>{{ answer }}{% if is_late %}<span class="visually-hidden">, en retard</span>{% endif %}</span>{% endif %}</span>{% endfor %}

@@ -95,6 +95,17 @@ class Step:
     remaining: str = ""
 
 
+# L'état d'un numéro, dit par ce que l'on attend.
+_STATE_WORDS = {
+    Issue.State.ACCEPTED: "En attente des articles",
+    Issue.State.SENT_TO_PUBLISHER: "Chez l'éditeur",
+}
+
+
+def state_words(issue) -> str:
+    return _STATE_WORDS.get(issue.state, issue.get_state_display())
+
+
 def days_past(date, today) -> int:
     return max((today - date).days, 0) if date else 0
 
@@ -213,7 +224,7 @@ def _decision(article, issue, today):
             reason = "Tous les avis sont favorables"
             return "Valider l'article", reviews_late, reason, "Valider l'article"
         reason = f"{author} attend les avis"
-        return f"Envoyer les avis à {author}", reviews_late, reason, "Envoyer les avis"
+        return f"Transmettre les avis à {author}", reviews_late, reason, "Transmettre les avis"
 
     elif article.state == _A.IN_AUTHOR_REVISION:
         if _has_new_version(article):
@@ -391,8 +402,19 @@ def article_outlook(article, issue, today) -> str:
     return status
 
 
-def article_readers(article) -> list[tuple[str, str]]:
-    """Qui relit l'article, tant que les avis ne sont pas tous lus : nom et date attendue."""
+def article_overdue(article, issue, today) -> datetime.date | None:
+    """La date que l'auteur a dépassée, tant que son texte ou sa V2 manque."""
+    if article.state == _A.PENDING:
+        date = issue.deadline_articles
+    elif article.state == _A.IN_AUTHOR_REVISION and not _has_new_version(article):
+        date = issue.deadline_v2
+    else:
+        return None
+    return date if days_past(date, today) else None
+
+
+def article_readers(article, today) -> list[tuple[str, str, bool]]:
+    """Qui relit l'article, tant que les avis ne sont pas tous lus : nom, date attendue, retard."""
     if article.state not in _REVIEWABLE:
         return []
     words = {_R.ASSIGNED: "", _R.RECEIVED: "avis rendu"}
@@ -400,6 +422,7 @@ def article_readers(article) -> list[tuple[str, str]]:
         (
             r.reviewer_name_snapshot,
             words.get(r.state, f"pour le {date_tiny(r.deadline)}"),
+            r.state == _R.SENT and bool(days_past(r.deadline, today)),
         )
         for r in article.review_requests.all()
         if r.locked_at is None and r.state in {_R.ASSIGNED, _R.SENT, _R.RECEIVED}
@@ -540,6 +563,8 @@ def blocking_sentence(issue, articles) -> str:
     if issue.state == Issue.State.IN_REVIEW:
         if n := count(_BEFORE_REVIEWS):
             negated = _plural(n, "article n'est pas encore relu", "articles ne sont pas encore relus")
+            if waiting := count({_A.REVIEWS_RECEIVED}):
+                negated += f", {waiting} {'attend' if waiting == 1 else 'attendent'} votre réponse"
             return f"{negated}."
         if n := count({_A.REVIEWS_RECEIVED}):
             return f"Il reste à répondre aux auteurs de {_plural(n, 'article')}."
@@ -551,10 +576,10 @@ def blocking_sentence(issue, articles) -> str:
 
 _STEPS = [
     (Issue.State.UNDER_REVIEW, "Évaluation", ""),
-    (Issue.State.ACCEPTED, "Articles", "deadline_articles"),
-    (Issue.State.IN_REVIEW, "Relectures", "deadline_reviews"),
-    (Issue.State.IN_REVISION, "V2", "deadline_v2"),
-    (Issue.State.FINAL_CHECK, "Vérification finale", "deadline_final_check"),
+    (Issue.State.ACCEPTED, "Textes reçus", "deadline_articles"),
+    (Issue.State.IN_REVIEW, "Articles relus", "deadline_reviews"),
+    (Issue.State.IN_REVISION, "Révisions finies", "deadline_v2"),
+    (Issue.State.FINAL_CHECK, "Articles validés", "deadline_final_check"),
     (None, "Envoi à l'éditeur", "deadline_sent_to_publisher"),
     (Issue.State.SENT_TO_PUBLISHER, "Parution", "planned_publication_date"),
 ]
@@ -593,7 +618,7 @@ def issue_steps(issue, articles, today) -> list[Step]:
         step.is_current = index == current
         if step.is_past and not published:
             step.remaining = _remaining(state, articles, issue, today)
-        if step.is_current:
+        if not step.is_past:
             step.days_late = days_past(step.date, today)
         if index == 0 and step.is_past:
             step.label = "Projet accepté"
@@ -601,15 +626,13 @@ def issue_steps(issue, articles, today) -> list[Step]:
     return steps
 
 
-# Échéance → (libellé, états où l'article a passé cette étape).
+# Échéance → états où l'article a passé cette étape ; rien pour l'envoi et la parution.
 _RELU = {_A.REVIEWS_RECEIVED, _A.IN_AUTHOR_REVISION, _A.REVISED, _A.VALIDATED}
 _MILESTONES = {
-    "deadline_articles": ("Textes reçus", set(_A.values) - {_A.PENDING}),
-    "deadline_reviews": ("Articles relus", _RELU),
-    "deadline_v2": ("V2 reçues", {_A.REVISED, _A.VALIDATED}),
-    "deadline_final_check": ("Articles validés", {_A.VALIDATED}),
-    "deadline_sent_to_publisher": ("Envoi à l'éditeur", None),
-    "planned_publication_date": ("Parution", None),
+    "deadline_articles": set(_A.values) - {_A.PENDING},
+    "deadline_reviews": _RELU,
+    "deadline_v2": {_A.REVISED, _A.VALIDATED},
+    "deadline_final_check": {_A.VALIDATED},
 }
 
 
@@ -631,12 +654,12 @@ def issue_milestones(issue, articles, today) -> list[Milestone]:
     for step in issue_steps(issue, articles, today):
         if not step.field:
             continue
-        label, states = _MILESTONES[step.field]
+        states = _MILESTONES.get(step.field)
         done = None if states is None else sum(a.state in states for a in articles)
         is_complete = step.is_past if done is None else bool(total) and done == total
         milestones.append(
             Milestone(
-                label,
+                step.label,
                 step.date,
                 done,
                 total,

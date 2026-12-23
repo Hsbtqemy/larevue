@@ -19,7 +19,7 @@
           <p>{% if blocking|length == 1 %}Un article n'a pas fini cette étape&nbsp;:{% else %}{{ blocking|length }} articles n'ont pas fini cette étape&nbsp;:{% endif %}</p>
           <ul class="blocking">
             {% for article in blocking %}
-            <li><span><strong>{{ article.title }}</strong>, {{ article.status|lower }}</span><a class="link" href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">Ouvrir</a></li>
+            <li><span><strong>{{ article.title }}</strong><br><span class="muted">{{ article.outlook }}</span></span><a class="link" href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">Ouvrir</a></li>
             {% endfor %}
           </ul>
           {% endif %}
@@ -42,7 +42,7 @@
                   class="btn {% if spec.ui_variant|slice:':6' == 'danger' %}danger{% else %}primary{% endif %}"
                   @click="confirm()"
                   :disabled="submitting">
-            <span x-text="submitting ? 'Envoi…' : '{% if blocking and spec.force_label %}{{ spec.force_label|escapejs }}{% else %}{{ spec.label|escapejs }}{% endif %}'">{% if blocking and spec.force_label %}{{ spec.force_label }}{% else %}{{ spec.label }}{% endif %}</span>
+            <span x-text="submitting ? 'Enregistrement…' : '{% if blocking and spec.force_label %}{{ spec.force_label|escapejs }}{% else %}{{ spec.confirm_label|default:spec.label|escapejs }}{% endif %}'">{% if blocking and spec.force_label %}{{ spec.force_label }}{% else %}{{ spec.confirm_label|default:spec.label }}{% endif %}</span>
           </button>
         </div>
       </div>

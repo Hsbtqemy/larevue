@@ -332,7 +332,7 @@ class TestIssueSteps:
             state=Issue.State.IN_REVIEW, deadline_articles=yesterday, deadline_reviews=yesterday
         )
         steps = self._steps(client, user, journal, issue)
-        assert [s.label for s in steps if s.is_past] == ["Projet accepté", "Articles"]
+        assert [s.label for s in steps if s.is_past] == ["Projet accepté", "Textes reçus"]
         assert steps[1].remaining == "1 en retard"
         assert steps[2].is_current
         assert steps[2].days_late == 1

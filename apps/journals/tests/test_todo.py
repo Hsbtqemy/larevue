@@ -81,7 +81,7 @@ class TestArticleTasks:
         ("verdict", "label"),
         [
             ("favorable", "Valider l'article"),
-            ("needs_revision", "Envoyer les avis à Jean Dupont"),
+            ("needs_revision", "Transmettre les avis à Jean Dupont"),
         ],
     )
     def test_decision_follows_verdicts(self, journal, late_review, article, verdict, label):
@@ -318,9 +318,21 @@ class TestReadableHome:
     def test_contents_name_the_reviewers(self, journal, late_review):
         shown, = build_home(journal)["running_issues"]
         assert shown.contents[0].articles[0].icon == "textReview"
-        (name, answer), = shown.contents[0].articles[0].readers
+        (name, answer, is_late), = shown.contents[0].articles[0].readers
         assert name == "Jean Dupont"
         assert answer.startswith("pour le ")
+        assert is_late
+
+    def test_missing_text_shows_the_date_it_passed(self, journal, running_issue, article):
+        _set(running_issue, deadline_articles=_days(-3))
+        shown, = build_home(journal)["running_issues"]
+        assert shown.contents[0].articles[0].overdue == _days(-3)
+
+    def test_calendar_keeps_the_late_step(self, client, user, membership, journal, running_issue):
+        _set(running_issue, deadline_articles=_days(-30), deadline_reviews=_days(-2))
+        client.force_login(user)
+        page = client.get(reverse("journal_calendar", args=[journal.slug]))
+        assert [(d.date, d.is_late) for d in page.context["upcoming_deadlines"]] == [(_days(-2), True)]
 
     def test_empty_project_is_not_called_a_number(self, client, user, membership):
         _set(membership.journal, kind=Journal.Kind.STANDALONE)

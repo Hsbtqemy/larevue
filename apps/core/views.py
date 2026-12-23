@@ -30,6 +30,7 @@ def compute_transitions(specs, obj, is_archived=False):
         entry = {
             "name": name,
             "label": spec["label"],
+            "confirm_label": spec.get("confirm_label", ""),
             "force_label": spec.get("force_label", ""),
             "description": description,
             "ui_variant": spec["ui_variant"],

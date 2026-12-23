@@ -8,12 +8,17 @@ from apps.reviews.models import ReviewRequest
 
 
 class ArticleEditForm(forms.ModelForm):
-    def __init__(self, *args, journal=None, **kwargs):
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # La section n'est proposée que si le numéro en a : sans le champ, on n'y touche pas.
+        if "section" in self.data:
+            self.fields["section"].queryset = self.instance.issue.sections.all()
+        else:
+            del self.fields["section"]
 
     class Meta:
         model = Article
-        fields = ["title", "article_type"]
+        fields = ["title", "article_type", "section"]
 
 
 class ArticleCreateForm(forms.ModelForm):
