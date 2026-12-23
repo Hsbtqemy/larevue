@@ -301,16 +301,24 @@ class TestReadableHome:
 
     def test_contents_follow_sections(self, journal, running_issue, received_article, article):
         section = Section.objects.create(issue=running_issue, title="Dossier", order=1)
+        Section.objects.create(issue=running_issue, title="Varia", order=2)
         _set(article, section=section)
 
         shown, = build_home(journal)["running_issues"]
 
-        assert [a.pk for a in shown.contents] == [article.pk, received_article.pk]
-        assert shown.contents[0].outlook == "Texte attendu"
+        assert [(g.title, [a.pk for a in g.articles], g.arrived) for g in shown.contents] == [
+            ("Dossier", [article.pk], 0),
+            ("Varia", [], 0),
+            ("", [received_article.pk], 1),
+        ]
+        awaited, received = shown.contents[0].articles[0], shown.contents[2].articles[0]
+        assert (awaited.outlook, awaited.icon) == ("Texte attendu", "textAwaited")
+        assert received.icon == "textReceived"
 
     def test_contents_name_the_reviewers(self, journal, late_review):
         shown, = build_home(journal)["running_issues"]
-        (name, answer), = shown.contents[0].readers
+        assert shown.contents[0].articles[0].icon == "textReview"
+        (name, answer), = shown.contents[0].articles[0].readers
         assert name == "Jean Dupont"
         assert answer.startswith("pour le ")
 

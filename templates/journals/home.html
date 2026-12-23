@@ -75,18 +75,20 @@
         <section class="contents" aria-label="Sommaire de {{ issue.thematic_title }}">
           <div class="rule"><h3>Sommaire</h3><a class="link" href="{% url 'articles:create' slug=journal.slug issue_id=issue.pk %}">Ajouter un article</a></div>
           {% if issue.contents %}
-          {% regroup issue.contents by section as groups %}
-          {% for group in groups %}
-          {% if issue.has_sections %}<h4>{% if group.grouper %}{{ group.grouper.title }}{% else %}Hors section{% endif %}</h4>{% endif %}
+          {% for group in issue.contents %}
+          {% if issue.has_sections %}<h4{% if not group.title %} class="is-rest"{% endif %}><span>{{ group.title|default:"Hors section" }}</span><span class="contents-count">{% if group.articles %}{{ group.arrived }} sur {{ group.articles|length }} reçu{% if group.arrived > 1 %}s{% endif %}{% else %}aucun article{% endif %}</span></h4>{% endif %}
+          {% if group.articles %}
           <ul>
-            {% for article in group.list %}
-            <li><a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">
-              <span><strong>{{ article.title }}</strong>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}</span>{% endif %}</span>
-              <span class="contents-state">{% if article.state == "validated" %}{% icon "check" 16 %} {% endif %}{{ article.outlook }}
+            {% for article in group.articles %}
+            <li><a class="is-{{ article.state }}" href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}">
+              {% icon article.icon 24 cls="text-icon" %}
+              <span class="contents-title"><strong>{{ article.title }}</strong>{% if article.displayed_author_name %}<span class="muted">{{ article.displayed_author_name }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span>{% endif %}</span>
+              <span class="contents-state">{{ article.outlook }}
                 {% for name, answer in article.readers %}<span class="contents-reader">{{ name }}{% if answer %}, {{ answer }}{% endif %}</span>{% endfor %}</span>
             </a></li>
             {% endfor %}
           </ul>
+          {% endif %}
           {% endfor %}
           {% else %}<p class="muted rows-empty">Aucun article pour l'instant.</p>{% endif %}
         </section>

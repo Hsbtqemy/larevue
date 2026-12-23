@@ -27,6 +27,7 @@ from apps.issues.models import Issue, IssueDocument, Section
 from apps.issues.palette import assign_colors
 from apps.issues.progress import (
     STATE_DEADLINE,
+    article_icon,
     article_status,
     article_tasks,
     articles_with_reviews,
@@ -218,6 +219,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
         articles = list(articles_with_reviews().filter(issue=issue))
         for article in articles:
             article.status = article_status(article)
+            article.icon = article_icon(article)
             article.tasks = article_tasks(article, issue, journal.slug, today)
         assign_colors(journal, [issue])
 

@@ -325,6 +325,52 @@ def review_waiting(review, slug, today) -> Waiting:
     )
 
 
+_ICONS = {
+    _A.PENDING: "textAwaited",
+    _A.REVIEWS_RECEIVED: "textReview",
+    _A.IN_AUTHOR_REVISION: "textAuthor",
+    _A.REVISED: "textReceived",
+    _A.VALIDATED: "textDone",
+}
+
+
+def article_icon(article) -> str:
+    """L'icône de l'article dans un sommaire. Le texte qui l'accompagne dit toujours l'état."""
+    if article.state == _A.IN_AUTHOR_REVISION and _has_new_version(article):
+        return "textReceived"
+    if article.state in _REVIEWABLE:
+        # Une relecture envoyée compte même si l'article est resté à l'étape « Reçu ».
+        is_out = any(
+            r.locked_at is None and r.state in {_R.SENT, _R.RECEIVED}
+            for r in article.review_requests.all()
+        )
+        return "textReview" if is_out else "textReceived"
+    return _ICONS[article.state]
+
+
+@dataclass
+class ContentsGroup:
+    """Une section du sommaire. Sans titre : les articles qui n'ont pas de section."""
+
+    title: str
+    articles: list[Article]
+
+    @property
+    def arrived(self) -> int:
+        return sum(article.state != _A.PENDING for article in self.articles)
+
+
+def issue_contents(sections, articles) -> list[ContentsGroup]:
+    """Le sommaire dans l'ordre des sections, même vides ; les articles sans section à la fin."""
+    groups = [
+        ContentsGroup(section.title, [a for a in articles if a.section_id == section.pk])
+        for section in sections
+    ]
+    if rest := [a for a in articles if a.section_id is None]:
+        groups.append(ContentsGroup("", rest))
+    return groups
+
+
 def article_outlook(article, issue, today) -> str:
     """L'état de l'article dans le sommaire : où il en est, et jusqu'à quand."""
 

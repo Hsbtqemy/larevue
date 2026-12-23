@@ -10,12 +10,14 @@ from apps.issues.palette import assign_colors
 from apps.issues.progress import (
     STATE_DEADLINE,
     Task,
+    article_icon,
     article_outlook,
     article_readers,
     article_tasks,
     article_url,
     articles_with_reviews,
     days_past,
+    issue_contents,
     issue_milestones,
     next_step_task,
     setup_tasks,
@@ -82,18 +84,17 @@ def _prepare(issue, today):
     for article in articles:
         article.outlook = article_outlook(article, issue, today)
         article.readers = article_readers(article)
-    # Le sommaire suit l'ordre des sections ; les articles sans section viennent à la fin.
-    issue.contents = sorted(
-        articles, key=lambda a: (a.section is None, a.section.order if a.section else 0)
-    )
-    issue.has_sections = any(a.section for a in articles)
+        article.icon = article_icon(article)
+    sections = list(issue.sections.all())
+    issue.has_sections = bool(sections)
+    issue.contents = issue_contents(sections, articles)
 
 
 def build_home(journal) -> dict:
     today = timezone.localdate()
     issues = list(
         journal.issues.filter(state__in=Issue.ACTIVE_STATES)
-        .prefetch_related(Prefetch("articles", queryset=articles_with_reviews()))
+        .prefetch_related("sections", Prefetch("articles", queryset=articles_with_reviews()))
         .order_by(F("planned_publication_date").asc(nulls_last=True), "pk")
     )
     assign_colors(journal, issues)
