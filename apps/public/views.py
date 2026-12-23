@@ -20,6 +20,13 @@ def landing(request):
     return render(request, "public/landing.html")
 
 
+def presentation(request):
+    """La page publique pour une personne connectée, que l'accueil mène à ses revues."""
+    if not request.user.is_authenticated:
+        return redirect("home")
+    return landing(request)
+
+
 class AccessRequestView(View):
     template_name = "public/access_request.html"
 

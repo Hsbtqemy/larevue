@@ -31,6 +31,24 @@ class TestLanding:
         assert URL in content
         assert reverse("account_login") in content
 
+    def test_member_sees_public_page_and_way_back(self, client, user, membership):
+        client.force_login(user)
+        response = client.get(reverse("public:presentation"))
+        assert response.status_code == 200
+        content = response.content.decode()
+        assert "Revenir à mon espace" in content
+        assert reverse("account_login") not in content
+
+    def test_visitor_is_sent_to_home(self, client):
+        response = client.get(reverse("public:presentation"))
+        assert response.status_code == 302
+        assert response["Location"] == reverse("home")
+
+    def test_menu_links_to_public_page(self, client, user, membership):
+        client.force_login(user)
+        url = reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
+        assert reverse("public:presentation") in client.get(url).content.decode()
+
 
 @pytest.mark.django_db
 class TestAccessRequest:
