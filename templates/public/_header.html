@@ -1,0 +1,5 @@
+<header class="pub-header">
+  <a class="pub-brand" href="{% url 'home' %}"><span aria-hidden="true">É</span>Edito</a>
+  <a href="{% url 'account_login' %}">Se connecter</a>
+  {% if show_cta %}<a class="pub-btn pub-btn--light" href="{% url 'public:access_request' %}">Demander un accès</a>{% endif %}
+</header>

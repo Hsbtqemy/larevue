@@ -1,0 +1,17 @@
+{% extends "public/base.html" %}
+
+{% block title %}Demande envoyée, Edito{% endblock %}
+
+{% block main %}
+<div class="pub pub-form-page">
+  <div class="pub-wrap">
+    {% include "public/_header.html" %}
+    <main class="pub-done">
+      <h1>Merci, votre demande est enregistrée</h1>
+      <p>Nous vous répondrons à l'adresse e-mail que vous avez indiquée.</p>
+      <a class="pub-btn" href="{% url 'home' %}">Revenir à l'accueil</a>
+    </main>
+  </div>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

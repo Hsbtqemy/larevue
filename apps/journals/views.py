@@ -19,6 +19,7 @@ from apps.issues.models import Issue
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
 from apps.journals.models import Journal, JournalDocument, Membership
 from apps.journals.todo import build_todo
+from apps.public.views import landing
 from apps.reviews.models import ReviewRequest
 
 
@@ -62,7 +63,9 @@ def _get_journal_document_or_404(request, doc_id):
         raise Http404
 
 
-class HomeView(LoginRequiredMixin, TemplateView):
+class HomeView(TemplateView):
+    """Page publique pour les visiteurs, choix de la revue une fois connecté."""
+
     template_name = "home.html"
 
     def _get_journals(self):
@@ -76,6 +79,8 @@ class HomeView(LoginRequiredMixin, TemplateView):
         return self._journals
 
     def get(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return landing(request)
         journals = self._get_journals()
         if len(journals) == 1:
             return redirect("journal_dashboard", slug=journals[0].slug)

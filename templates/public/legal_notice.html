@@ -1,0 +1,25 @@
+{% extends "public/base.html" %}
+
+{% block title %}Mentions légales, Edito{% endblock %}
+
+{% block main %}
+<div class="pub pub-text-page">
+  <div class="pub-wrap">
+    {% include "public/_header.html" %}
+    <main class="pub-text">
+      <h1>Mentions légales</h1>
+
+      <h2>Éditeur</h2>
+      <p>Edito est édité par Hugo Semilly, à titre non professionnel. Hugo Semilly est aussi responsable de la publication.</p>
+      <p>Contact : {% include "public/_contact.html" %}</p>
+
+      <h2>Hébergeur</h2>
+      <p>Infomaniak Network SA<br>Rue Eugène-Marziano 25<br>1227 Les Acacias, Genève, Suisse<br><a href="https://www.infomaniak.com/fr">infomaniak.com</a></p>
+
+      <h2>Contenus déposés dans Edito</h2>
+      <p>Les articles, relectures et images déposés par les équipes restent la propriété de leurs auteurs. Ils ne sont pas publiés sur ce site.</p>
+    </main>
+  </div>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

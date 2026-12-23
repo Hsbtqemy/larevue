@@ -1,0 +1,85 @@
+{% extends "public/base.html" %}
+
+{% block title %}Edito, suivre ses numéros de la proposition à la parution{% endblock %}
+
+{% block main %}
+<div class="pub">
+  <div class="pub-hero">
+    <div class="pub-wrap">
+      {% include "public/_header.html" with show_cta=True %}
+      <h1>Suivez vos numéros, de&nbsp;la&nbsp;proposition à&nbsp;la&nbsp;parution</h1>
+      <p>Edito aide les petites équipes éditoriales à savoir où en est chaque article, qui doit agir et pour quand.</p>
+      <a class="pub-btn" href="{% url 'public:access_request' %}">Demander un accès</a>
+      <div class="pub-covers">
+        {% include "public/_cover.html" with cover="frontieres" %}
+        {% include "public/_cover.html" with cover="marges" %}
+        {% include "public/_cover.html" with cover="silence" %}
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section class="pub-wrap pub-example" aria-label="Exemple de numéro">
+      <div class="pub-example-head">
+        <div class="pub-num" aria-hidden="true">14</div>
+        <div>
+          <h2>Traduire le silence</h2>
+          <p class="pub-soft">Exemple de numéro en cours, de novembre à avril</p>
+        </div>
+      </div>
+      <ol class="pub-steps">
+        <li class="is-done"><strong>Articles</strong><span>12 nov.</span></li>
+        <li class="is-late"><strong>Relectures</strong><span>18 déc.</span></li>
+        <li><strong>V2</strong><span>26 janv.</span></li>
+        <li><strong>Vérification</strong><span>2 mars</span></li>
+        <li><strong>Envoi</strong><span>22 mars</span></li>
+        <li><strong>Parution</strong><span>21 avr.</span></li>
+      </ol>
+    </section>
+
+    <section class="pub-features" aria-label="Ce que fait Edito">
+      <div>
+        <svg viewBox="0 0 300 210" aria-hidden="true"><path d="M0 105A105 105 0 01105 0v105zM116 210a94 94 0 0194-94v94z" fill="#2d231a"/><path d="M0 116h105v94H0z" fill="#b2482b"/><circle cx="162" cy="52" r="46" fill="#fbf8f1"/><circle cx="256" cy="158" r="40" fill="#fbf8f1"/></svg>
+        <h3>Les échéances</h3>
+        <p>Chaque numéro a son calendrier. Edito signale les retards et envoie les rappels aux relecteurs.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 300 210" aria-hidden="true"><path d="M0 0h140v180H0z" fill="#8d9a5c"/><path d="M58 16h140v180H58z" fill="#c7cf9f"/><path d="M116 30h140v180H116z" fill="#fbf8f1"/><path d="M136 56h70v12h-70zM136 84h100v6H136zM136 100h100v6H136zM136 116h86v6h-86zM136 132h100v6H136zM136 148h60v6h-60z" fill="#5b6831"/></svg>
+        <h3>Les versions</h3>
+        <p>Chaque version d'un article est conservée au même endroit, avec les notes de l'équipe.</p>
+      </div>
+      <div>
+        <svg viewBox="0 0 300 210" aria-hidden="true"><defs><clipPath id="avis"><circle cx="90" cy="100" r="88"/></clipPath></defs><path d="M30 160l-14 50 60-24zM90 12a88 88 0 100 176 88 88 0 000-176z" fill="#fbf8f1"/><path d="M240 168l24 42-62-22z" fill="#e0a53a"/><circle cx="196" cy="112" r="76" fill="#e0a53a"/><circle cx="196" cy="112" r="76" fill="#2d231a" clip-path="url(#avis)"/></svg>
+        <h3>Les relectures</h3>
+        <p>Chaque relecteur a son espace&nbsp;: il télécharge l'article et dépose son avis. La relecture à l'aveugle est possible.</p>
+      </div>
+    </section>
+
+    <section class="pub-wrap pub-who">
+      <div class="pub-shelf">
+        {% include "public/_cover.html" with cover="frontieres" %}
+        {% include "public/_cover.html" with cover="paysages" %}
+        {% include "public/_cover.html" with cover="marges" %}
+      </div>
+      <div>
+        <h2>Pour une revue, un livre collectif ou des actes</h2>
+        <p>Edito est fait pour les équipes qui coordonnent des auteurs et des relecteurs, souvent à côté d'un autre métier.</p>
+        <p>Il ne fait ni la mise en page ni la publication en ligne&nbsp;: son travail s'arrête quand le numéro part chez l'éditeur.</p>
+      </div>
+    </section>
+
+    <section class="pub-start">
+      <div class="pub-wrap">
+        <h2>Commencer</h2>
+        <ol>
+          <li><span class="pub-num" aria-hidden="true">1</span>Décrivez votre revue ou votre projet en quelques lignes.</li>
+          <li><span class="pub-num" aria-hidden="true">2</span>Nous vous répondons et ouvrons votre espace.</li>
+          <li><span class="pub-num" aria-hidden="true">3</span>Vous invitez votre équipe et vos relecteurs.</li>
+        </ol>
+        <a class="pub-btn pub-btn--light" href="{% url 'public:access_request' %}">Demander un accès</a>
+      </div>
+    </section>
+  </main>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

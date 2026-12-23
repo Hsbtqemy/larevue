@@ -1,0 +1,47 @@
+{% extends "public/base.html" %}
+
+{% block title %}Données personnelles, Edito{% endblock %}
+
+{% block main %}
+<div class="pub pub-text-page">
+  <div class="pub-wrap">
+    {% include "public/_header.html" %}
+    <main class="pub-text">
+      <h1>Données personnelles</h1>
+      <p>Hugo Semilly est responsable des données recueillies par ce site. Contact : {% include "public/_contact.html" %}</p>
+
+      <h2>Si vous demandez un accès</h2>
+      <p>Le formulaire recueille votre nom, votre adresse e-mail, le nom de votre projet et votre message. Ils servent à étudier votre demande et à vous répondre, à votre initiative, avant l'ouverture éventuelle d'un espace. Tous les champs sont nécessaires. La base légale est l'exécution de mesures précontractuelles prises à votre demande.</p>
+      <p>Votre demande est conservée le temps de la traiter, puis un an au plus si elle n'aboutit pas.</p>
+
+      <h2>Si vous utilisez Edito</h2>
+      <p>Edito enregistre votre nom, votre adresse e-mail, vos fichiers, vos avis et vos notes, ainsi que la date de certaines actions. Ils servent à faire fonctionner le service que vous utilisez : la base légale est l'exécution de ce service.</p>
+      <p>Ces informations sont conservées tant que votre compte ou l'espace de votre équipe existe.</p>
+
+      <h2>Si une équipe vous a inscrit</h2>
+      <p>Une équipe éditoriale peut noter dans Edito le nom, l'adresse e-mail et l'affiliation des auteurs et des relecteurs avec qui elle travaille, pour suivre ses numéros. Chaque équipe décide des personnes qu'elle inscrit. La base légale est l'intérêt légitime de l'équipe à suivre son travail éditorial. Vous pouvez vous adresser à elle, ou écrire à l'adresse ci-dessus.</p>
+
+      <h2>Qui voit ces données</h2>
+      <p>Les membres d'une équipe voient les données de leur propre espace. L'administrateur du site peut accéder à l'ensemble pour assurer son fonctionnement. Les données ne sont ni vendues ni utilisées pour de la publicité.</p>
+      <p>Trois prestataires interviennent :</p>
+      <ul>
+        <li>Infomaniak, en Suisse, héberge le site et envoie les e-mails. La Commission européenne reconnaît que la Suisse protège suffisamment les données personnelles.</li>
+        <li>Backblaze, société américaine, conserve les sauvegardes.</li>
+        <li>Google fournit les polices de caractères et reçoit pour cela l'adresse IP de votre appareil.</li>
+      </ul>
+
+      <h2>Sauvegardes et journaux techniques</h2>
+      <p>Le site est sauvegardé chaque jour. Une donnée effacée du site peut donc rester un temps dans une sauvegarde.</p>
+      <p>Le serveur note les pages consultées et l'adresse IP de l'appareil, pour la sécurité et le dépannage.</p>
+
+      <h2>Cookies</h2>
+      <p>Edito utilise seulement les cookies nécessaires à la connexion et à la sécurité des formulaires. Vos préférences d'affichage restent dans votre navigateur. Il n'y a pas de mesure d'audience.</p>
+
+      <h2>Vos droits</h2>
+      <p>Vous pouvez demander à consulter, corriger ou effacer vos données, à en limiter l'usage, à vous y opposer ou à en recevoir une copie. Écrivez à {% include "public/_contact.html" %}</p>
+      <p>Si la réponse ne vous convient pas, vous pouvez adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
+    </main>
+  </div>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

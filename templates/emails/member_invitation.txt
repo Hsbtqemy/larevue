@@ -1,0 +1,11 @@
+{% extends "emails/base.txt" %}
+{% block body %}{% autoescape off %}
+Bonjour {{ member_name }},
+
+{{ inviter_name }} vous invite à rejoindre l'équipe {{ journal.noun_of }} {{ journal_name }} sur Edito.
+
+Pour choisir votre mot de passe, cliquez sur ce lien :
+{{ activation_url }}
+
+Ce lien est valable 7 jours. Si vous n'attendiez pas cet email, vous pouvez l'ignorer.
+{% endautoescape %}{% endblock %}

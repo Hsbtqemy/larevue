@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 def send_template_email(
-    to: str, subject: str, template_base: str, context: dict, *, journal=None
+    to: str, subject: str, template_base: str, context: dict, *, journal=None, reply_to=None
 ) -> None:
     """Envoie un email HTML + texte brut à partir d'un nom de template de base."""
     context.setdefault("site_url", settings.SITE_URL)
@@ -21,9 +21,52 @@ def send_template_email(
         from_email = settings.DEFAULT_FROM_EMAIL
     txt = render_to_string(f"emails/{template_base}.txt", context)
     html = render_to_string(f"emails/{template_base}.html", context)
-    msg = EmailMultiAlternatives(subject, txt, from_email, [to])
+    msg = EmailMultiAlternatives(
+        subject, txt, from_email, [to], reply_to=[reply_to] if reply_to else None
+    )
     msg.attach_alternative(html, "text/html")
     msg.send()
+
+
+def send_access_request(access_request) -> None:
+    """Transmet une demande d'accès ; « Répondre » écrit directement à la personne."""
+    send_template_email(
+        to=settings.ACCESS_REQUEST_EMAIL,
+        subject=f"Demande d'accès : {access_request.project_name}",
+        template_base="access_request",
+        context={"journal_name": "Edito", "access_request": access_request},
+        reply_to=access_request.email,
+    )
+
+
+def send_member_invitation(*, user, journal, inviter_name: str, activation_url: str) -> None:
+    send_template_email(
+        to=user.email,
+        subject=f"Invitation à rejoindre l'équipe — {journal.name}",
+        template_base="member_invitation",
+        context={
+            "journal_name": journal.name,
+            "journal": journal,
+            "member_name": user.get_full_name() or user.email,
+            "inviter_name": inviter_name,
+            "activation_url": activation_url,
+        },
+    )
+
+
+def send_member_added(*, user, journal, inviter_name: str, dashboard_url: str) -> None:
+    send_template_email(
+        to=user.email,
+        subject=f"Vous faites maintenant partie de l'équipe — {journal.name}",
+        template_base="member_added",
+        context={
+            "journal_name": journal.name,
+            "journal": journal,
+            "member_name": user.get_full_name() or user.email,
+            "inviter_name": inviter_name,
+            "dashboard_url": dashboard_url,
+        },
+    )
 
 
 def send_reviewer_invitation(

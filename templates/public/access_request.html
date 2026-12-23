@@ -1,0 +1,33 @@
+{% extends "public/base.html" %}
+
+{% block title %}Demander un accès à Edito{% endblock %}
+
+{% block main %}
+<div class="pub pub-form-page">
+  <div class="pub-wrap">
+    {% include "public/_header.html" %}
+    <main class="pub-form-grid">
+      <div class="pub-form-intro">
+        <h1>Demander un accès</h1>
+        <p>Présentez votre équipe en quelques lignes. Nous vous répondrons par e-mail.</p>
+      </div>
+      <form class="pub-form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<p class="pub-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+        {% include "public/_field.html" with field=form.name %}
+        {% include "public/_field.html" with field=form.email %}
+        {% include "public/_field.html" with field=form.kind %}
+        {% include "public/_field.html" with field=form.project_name %}
+        {% include "public/_field.html" with field=form.message %}
+        <div class="pub-trap" aria-hidden="true">
+          <label for="id_website">Ne pas remplir</label>
+          <input type="text" name="website" id="id_website" tabindex="-1" autocomplete="off">
+        </div>
+        <button class="pub-btn" type="submit">Envoyer la demande</button>
+        <p class="pub-soft" style="font-size:16px">Vos réponses servent uniquement à traiter votre demande. <a href="{% url 'public:privacy' %}">En savoir plus sur vos données</a>.</p>
+      </form>
+    </main>
+  </div>
+  {% include "public/_footer.html" %}
+</div>
+{% endblock %}

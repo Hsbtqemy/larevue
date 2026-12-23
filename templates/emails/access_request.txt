@@ -1,0 +1,9 @@
+{% extends "emails/base.txt" %}
+{% block body %}{% autoescape off %}
+Demande d'accès : {{ access_request.project_name }}
+{{ access_request.get_kind_display }}, demande de {{ access_request.name }} ({{ access_request.email }}).
+
+{{ access_request.message }}
+
+Répondez à cet email pour écrire directement à {{ access_request.name }}.
+{% endautoescape %}{% endblock %}
