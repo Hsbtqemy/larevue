@@ -21,7 +21,7 @@
       <section aria-label="Identité">
           <div class="inline-field"
                x-data="inlineEdit('{{ request.user.first_name|escapejs }}', '{{ patch_url }}', 'first_name')">
-            <label>Prénom</label>
+            <span class="inline-label">Prénom</span>
             <template x-if="!editing">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
@@ -31,6 +31,8 @@
             <template x-if="editing">
               <div class="inline-edit">
                 <input x-ref="inputText"
+                       aria-label="Prénom"
+                       aria-describedby="erreur-prenom"
                        type="text"
                        x-model="draft"
                        @blur="commit()"
@@ -38,12 +40,12 @@
                        @keydown.escape.prevent="cancel()">
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error"></span>
+            <span x-show="error" id="erreur-prenom" role="alert" class="form-msg err" x-text="error"></span>
           </div>
 
           <div class="inline-field"
                x-data="inlineEdit('{{ request.user.last_name|escapejs }}', '{{ patch_url }}', 'last_name')">
-            <label>Nom</label>
+            <span class="inline-label">Nom</span>
             <template x-if="!editing">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
@@ -53,6 +55,8 @@
             <template x-if="editing">
               <div class="inline-edit">
                 <input x-ref="inputText"
+                       aria-label="Nom"
+                       aria-describedby="erreur-nom"
                        type="text"
                        x-model="draft"
                        @blur="commit()"
@@ -60,12 +64,12 @@
                        @keydown.escape.prevent="cancel()">
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error"></span>
+            <span x-show="error" id="erreur-nom" role="alert" class="form-msg err" x-text="error"></span>
           </div>
 
           <div class="inline-field"
                x-data="inlineEdit('{{ request.user.email|escapejs }}', '{{ patch_url }}', 'email', 'text', [], true)">
-            <label>Adresse e-mail</label>
+            <span class="inline-label">Adresse e-mail</span>
             <template x-if="!editing && !confirming">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
@@ -75,6 +79,8 @@
             <template x-if="editing && !confirming">
               <div class="inline-edit">
                 <input x-ref="inputText"
+                       aria-label="Adresse e-mail"
+                       aria-describedby="erreur-email"
                        type="text"
                        inputmode="email"
                        x-model="draft"
@@ -97,7 +103,7 @@
                 </div>
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error"></span>
+            <span x-show="error" id="erreur-email" role="alert" class="form-msg err" x-text="error"></span>
           </div>
 
       </section>

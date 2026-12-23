@@ -20,7 +20,7 @@
 
   <div class="field">
     <label for="id_author_name">Auteur·ice, facultatif</label>
-    {% include "partials/_contact_autocomplete.html" with search_url=author_search_url id_field="author_id" name_field="author_name" input_id="id_author_name" initial_id="" initial_name="" placeholder="Nom ou affiliation…" create_url=author_create_url %}
+    {% include "partials/_contact_autocomplete.html" with search_url=author_search_url id_field="author_id" name_field="author_name" input_id="id_author_name" initial_id=form.data.author_id initial_name=form.data.author_name placeholder="Nom ou affiliation…" create_url=author_create_url %}
   </div>
 </div>
 
