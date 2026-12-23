@@ -52,6 +52,7 @@
           <li><a href="{% url 'accounts:mes_relectures' %}"{% if tab == "mes_relectures" %} aria-current="page"{% endif %}>Mes relectures</a></li>
           <li><a href="{% url 'accounts:profile' %}">Mon profil</a></li>
           <li><button type="button" @click="open = false; $store.nav.close(); setTimeout(() => $dispatch('open-prefs'))">Affichage</button></li>
+          <li><a href="{% url 'public:presentation' %}">Page publique</a></li>
           <li class="top-logout">
             <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
           </li>
