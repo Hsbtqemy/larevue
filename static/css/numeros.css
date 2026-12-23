@@ -431,10 +431,8 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 .my-review-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 20px; width: 340px; }
 .verdicts { margin: 0; padding: 0; border: 0; }
 .verdicts .check-label { padding: 7px 0; }
-.profile, .chooser { max-width: 780px; }
-.profile .rule, .chooser .rule { margin-bottom: 0; }
-.chooser .rows .row { min-height: 56px; font: 500 18px/1.3 var(--font-display); }
-.chooser .row-end { font: 13.5px/1.3 var(--font-ui); }
+.profile { max-width: 780px; }
+.profile .rule { margin-bottom: 0; }
 .profile .rows + p { margin-top: 14px; }
 
 @media (max-width: 1100px) {
@@ -462,3 +460,21 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
   .add-row .btn { flex: none; }
   .inline-form { justify-content: flex-start; }
 }
+
+/* Accueil : choisir sa revue */
+.pick { width: 100%; max-width: 688px; margin: 0 auto; padding: clamp(32px, 9vh, 96px) 24px 60px; }
+.pick h1 { font-size: 36px; line-height: 1.15; }
+.pick h1 + p { margin: 6px 0 0; font-size: 17px; }
+.pick section { margin-top: 36px; }
+.pick h2 { font: 600 14px/1.4 var(--font-ui); letter-spacing: 0; color: var(--ink-muted); }
+.pick ul { display: grid; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+.pick li a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 20px; align-items: center; padding: 20px 24px; border: 1px solid var(--line-strong); border-radius: 3px; text-decoration: none; transition: background 120ms, border-color 120ms; }
+.pick li a:hover { border-color: var(--ink); background: var(--bg-sunken); }
+.pick-name { font: 500 24px/1.2 var(--font-display); overflow-wrap: anywhere; }
+.pick-state { grid-row: 2; color: var(--ink-muted); }
+.pick li svg { grid-area: 1 / 3 / 3; }
+.pick-numbers { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; grid-area: 1 / 2 / 3; max-width: 230px; }
+.pick-numbers .number { min-width: 40px; height: 40px; font-size: 19px; }
+@media (max-width: 767px) { .pick li a { padding: 16px; } .pick-numbers { grid-area: 3 / 1 / 4 / 3; justify-content: flex-start; margin-top: 8px; } }
+.pick-more { margin: 36px 0 0; color: var(--ink-muted); }
+.pick-more a { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }

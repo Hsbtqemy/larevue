@@ -1,6 +1,10 @@
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
+from apps.articles.models import Article
 from apps.issues.models import Issue
 from apps.journals.models import Journal, Membership
 
@@ -59,6 +63,32 @@ class TestHomeView:
         response = client.get(reverse("home"))
         content = response.content.decode()
         assert Issue.State.UNDER_REVIEW.label in content
+
+    def test_finished_project_shows_its_state(self, client, user, membership):
+        project = Journal.objects.create(name="Mon projet", kind=Journal.Kind.STANDALONE)
+        Issue.objects.create(
+            journal=project, number="1", thematic_title="Mon livre", editor_name="Moi",
+            state=Issue.State.PUBLISHED,
+        )
+        Membership.objects.create(user=user, journal=project)
+        client.force_login(user)
+        content = client.get(reverse("home")).content.decode()
+        assert Issue.State.PUBLISHED.label in content
+
+    def test_journal_shows_running_issues_and_lateness(self, client, user, membership, issue):
+        other = Journal.objects.create(name="Autre revue")
+        Membership.objects.create(user=user, journal=other)
+        Issue.objects.filter(pk=issue.pk).update(
+            state=Issue.State.IN_REVIEW,
+            deadline_reviews=timezone.localdate() - timedelta(days=3),
+        )
+        Article.objects.create(issue=issue, title="Un article")
+        client.force_login(user)
+        content = client.get(reverse("home")).content.decode()
+        assert "1 numéro en cours" in content
+        assert "Aucun numéro en cours" in content
+        assert "1 retard" in content
+        assert "swatch" not in content
 
 
 # ------------------------------------------------------------------ #
