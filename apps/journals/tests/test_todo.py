@@ -332,6 +332,14 @@ class TestReadableHome:
         assert "Créer un numéro" not in page.content.decode()
         assert "Nouvel article" not in page.content.decode()
 
+    def test_long_presentation_unfolds(self, client, user, membership, running_issue):
+        client.force_login(user)
+        url = reverse("journal_dashboard", args=[membership.journal.slug])
+        _set(running_issue, description="Un argumentaire court.")
+        assert "Lire la suite" not in client.get(url).content.decode()
+        _set(running_issue, description="mot " * 60)
+        assert "Lire la suite" in client.get(url).content.decode()
+
 
 @pytest.mark.parametrize(
     ("days", "words"),

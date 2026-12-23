@@ -1,0 +1,9 @@
+{# La présentation du numéro ; un texte long se déplie sur place. Contexte : issue, words (nombre de mots visibles) #}
+{% if issue.description|wordcount > words %}
+<details class="presentation">
+  <summary><span class="presentation-short">{{ issue.description|truncatewords:words }}</span> <span class="link presentation-more">Lire la suite</span><span class="link presentation-less">Réduire</span></summary>
+  <p>{{ issue.description|linebreaksbr }}</p>
+</details>
+{% else %}
+<p class="presentation">{{ issue.description|linebreaksbr }}</p>
+{% endif %}

@@ -57,6 +57,7 @@
         <p class="issue-band-state"><strong>{{ issue.words }}</strong>{% if issue.days_late %}<br>{{ issue.days_late|duration }} de retard{% endif %}</p>
       </header>
       <div class="issue-body">
+        <div class="issue-side">
         {% if issue.state != issue.State.UNDER_REVIEW %}
         <section class="issue-path" aria-label="Étapes de {{ issue.thematic_title }}">
           <div class="rule"><h3>Étapes</h3><a class="link" href="{{ issue_url }}#modifier">Modifier les dates</a></div>
@@ -72,6 +73,11 @@
           </ol>
         </section>
         {% endif %}
+        <section aria-label="Présentation de {{ issue.thematic_title }}">
+          <div class="rule"><h3>Présentation</h3><a class="link" href="{{ issue_url }}#modifier">{% if issue.description %}Modifier{% else %}Ajouter{% endif %}</a></div>
+          {% if issue.description %}{% include "issues/_presentation.html" with words=35 %}{% endif %}
+        </section>
+        </div>
         <section class="contents" aria-label="Sommaire de {{ issue.thematic_title }}">
           <div class="rule"><h3>Sommaire</h3><a class="link" href="{% url 'articles:create' slug=journal.slug issue_id=issue.pk %}">Ajouter un article</a></div>
           {% if issue.contents %}

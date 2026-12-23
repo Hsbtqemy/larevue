@@ -221,6 +221,9 @@ document.addEventListener('DOMContentLoaded', function () {
     {% if number_conflict %}
     <p class="notice" role="note">Un autre numéro en cours porte aussi le numéro {{ issue.number }}. <button type="button" class="link" @click="openModal('em-number')">Corriger</button></p>
     {% endif %}
+    {% if issue.description %}
+    <section class="issue-intro"><h2>Présentation</h2>{% include "issues/_presentation.html" with words=60 %}</section>
+    {% endif %}
     <header class="split-head">
       <h2>{% if articles %}{{ articles|length }} article{{ articles|length|pluralize }}{% else %}Articles{% endif %}</h2>
       {% if is_editable %}
@@ -267,10 +270,6 @@ document.addEventListener('DOMContentLoaded', function () {
     </div>
     {% else %}
     <p class="muted split-empty">Pas encore d'article dans ce numéro.</p>
-    {% endif %}
-
-    {% if issue.description %}
-    <section class="split-section"><h2>Présentation</h2><p class="issue-text">{{ issue.description|linebreaksbr }}</p></section>
     {% endif %}
 
     {% include "partials/_documents_panel.html" %}

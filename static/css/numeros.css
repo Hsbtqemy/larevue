@@ -80,9 +80,18 @@ span.row-end { font-size: 13.5px; }
 .issue-band p { margin: 7px 0 0; font-size: 14px; }
 .issue-band .issue-band-state { flex: none; max-width: 230px; margin: 0; padding: 25px 24px 20px 0; font-size: 14.5px; line-height: 1.45; text-align: right; }
 .issue-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px 40px; align-items: start; padding: 24px; }
-.issue-body > :only-child { grid-column: 1 / -1; }
+.issue-side { display: grid; gap: 28px; min-width: 0; }
 .issue-body .rule h3 { font-size: 18px; line-height: 1.2; }
 .issue-body .rule .link { font-size: 14px; }
+.presentation { margin: 10px 0 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.presentation p { margin: 0 0 6px; }
+.presentation summary { list-style: none; cursor: pointer; }
+.presentation summary::-webkit-details-marker { display: none; }
+.presentation .link { white-space: nowrap; }
+.presentation[open] { display: flex; flex-direction: column-reverse; }
+.presentation[open] :is(.presentation-short, .presentation-more), .presentation:not([open]) .presentation-less { display: none; }
+.issue-intro { max-width: 76ch; margin-bottom: 30px; }
+.issue-intro h2 { font-size: 18px; }
 .path { margin: 0; padding: 0; list-style: none; }
 .path li { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--ink-muted); font-size: 14px; }
 .path li + li { border-top: 1px solid var(--line); }
@@ -189,7 +198,6 @@ span.row-end { font-size: 13.5px; }
 .split-empty { padding: 14px 0; border-top: 1px solid var(--line); }
 .split-section { margin-top: 32px; }
 .split-section > h2, .doc-summary-title { font: 500 18px/1.25 var(--font-display); }
-.issue-text { max-width: 70ch; margin: 8px 0 0; }
 .notice { margin: 0 0 20px; padding: 0 0 12px; border-bottom: 3px solid var(--late); }
 
 .article-cols, .article-row { display: grid; grid-template-columns: minmax(0, 39fr) minmax(0, 22fr) minmax(0, 39fr); gap: 0 20px; align-items: center; }
