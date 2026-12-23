@@ -438,15 +438,24 @@ def article_counts(articles) -> list[dict]:
     """Nombre d'articles à chaque étape. Une étape finie prend un libellé au passé."""
     groups = [
         ("Articles attendus", "Articles reçus", {_A.PENDING}),
-        ("Reçus", "Envoyés en relecture", {_A.RECEIVED}),
+        ("À faire relire", "Envoyés en relecture", {_A.RECEIVED}),
         ("En relecture", "Relus", {_A.IN_REVIEW, _A.REVIEWS_RECEIVED}),
         ("En V2", "V2 reçues", {_A.IN_AUTHOR_REVISION, _A.REVISED}),
         ("Validés", "", {_A.VALIDATED}),
     ]
+    # Un article dont la relecture est demandée est déjà « en relecture », même si son
+    # état n'a pas été changé à la main.
+    states_now = [
+        _A.IN_REVIEW
+        if a.state == _A.RECEIVED
+        and any(r.state in (_R.SENT, _R.RECEIVED) for r in a.review_requests.all())
+        else a.state
+        for a in articles
+    ]
     rows = []
     is_past = bool(articles)
     for label, past_label, states in groups:
-        count = sum(a.state in states for a in articles)
+        count = sum(state in states for state in states_now)
         is_past = is_past and not count and bool(past_label)
         rows.append({"label": past_label if is_past else label, "count": count, "is_past": is_past})
     return rows

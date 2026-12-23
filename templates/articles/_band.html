@@ -4,7 +4,7 @@
      hx-get="{{ request.path }}" hx-select="#article-band" hx-trigger="article-changed from:body" hx-swap="outerHTML" hx-disinherit="*">
   {% for review in due_reviews %}{% include "articles/_reminder_banner.html" %}{% endfor %}
   <div class="band-row">
-    <p>{% if band.transition == "" and article.state == "validated" %}{% icon "check" 18 %} {% endif %}{{ band.sentence }}{% if band.days_late and not due_reviews %}, <span class="late">{{ band.days_late }} jour{{ band.days_late|pluralize }} de retard</span>{% endif %}</p>
+    <p>{% if band.transition == "" and article.state == "validated" %}{% icon "check" 18 %} {% endif %}{{ band.sentence }}{% if band.days_late and not due_reviews %}, <span class="late">{{ band.days_late|duration }} de retard</span>{% endif %}</p>
     <div class="band-actions">
       {% for spec in other_transitions %}{% include "partials/_transition_confirm_modal.html" with trigger_cls="link" %}{% endfor %}
       {% if band.action == "upload" %}

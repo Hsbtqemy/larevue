@@ -12,8 +12,10 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.articles.models import Article, ArticleVersion
+from apps.core.templatetags.edito import duration
 from apps.issues.models import Issue
 from apps.issues.palette import _colors_from_image, journal_colors
+from apps.journals.models import Journal
 from apps.journals.todo import build_home
 from apps.reviews.models import ReviewRequest
 
@@ -271,3 +273,33 @@ def test_neighbours_have_different_colors(journal):
         )
     colors = list(journal_colors(journal).values())
     assert all(a != b for a, b in zip(colors, colors[1:], strict=False))
+
+
+@pytest.mark.django_db
+class TestReadableHome:
+    def test_requested_review_counts_as_in_review(self, journal, late_review, received_article):
+        _set(late_review.article, state=A.RECEIVED)
+
+        shown, = build_home(journal)["running_issues"]
+
+        counts = {row["label"]: row["count"] for row in shown.counts}
+        assert counts["À faire relire"] == 1
+        assert counts["En relecture"] == 1
+
+    def test_empty_project_is_not_called_a_number(self, client, user, membership):
+        _set(membership.journal, kind=Journal.Kind.STANDALONE)
+        client.force_login(user)
+
+        page = client.get(reverse("journal_dashboard", args=[membership.journal.slug]))
+
+        assert "Décrire le projet" in page.content.decode()
+        assert "Créer un numéro" not in page.content.decode()
+        assert "Nouvel article" not in page.content.decode()
+
+
+@pytest.mark.parametrize(
+    ("days", "words"),
+    [(1, "1 jour"), (59, "59 jours"), (209, "6 mois"), (244, "8 mois"), (800, "2 ans")],
+)
+def test_duration(days, words):
+    assert duration(days) == words

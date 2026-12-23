@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
             {% if step.remaining %}<span>{{ step.remaining }}</span>{% else %}{% icon "check" 18 %}<span class="visually-hidden">fait</span>{% endif %}
           {% elif step.field and is_editable %}
             <button type="button" @click="openModal('em-{{ step.field }}')" title="Changer la date">
-              {% if step.days_late %}<span class="late">{{ step.days_late }} jour{{ step.days_late|pluralize }} de retard</span>{% elif step.date %}{{ step.date|date_tiny }}{% else %}date à fixer{% endif %}
+              {% if step.days_late %}<span class="late">{{ step.days_late|duration }} de retard</span>{% elif step.date %}{{ step.date|date_tiny }}{% else %}date à fixer{% endif %}
             </button>
           {% elif step.field %}<span>{{ step.date|date_tiny }}</span>{% endif %}
         </li>

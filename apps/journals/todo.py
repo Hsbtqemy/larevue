@@ -78,6 +78,7 @@ def _prepare(issue, today):
     issue.words = _STATE_WORDS.get(issue.state, issue.get_state_display())
     issue.due = getattr(issue, STATE_DEADLINE.get(issue.state, ""), None)
     issue.days_late = days_past(issue.due, today)
+    issue.has_articles = bool(articles)
     issue.counts = article_counts(articles)
 
 

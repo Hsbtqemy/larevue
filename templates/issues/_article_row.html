@@ -5,7 +5,7 @@
   <span class="article-status">{{ article.status }}</span>
   <span class="article-tasks">
     {% for task in article.tasks %}
-    <span class="article-task"><span class="box" aria-hidden="true"></span><span>{{ task.label }}{% if task.days_late %}, <span class="late">{{ task.days_late }} jour{{ task.days_late|pluralize }} de retard</span>{% endif %}</span></span>
+    <span class="article-task"><span class="box" aria-hidden="true"></span><span>{{ task.label }}{% if task.days_late %}, <span class="late">{{ task.days_late|duration }} de retard</span>{% endif %}</span></span>
     {% empty %}<span class="muted article-nothing">Rien à faire</span>{% endfor %}
   </span>
 </a>

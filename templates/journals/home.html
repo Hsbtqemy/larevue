@@ -14,15 +14,16 @@
 <div class="app-shell">
   {% include "partials/_topbar.html" with tab="dashboard" %}
 
-  <main class="main home">
+  <main class="main home{% if running_issues|length < 3 %} is-few{% if running_issues|length == 1 %} is-one{% if not projects %} is-single{% endif %}{% endif %}{% endif %}">
     <header class="page-head">
       <h1><span class="phone-only">Accueil</span><span class="desk-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</span></h1>
       <a class="link" href="{% url 'contacts:create' slug=journal.slug %}">Nouveau contact</a>
-      <a class="{% if journal.kind == 'standalone' %}btn primary{% else %}link{% endif %}" href="{% url 'article_create_from_journal' slug=journal.slug %}">Nouvel article</a>
+      {% if running_issues or projects %}<a class="{% if journal.kind == 'standalone' %}btn primary{% else %}link{% endif %}" href="{% url 'article_create_from_journal' slug=journal.slug %}">Nouvel article</a>{% endif %}
       {% if journal.kind != "standalone" %}<a class="btn primary" href="{% url 'issues:create' slug=journal.slug %}">Nouveau numéro</a>{% endif %}
     </header>
 
     {% if running_issues %}
+    <div class="home-body">
     <div class="home-issues{% if projects %} has-projects{% endif %}">
       <h2 class="rule phone-only">{% if journal.kind == "standalone" %}Projet en cours{% else %}Numéros en cours{% endif %}</h2>
       <div class="covers">
@@ -30,12 +31,13 @@
         <article class="cover-card tint-{{ issue.color }}">
           <a class="cover{% if issue.cover_image %} has-image{% endif %}" href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">
             {% if issue.cover_image %}<img src="{{ issue.cover_image.url }}" alt="">{% endif %}
-            {% if journal.kind != "standalone" %}<span class="cover-number{% if issue.number|length > 5 %} is-long{% endif %}">{{ issue.number }}</span>{% endif %}
+            {% if journal.kind != "standalone" %}<span class="cover-number{% if issue.number|length > 3 %} is-long{% endif %}">{{ issue.number }}</span>{% endif %}
             <h2>{{ issue.thematic_title }}</h2>
           </a>
           <div class="cover-info">
             <p class="cover-state">{{ issue.words }}</p>
-            <p>{% if issue.due %}{% if issue.state == issue.State.SENT_TO_PUBLISHER %}parution le{% else %}jusqu'au{% endif %} {{ issue.due|date_words }}{% if issue.days_late %}, <span class="late">{{ issue.days_late }} jour{{ issue.days_late|pluralize }} de retard</span>{% endif %}{% elif issue.state != issue.State.UNDER_REVIEW %}<span class="muted">date à fixer</span>{% endif %}</p>
+            <p>{% if issue.due %}{% if issue.state == issue.State.SENT_TO_PUBLISHER %}Parution prévue le{% elif issue.days_late %}Prévu pour le{% else %}Jusqu'au{% endif %} {{ issue.due|date_words }}{% if issue.days_late %}, <span class="late">{{ issue.days_late|duration }} de retard</span>{% endif %}{% elif issue.state != issue.State.UNDER_REVIEW %}<span class="muted">Date à fixer</span>{% endif %}</p>
+            {% if issue.has_articles %}
             <dl class="counts">
               {% for row in issue.counts %}
               <div class="{% if row.is_past %}is-past{% elif not row.count %}is-zero{% endif %}">
@@ -44,7 +46,10 @@
               </div>
               {% endfor %}
             </dl>
-            <p class="muted cover-foot">{{ issue.editor_name }}{% if issue.planned_publication_date and issue.state != issue.State.SENT_TO_PUBLISHER %}, parution le {{ issue.planned_publication_date|date_words }}{% endif %}</p>
+            {% else %}
+            <p class="cover-empty">Aucun article pour l'instant.</p>
+            {% endif %}
+            <p class="muted cover-foot">{{ issue.editor_name }}{% if issue.planned_publication_date and issue.state != issue.State.SENT_TO_PUBLISHER %}, parution prévue le {{ issue.planned_publication_date|date_words }}{% endif %}</p>
           </div>
         </article>
         {% endfor %}
@@ -98,6 +103,7 @@
         {% else %}<p class="muted rows-empty">Rien n'est attendu pour l'instant.</p>{% endif %}
       </section>
     </div>
+    </div>
 
     {% elif has_past_issues %}
     <p class="home-none muted">Aucun numéro en cours. Les numéros parus sont dans les <a class="link" href="{% url 'journal_archives' slug=journal.slug %}">archives</a>.</p>
@@ -106,8 +112,8 @@
     <section class="start" aria-labelledby="start-title">
       <h2 class="rule" id="start-title">Pour commencer</h2>
       <ul class="rows">
-        <li class="row">{% include "partials/_box.html" %}<span>Créer un numéro&nbsp;: un titre et un responsable suffisent</span><a class="link row-end" href="{% url 'issues:create' slug=journal.slug %}">Créer</a></li>
-        <li class="row">{% include "partials/_box.html" with done=has_team %}<span>Inviter les membres de la rédaction</span><a class="link row-end" href="{% url 'journal_team' slug=journal.slug %}">Inviter</a></li>
+        <li class="row">{% include "partials/_box.html" %}<span>{% if journal.kind == "standalone" %}Décrire le projet{% else %}Créer un numéro{% endif %}&nbsp;: un titre et un responsable suffisent</span><a class="link row-end" href="{% url 'issues:create' slug=journal.slug %}">{% if journal.kind == "standalone" %}Décrire{% else %}Créer{% endif %}</a></li>
+        <li class="row">{% include "partials/_box.html" with done=has_team %}<span>Inviter les membres {% if journal.kind == "standalone" %}du projet{% else %}de la rédaction{% endif %}</span><a class="link row-end" href="{% url 'journal_team' slug=journal.slug %}">Inviter</a></li>
         <li class="row">{% include "partials/_box.html" with done=has_contacts %}<span>Ajouter les auteur·ices et relecteur·ices que vous connaissez</span><a class="link row-end" href="{% url 'contacts:create' slug=journal.slug %}">Ajouter</a></li>
       </ul>
     </section>
