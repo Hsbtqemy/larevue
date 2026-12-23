@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="chaleureuse" data-contrast="normal" data-zoom="normal">
+<html lang="fr" data-theme="chaleureuse" data-contrast="normal" data-zoom="normal"{% if journal.palette and request.resolver_match.app_name != "administration" %} data-palette="{{ journal.palette }}"{% endif %}>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

@@ -148,7 +148,7 @@
         <h2 class="rule" id="journals-title">Mes revues</h2>
         <ul class="rows">
           {% for m in memberships %}
-          <li class="row"><span class="swatch" style="background:var(--accent-{{ m.journal.accent_color }})"></span><span class="row-label"><a href="{% url 'journal_dashboard' slug=m.journal.slug %}"><strong>{{ m.journal.name }}</strong></a></span><span class="row-end muted">{{ m.active_issue_count }} numéro{{ m.active_issue_count|pluralize }} en cours, {{ m.member_count }} membre{{ m.member_count|pluralize }}</span></li>
+          <li class="row"><span class="swatch palette-{{ m.journal.palette }}"></span><span class="row-label"><a href="{% url 'journal_dashboard' slug=m.journal.slug %}"><strong>{{ m.journal.name }}</strong></a></span><span class="row-end muted">{{ m.active_issue_count }} numéro{{ m.active_issue_count|pluralize }} en cours, {{ m.member_count }} membre{{ m.member_count|pluralize }}</span></li>
           {% empty %}<li class="row">Vous n'appartenez à aucune revue.</li>
           {% endfor %}
         </ul>

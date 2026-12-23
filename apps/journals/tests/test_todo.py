@@ -3,6 +3,7 @@ import io
 from unittest.mock import patch
 
 import pytest
+from django.conf import settings
 from django.core import mail
 from django.core.files.base import ContentFile
 from django.db import connection
@@ -14,7 +15,7 @@ from PIL import Image
 from apps.articles.models import Article, ArticleVersion
 from apps.core.templatetags.edito import duration
 from apps.issues.models import Issue, Section
-from apps.issues.palette import _colors_from_image, journal_colors
+from apps.issues.palette import PALETTES, _colors_from_image, journal_colors
 from apps.journals.models import Journal
 from apps.journals.todo import build_home
 from apps.reviews.models import ReviewRequest
@@ -261,18 +262,47 @@ class TestHomePage:
 def test_image_color(rgb, expected):
     buffer = io.BytesIO()
     Image.new("RGB", (60, 40), rgb).save(buffer, "PNG")
-    colors = _colors_from_image(ContentFile(buffer.getvalue(), name="image.png"))
+    colors = _colors_from_image(
+        ContentFile(buffer.getvalue(), name="image.png"), PALETTES["atelier"]
+    )
     assert colors == ([expected] if expected else [])
 
 
 @pytest.mark.django_db
-def test_neighbours_have_different_colors(journal):
+@pytest.mark.parametrize("palette", Journal.Palette.values)
+def test_neighbours_have_different_colors(journal, palette):
+    journal.palette = palette
     for n in range(12):
         Issue.objects.create(
             journal=journal, number=str(n), thematic_title="T", editor_name="E", sort_order=n
         )
     colors = list(journal_colors(journal).values())
     assert all(a != b for a, b in zip(colors, colors[1:], strict=False))
+    assert set(colors) == {f"{palette}-{key}" for key in PALETTES[palette]}
+
+
+@pytest.mark.django_db
+def test_image_color_follows_the_palette(journal):
+    buffer = io.BytesIO()
+    Image.new("RGB", (60, 40), (200, 80, 40)).save(buffer, "PNG")
+    issue = Issue.objects.create(
+        journal=journal, number="1", thematic_title="T", editor_name="E",
+        cover_image=ContentFile(buffer.getvalue(), name="image.png"),
+    )
+    found = []
+    for journal.palette in ("atelier", "rivage", "encre"):
+        found.append(journal_colors(journal)[issue.pk])
+    assert found == ["atelier-brick", "rivage-sand", "encre-1"]
+
+
+def test_every_palette_color_is_in_the_stylesheet():
+    css = (settings.BASE_DIR / "static/css/edito.css").read_text()
+    assert set(PALETTES) == set(Journal.Palette.values)
+    for palette, keys in PALETTES.items():
+        assert f".palette-{palette} " in css
+        for key in keys:
+            assert f"\n.tint-{palette}-{key} " in css
+            assert f'\n[data-theme="sombre"] .tint-{palette}-{key} ' in css
 
 
 @pytest.mark.django_db

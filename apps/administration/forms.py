@@ -10,7 +10,7 @@ User = get_user_model()
 class JournalCreateAdminForm(forms.ModelForm):
     class Meta:
         model = Journal
-        fields = ["name", "slug", "description", "accent_color"]
+        fields = ["name", "slug", "description", "palette"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
         }

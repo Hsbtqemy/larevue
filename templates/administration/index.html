@@ -137,21 +137,7 @@
                         <div class="form-msg err" x-text="fieldErrors('slug').join(', ')"></div>
                       </template>
                     </div>
-                    <div class="field">
-                      <span class="label">Couleur</span>
-                      <div class="accent-picker" x-data="{ accent: '{{ accent_choices.0.0 }}' }">
-                        {% for value, label in accent_choices %}
-                        <button type="button"
-                                class="accent-pick"
-                                :class="{ on: accent === '{{ value }}' }"
-                                @click="accent = '{{ value }}'">
-                          <input type="radio" name="accent_color" value="{{ value }}" :checked="accent === '{{ value }}'" style="display:none">
-                          <span class="swatch" style="background:var(--accent-{{ value }})"></span>
-                          {{ label }}
-                        </button>
-                        {% endfor %}
-                      </div>
-                    </div>
+                    {% include "partials/_palette_field.html" with palettes=palette_choices chosen=palette_choices.0.0 %}
                     <template x-if="fieldErrors('__all__').length">
                       <div class="form-msg err" x-text="fieldErrors('__all__').join(', ')"></div>
                     </template>

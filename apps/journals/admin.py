@@ -13,7 +13,7 @@ class MembershipInline(admin.TabularInline):
 
 @admin.register(Journal)
 class JournalAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "accent_color", "created_at")
+    list_display = ("name", "slug", "palette", "created_at")
     list_filter = ("created_at",)
     search_fields = ("name", "description")
     prepopulated_fields = {"slug": ("name",)}
@@ -21,7 +21,7 @@ class JournalAdmin(admin.ModelAdmin):
     inlines = [MembershipInline]
     fieldsets = (
         (None, {"fields": ("name", "slug", "description")}),
-        ("Apparence", {"fields": ("logo", "accent_color")}),
+        ("Apparence", {"fields": ("logo", "palette")}),
         ("Institutionnel", {"fields": ("directors", "publisher", "issn_print", "issn_online", "periodicity", "founded_year", "website")}),
         ("Emails", {"fields": ("email_sender_name", "email_intro", "auto_reminder_days", "second_reminder_days")}),
         ("Métadonnées", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),

@@ -40,22 +40,7 @@
               {% endif %}
             </div>
 
-            <div class="field">
-              <span class="label">Couleur</span>
-              <div class="checks">
-                {% for val, label in form.fields.accent_color.choices %}
-                  <label class="check-label">
-                    <input type="radio" name="accent_color" value="{{ val }}"
-                           {% if form.accent_color.value == val %}checked{% endif %}>
-                    <span class="swatch" style="background:var(--accent-{{ val }})"></span>
-                    {{ label }}
-                  </label>
-                {% endfor %}
-              </div>
-              {% if form.accent_color.errors %}
-                <div class="form-msg err">{{ form.accent_color.errors|join:" " }}</div>
-              {% endif %}
-            </div>
+            {% include "partials/_palette_field.html" with palettes=form.fields.palette.choices chosen=form.palette.value errors=form.palette.errors preview=True %}
 
             <div class="field full">
               <label for="id_description">Description</label>

@@ -22,7 +22,7 @@
         <h2 class="rule">{{ label }}</h2>
         <ul class="rows">
           {% for journal in group %}
-          <li><a class="row" href="{% url 'journal_dashboard' slug=journal.slug %}"><span class="swatch" style="background:var(--accent-{{ journal.accent_color }})"></span><span class="row-label">{{ journal.name }}</span>{% if journal.standalone_status %}<span class="row-end muted">{{ journal.standalone_status.get_state_display }}</span>{% endif %}</a></li>
+          <li><a class="row" href="{% url 'journal_dashboard' slug=journal.slug %}"><span class="swatch palette-{{ journal.palette }}"></span><span class="row-label">{{ journal.name }}</span>{% if journal.standalone_status %}<span class="row-end muted">{{ journal.standalone_status.get_state_display }}</span>{% endif %}</a></li>
           {% endfor %}
         </ul>
       </section>

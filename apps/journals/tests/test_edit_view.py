@@ -70,7 +70,7 @@ class TestJournalEditViewPost:
         client.force_login(user)
         res = client.post(_url(journal), {
             "name": "Nouvelle revue",
-            "accent_color": "olive",
+            "palette": "jardin",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
@@ -79,23 +79,23 @@ class TestJournalEditViewPost:
         journal.refresh_from_db()
         assert journal.name == "Nouvelle revue"
 
-    def test_valid_post_saves_accent_color(self, client, user, membership, journal):
+    def test_valid_post_saves_palette(self, client, user, membership, journal):
         client.force_login(user)
         client.post(_url(journal), {
             "name": journal.name,
-            "accent_color": "plum",
+            "palette": "rivage",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
         })
         journal.refresh_from_db()
-        assert journal.accent_color == "plum"
+        assert journal.palette == "rivage"
 
     def test_valid_post_saves_institutional_fields(self, client, user, membership, journal):
         client.force_login(user)
         client.post(_url(journal), {
             "name": journal.name,
-            "accent_color": "terracotta",
+            "palette": "atelier",
             "description": "",
             "directors": "Marie Dupont",
             "publisher": "PUF",
@@ -118,7 +118,7 @@ class TestJournalEditViewPost:
         client.force_login(user)
         res = client.post(_url(journal), {
             "name": journal.name,
-            "accent_color": "terracotta",
+            "palette": "atelier",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
@@ -130,7 +130,7 @@ class TestJournalEditViewPost:
         client.force_login(user)
         res = client.post(_url(journal), {
             "name": "",
-            "accent_color": "terracotta",
+            "palette": "atelier",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
@@ -142,7 +142,7 @@ class TestJournalEditViewPost:
         client.force_login(user)
         res = client.post(_url(journal), {
             "name": other.name,
-            "accent_color": "terracotta",
+            "palette": "atelier",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
@@ -155,24 +155,24 @@ class TestJournalEditViewPost:
         from apps.accounts.models import User
         other = User.objects.create_user(email="other@test.com", password="pass")
         client.force_login(other)
-        res = client.post(_url(journal), {"name": "Hack", "accent_color": "terracotta"})
+        res = client.post(_url(journal), {"name": "Hack", "palette": "atelier"})
         assert res.status_code == 403
         journal.refresh_from_db()
         assert journal.name != "Hack"
 
-    def test_invalid_accent_rerenders(self, client, user, membership, journal):
+    def test_invalid_palette_rerenders(self, client, user, membership, journal):
         client.force_login(user)
-        original_accent = journal.accent_color
+        original_palette = journal.palette
         res = client.post(_url(journal), {
             "name": journal.name,
-            "accent_color": "invalid-color",
+            "palette": "inconnue",
             "description": "",
             "directors": "", "publisher": "", "issn_print": "",
             "issn_online": "", "periodicity": "", "founded_year": "", "website": "",
         })
         assert res.status_code == 200
         journal.refresh_from_db()
-        assert journal.accent_color == original_accent
+        assert journal.palette == original_palette
 
 
 @pytest.mark.django_db
@@ -180,7 +180,7 @@ class TestReminderSettings:
     def _save(self, client, user, journal, first, second):
         client.force_login(user)
         return client.post(_url(journal), {
-            "name": journal.name, "accent_color": journal.accent_color,
+            "name": journal.name, "palette": journal.palette,
             "auto_reminder_days": first, "second_reminder_days": second,
         })
 
@@ -206,3 +206,12 @@ class TestReminderSettings:
         assert error in response.content.decode()
         journal.refresh_from_db()
         assert journal.second_reminder_days is None
+
+    def test_picker_offers_every_palette_and_checks_the_current_one(self, client, user, membership, journal):
+        Journal.objects.filter(pk=journal.pk).update(palette="jardin")
+        client.force_login(user)
+        page = client.get(_url(journal)).content.decode()
+        for palette in Journal.Palette.values:
+            assert f'name="palette" value="{palette}"' in page
+        assert 'value="jardin" checked' in page
+        assert page.count('name="palette"') == len(Journal.Palette)
