@@ -1,4 +1,4 @@
-"""Accueil d'une revue : ce qui est à faire, puis le chemin et le sommaire de chaque numéro."""
+"""Tableau de bord d'une revue : chaque numéro (étapes, sommaire), et ce qui est à faire."""
 
 from django.db.models import F, Prefetch
 from django.utils import timezone
@@ -11,6 +11,7 @@ from apps.issues.progress import (
     STATE_DEADLINE,
     Task,
     article_outlook,
+    article_readers,
     article_tasks,
     article_url,
     articles_with_reviews,
@@ -20,9 +21,9 @@ from apps.issues.progress import (
     setup_tasks,
 )
 
-VISIBLE_NEXT = 8
+VISIBLE_TASKS = 6
 
-# Sur l'accueil, l'état dit ce que l'on attend.
+# Sur le tableau de bord, l'état dit ce que l'on attend.
 _STATE_WORDS = {
     Issue.State.ACCEPTED: "En attente des articles",
     Issue.State.SENT_TO_PUBLISHER: "Chez l'éditeur",
@@ -80,6 +81,7 @@ def _prepare(issue, today):
     issue.milestones = issue_milestones(issue, articles, today)
     for article in articles:
         article.outlook = article_outlook(article, issue, today)
+        article.readers = article_readers(article)
     # Le sommaire suit l'ordre des sections ; les articles sans section viennent à la fin.
     issue.contents = sorted(
         articles, key=lambda a: (a.section is None, a.section.order if a.section else 0)
@@ -111,14 +113,14 @@ def build_home(journal) -> dict:
     if not running:
         running, projects = projects, []
 
-    upcoming = [t for t in tasks if not t.days_late]
+    # Les retards d'abord, puis les numéros à compléter, puis le reste.
+    late = sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late)
+    tasks = late + setup + [t for t in tasks if not t.days_late]
     return {
         "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
-        "late_tasks": sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late),
-        "setup_tasks": setup,
-        "next_tasks": upcoming[:VISIBLE_NEXT],
-        "more_tasks": upcoming[VISIBLE_NEXT:],
+        "tasks": tasks[:VISIBLE_TASKS],
+        "more_tasks": tasks[VISIBLE_TASKS:],
         "done_tasks": _done_today(journal, issues, today),
     }

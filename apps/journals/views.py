@@ -148,7 +148,7 @@ class PersonalProjectCreateView(LoginRequiredMixin, View):
 
 
 class JournalDashboardView(JournalMemberRequiredMixin, TemplateView):
-    """Accueil d'une revue : numéros en cours, choses à faire, réponses attendues."""
+    """Tableau de bord d'une revue : numéros en cours et choses à faire."""
 
     template_name = "journals/home.html"
 

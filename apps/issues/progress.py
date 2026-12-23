@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 
 from apps.articles.models import Article
+from apps.core.templatetags.edito import date_tiny
 from apps.issues.models import Issue
 from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
@@ -335,15 +336,22 @@ def article_outlook(article, issue, today) -> str:
         return status + until(issue.deadline_articles, "pour le")
     if article.state == _A.IN_AUTHOR_REVISION and not _has_new_version(article):
         return status + until(issue.deadline_v2, "pour le")
-    if article.state in _REVIEWABLE:
-        reviews = [r for r in article.review_requests.all() if r.locked_at is None]
-        running = [r for r in reviews if r.state == _R.SENT]
-        if running and not any(r.state == _R.ASSIGNED for r in reviews):
-            last = until(max(r.deadline for r in running), "jusqu'au")
-            if len(running) == 1 and len(reviews) == 1 and last:
-                return f"{running[0].reviewer_name_snapshot} relit{last}"
-            return status + last
     return status
+
+
+def article_readers(article) -> list[tuple[str, str]]:
+    """Qui relit l'article, tant que les avis ne sont pas tous lus : nom et date attendue."""
+    if article.state not in _REVIEWABLE:
+        return []
+    words = {_R.ASSIGNED: "", _R.RECEIVED: "avis rendu"}
+    return [
+        (
+            r.reviewer_name_snapshot,
+            words.get(r.state, f"pour le {date_tiny(r.deadline)}"),
+        )
+        for r in article.review_requests.all()
+        if r.locked_at is None and r.state in {_R.ASSIGNED, _R.SENT, _R.RECEIVED}
+    ]
 
 
 @dataclass
