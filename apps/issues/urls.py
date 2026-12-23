@@ -16,6 +16,7 @@ urlpatterns = [
     path("<int:issue_id>/delete/", views.IssueDeleteView.as_view(), name="delete"),
     path("<int:issue_id>/transition/", views.IssueTransitionView.as_view(), name="transition"),
     path("<int:issue_id>/rapport/", views.IssueReportView.as_view(), name="report"),
+    path("<int:issue_id>/fichiers/", views.IssueFilesView.as_view(), name="files"),
     path("<int:issue_id>/sections/create/", views.SectionCreateView.as_view(), name="section_create"),
     path("<int:issue_id>/sections/reorder/", views.SectionReorderView.as_view(), name="section_reorder"),
     path("<int:issue_id>/sections/<int:section_id>/patch/", views.SectionPatchView.as_view(), name="section_patch"),

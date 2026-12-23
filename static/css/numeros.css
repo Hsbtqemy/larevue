@@ -188,6 +188,9 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .panel-note { margin: 20px 0 0; }
 .panel-next { display: block; margin-top: 10px; font-weight: 600; text-align: left; }
 .panel-more { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 24px; font-size: 13.5px; }
+.files-export p { margin-bottom: 8px; }
+.files-export ul { margin: 0 0 18px; padding-left: 20px; list-style: disc; }
+.files-export li { margin-bottom: 4px; }
 .panel-more .link { text-decoration-color: transparent; }
 .panel-more .link:hover, .panel-more .link:focus-visible { text-decoration-color: currentColor; }
 
