@@ -1,0 +1,38 @@
+{# Base commune des PDF : mêmes polices et mêmes encres que l'écran. Contexte : header_left, header_right #}
+    @font-face { font-family: "Frank Ruhl Libre"; font-weight: 500; src: url("fonts/frank-ruhl-libre-latin-500-normal.woff2"); }
+    @font-face { font-family: "Frank Ruhl Libre Ext"; font-weight: 500; src: url("fonts/frank-ruhl-libre-latin-ext-500-normal.woff2"); }
+    @font-face { font-family: "Inter Tight"; font-weight: 400; src: url("fonts/inter-tight-latin-400-normal.woff2"); }
+    @font-face { font-family: "Inter Tight"; font-weight: 600; src: url("fonts/inter-tight-latin-600-normal.woff2"); }
+    @font-face { font-family: "Inter Tight Ext"; font-weight: 400; src: url("fonts/inter-tight-latin-ext-400-normal.woff2"); }
+    @font-face { font-family: "Inter Tight Ext"; font-weight: 600; src: url("fonts/inter-tight-latin-ext-600-normal.woff2"); }
+
+    @page {
+      size: A4;
+      margin: 2cm 1.5cm 2.2cm;
+      @top-left   { content: "{{ header_left|escapejs }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
+      @top-right  { content: "{{ header_right|escapejs }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
+      @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt "Inter Tight", Helvetica, sans-serif; color: #55616a; }
+    }
+    @page :first { @top-left { content: ""; } @top-right { content: ""; } }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #fff; color: #1f272b; }
+    body { font: 10pt/1.5 "Inter Tight", "Inter Tight Ext", Helvetica, Arial, sans-serif; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2 { font-family: "Frank Ruhl Libre", "Frank Ruhl Libre Ext", Georgia, serif; font-weight: 500; line-height: 1.2; }
+    h1 { font-size: 26pt; }
+    h2 { margin-bottom: 10pt; padding-bottom: 4pt; border-bottom: 1px solid #1f272b; font-size: 15pt; }
+    h3 { margin-bottom: 4pt; font-size: 10pt; font-weight: 600; }
+    p { margin-bottom: 6pt; }
+
+    .cover { margin-bottom: 26pt; }
+    .cover-overline { margin-bottom: 4pt; color: #55616a; }
+    .cover-meta { margin-top: 8pt; color: #55616a; font-size: 9pt; }
+    .section { margin-bottom: 22pt; }
+    .muted, .empty { color: #55616a; }
+    .empty { font-size: 9pt; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+    th { padding: 4pt 6pt 4pt 0; border-bottom: 1px solid #8a959b; color: #55616a; font-weight: 400; text-align: left; }
+    td { padding: 6pt 6pt 6pt 0; border-bottom: 1px solid #dde1e0; vertical-align: top; }
+    .num { text-align: right; }

@@ -1,54 +1,24 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "account/base_card.html" %}
 
-{% block title %}Activer mon compte — Edito{% endblock %}
-{% block body_class %}{% endblock %}
-
-{% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
-{% endblock %}
+{% block title %}{% if expired %}Lien expiré{% else %}Activer mon compte{% endif %} — Edito{% endblock %}
 
 {% block content %}
-<div class="login-stage" style="min-height:100vh;background:var(--bg);display:flex;align-items:center;justify-content:center">
-  <div style="max-width:400px;width:100%;padding:0 24px">
+{% if expired %}
+<h1>Lien expiré</h1>
+<p>Ce lien n'est plus valable : il dure sept jours. Demandez à la rédaction de vous renvoyer une invitation.</p>
+<p class="login-links"><a href="{% url 'account_login' %}">J'ai déjà un mot de passe</a></p>
+{% else %}
+<h1>Activer mon compte</h1>
+<p>Choisissez un mot de passe pour finaliser la création de votre compte.</p>
 
-    {% if expired %}
-      <div>
-                <h1 style="margin:0 0 12px">Lien expiré</h1>
-        <p class="muted" style="font-size:14px;margin:0 0 24px">Ce lien n'est plus valable : il dure sept jours. Demandez à la rédaction de vous renvoyer une invitation.</p>
-      </div>
-    {% else %}
-      <h1 style="margin:0 0 8px">Activer mon compte</h1>
-      <p class="muted" style="margin:0 0 32px;font-size:14px">Choisissez un mot de passe pour finaliser la création de votre compte.</p>
-
-      <form method="post">
-        {% csrf_token %}
-        <div style="display:flex;flex-direction:column;gap:16px">
-
-          {% if form.non_field_errors %}
-            <div class="inline-edit-error">{{ form.non_field_errors }}</div>
-          {% endif %}
-
-          <div>
-            <label class="label" for="id_password">Mot de passe</label>
-            <input class="input" type="password" name="password" id="id_password" required>
-            {% if form.password.errors %}<p class="small muted" style="color:var(--tone-error-ink)">{{ form.password.errors.0 }}</p>{% endif %}
-          </div>
-
-          <div>
-            <label class="label" for="id_password_confirm">Confirmer le mot de passe</label>
-            <input class="input" type="password" name="password_confirm" id="id_password_confirm" required>
-            {% if form.password_confirm.errors %}<p class="small muted" style="color:var(--tone-error-ink)">{{ form.password_confirm.errors.0 }}</p>{% endif %}
-          </div>
-
-          <button type="submit" class="btn primary">Activer mon compte</button>
-        </div>
-      </form>
-    {% endif %}
-
-  </div>
-</div>
+<form method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="form-msg err" role="alert">{{ form.non_field_errors|join:" " }}</div>
+  {% endif %}
+  {% include "account/_field.html" with field=form.password label="Mot de passe" type="password" autocomplete="new-password" hint="Au moins 8 caractères, et pas uniquement des chiffres." %}
+  {% include "account/_field.html" with field=form.password_confirm label="Confirmer le mot de passe" type="password" autocomplete="new-password" %}
+  <button type="submit" class="btn primary lg">Activer mon compte</button>
+</form>
+{% endif %}
 {% endblock %}

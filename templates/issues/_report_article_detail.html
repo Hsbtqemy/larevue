@@ -2,11 +2,11 @@
   <div class="article-block">
     <div class="article-block-head">
       <div>
-        <span class="article-num">{{ a.order }}.</span>
+        <span class="muted">{{ a.order }}.</span>
         <strong>{{ a.title }}</strong>
         <span class="muted" style="font-size:9pt;margin-left:5pt">— {{ a.displayed_author_name }}</span>
       </div>
-      <span class="badge {{ a.state }}">{{ a.get_state_display }}</span>
+      <span>{{ a.get_state_display }}</span>
     </div>
 
     {% if a.abstract %}
@@ -32,12 +32,12 @@
         {% for rr in a.reviews %}
           <li>
             <span class="sub-label">{{ rr.reviewer_name_snapshot }}</span>
-            <span class="muted">deadline {{ rr.deadline|date:"d/m/Y" }}</span>
+            <span class="muted">pour le {{ rr.deadline|date:"d/m/Y" }}</span>
             {% if rr.state == rr.State.RECEIVED %}
               <span class="muted">— reçue{% if rr.received_at %} le {{ rr.received_at|date:"d/m/Y" }}{% endif %}</span>
-              {% if rr.verdict == rr.Verdict.FAVORABLE %}<span class="verdict-F">Favorable</span>
-              {% elif rr.verdict == rr.Verdict.NEEDS_REVISION %}<span class="verdict-R">Révision requise</span>
-              {% elif rr.verdict == rr.Verdict.UNFAVORABLE %}<span class="verdict-U">Défavorable</span>
+              {% if rr.verdict == rr.Verdict.FAVORABLE %}<strong>Favorable</strong>
+              {% elif rr.verdict == rr.Verdict.NEEDS_REVISION %}<strong>Révision requise</strong>
+              {% elif rr.verdict == rr.Verdict.UNFAVORABLE %}<strong>Défavorable</strong>
               {% endif %}
             {% else %}
               <span class="muted">(attendue)</span>

@@ -4,168 +4,32 @@
   <meta charset="UTF-8">
   <title>Rapport — N°{{ issue.number }} {{ issue.thematic_title }}</title>
   <style>
-    /* ── Page setup ── */
-    @page {
-      size: A4;
-      margin: 2cm 1.5cm 2.2cm;
-      @top-left   { content: "{{ journal.name|escapejs }}"; font-size: 8.5pt; color: #888; font-family: Helvetica, Arial, sans-serif; }
-      @top-right  { content: "N°{{ issue.number }}"; font-size: 8.5pt; color: #888; font-family: Helvetica, Arial, sans-serif; }
-      @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #aaa; font-family: Helvetica, Arial, sans-serif; }
-    }
-    @page :first {
-      @top-left { content: ""; }
-      @top-right { content: ""; }
-    }
+{% with number="N°"|add:issue.number %}{% include "partials/_pdf_styles.html" with header_left=journal.name header_right=number %}{% endwith %}
+    .meta-grid { display: grid; grid-template-columns: 140pt 1fr; gap: 5pt 12pt; font-size: 9.5pt; }
+    .meta-label { color: #55616a; }
+    .state { font-weight: 600; }
 
-    /* ── Reset & base ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background: white; color: #1a1a1a; }
-    body {
-      font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
-      font-size: 10pt;
-      line-height: 1.55;
-    }
-    a { color: inherit; text-decoration: none; }
-    h1 { font-size: 20pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
-    h2 { font-size: 13pt; font-weight: 600; margin-bottom: 10pt; }
-    h3 { font-size: 10.5pt; font-weight: 600; margin-bottom: 4pt; }
-    p  { margin-bottom: 6pt; }
-
-    /* ── Cover ── */
-    .cover { margin-bottom: 28pt; padding-bottom: 18pt; border-bottom: 2px solid #1a1a1a; }
-    .cover-overline { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.1em; color: #555; margin-bottom: 6pt; }
-    .cover-title { margin: 4pt 0 8pt; }
-    .cover-meta  { font-size: 9pt; color: #666; margin-top: 10pt; }
-
-    /* ── Sections ── */
-    .section { margin-bottom: 22pt; }
-    .section-title {
-      font-size: 9pt;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #666;
-      border-bottom: 1px solid #ccc;
-      padding-bottom: 4pt;
-      margin-bottom: 10pt;
-    }
-
-    /* ── Metadata grid ── */
-    .meta-grid {
-      display: grid;
-      grid-template-columns: 140pt 1fr;
-      gap: 5pt 12pt;
-      font-size: 9.5pt;
-    }
-    .meta-label { color: #555; }
-    .meta-value { font-weight: 500; }
-    .badge {
-      display: inline-block;
-      padding: 1.5pt 6pt;
-      border-radius: 3pt;
-      font-size: 8.5pt;
-      background: #eee;
-      color: #333;
-      font-weight: 500;
-    }
-    .badge.validated { background: #d4edda; color: #1a5c2e; }
-    .badge.in_review, .badge.reviews_received { background: #fde8cc; color: #7a3a00; }
-
-    /* ── Articles table ── */
-    .articles-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 9pt;
-      margin-bottom: 6pt;
-    }
-    .articles-table th {
-      text-align: left;
-      font-weight: 600;
-      font-size: 8pt;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #666;
-      border-bottom: 1.5px solid #1a1a1a;
-      padding: 4pt 6pt 4pt 0;
-    }
-    .articles-table td {
-      padding: 5pt 6pt 5pt 0;
-      border-bottom: 1px solid #ebebeb;
-      vertical-align: top;
-    }
-    .articles-table tr:last-child td { border-bottom: none; }
     .col-num   { width: 20pt; }
     .col-type  { width: 70pt; }
-    .col-state { width: 86pt; }
-    .col-rev   { width: 52pt; text-align: center; }
+    .col-state { width: 90pt; }
+    .col-rev   { width: 56pt; text-align: right; }
+    .article-section-header td { padding-top: 12pt; border-bottom-color: #8a959b; font-weight: 600; }
 
-    /* ── Article detail blocks ── */
-    .article-block {
-      margin-bottom: 16pt;
-      page-break-inside: avoid;
-    }
-    .article-block-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 5pt;
-      padding-bottom: 4pt;
-      border-bottom: 1px solid #ddd;
-    }
-    .article-num { font-size: 8pt; color: #aaa; margin-right: 4pt; }
-    .article-abstract { font-size: 9pt; color: #444; font-style: italic; margin-bottom: 6pt; }
+    .article-block { margin-bottom: 18pt; page-break-inside: avoid; }
+    .article-block-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6pt; padding-bottom: 4pt; border-bottom: 1px solid #8a959b; }
+    .article-abstract { font-size: 9pt; }
+    .article-section-label { margin: 14pt 0 6pt; font-size: 11pt; font-weight: 600; }
 
-    .sub-list { list-style: none; font-size: 9pt; margin-bottom: 6pt; }
-    .sub-list li {
-      padding: 3pt 0;
-      border-bottom: 1px solid #f0f0f0;
-      display: flex;
-      gap: 10pt;
-      align-items: baseline;
-    }
-    .sub-list li:last-child { border-bottom: none; }
-    .sub-label { color: #666; min-width: 65pt; flex-shrink: 0; }
-    .verdict-F { color: #1a5c2e; font-weight: 600; }
-    .verdict-R { color: #7a4a00; font-weight: 600; }
-    .verdict-U { color: #7a0000; font-weight: 600; }
+    .sub-list { list-style: none; margin-bottom: 8pt; font-size: 9pt; }
+    .sub-list li { display: flex; gap: 10pt; align-items: baseline; padding: 3pt 0; border-bottom: 1px solid #dde1e0; }
+    .sub-label { min-width: 90pt; flex-shrink: 0; }
 
-    /* ── Notes ── */
-    .note-item {
-      padding: 6pt 0;
-      border-bottom: 1px solid #f0f0f0;
-      font-size: 9.5pt;
-    }
-    .note-item:last-child { border-bottom: none; }
-    .note-meta { font-size: 8pt; color: #888; margin-bottom: 2pt; }
-    .note-auto { color: #aaa; font-style: italic; }
+    .note-item, .doc-item { padding: 6pt 0; border-bottom: 1px solid #dde1e0; font-size: 9.5pt; }
+    .note-meta { margin-bottom: 2pt; color: #55616a; font-size: 8.5pt; }
+    .note-auto { color: #55616a; }
+    .doc-name { font-weight: 600; }
+    .doc-desc { margin-top: 1pt; font-size: 9pt; }
 
-    /* ── Documents ── */
-    .doc-item {
-      padding: 5pt 0;
-      border-bottom: 1px solid #f0f0f0;
-      font-size: 9.5pt;
-    }
-    .doc-item:last-child { border-bottom: none; }
-    .doc-name { font-weight: 500; }
-    .doc-desc { color: #555; font-size: 9pt; margin-top: 1pt; }
-
-    /* ── Article sections (groupes) ── */
-    .article-section-header td {
-      font-size: 8pt;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #888;
-      background: #f6f6f6;
-      padding: 5pt 6pt 5pt 0;
-      border-top: 1px solid #ccc;
-      border-bottom: 1px solid #ccc;
-    }
-    .article-section-label { font-size: 10.5pt; font-weight: 600; margin-bottom: 4pt; margin-top: 14pt; color: #444; }
-
-    /* ── Utilities ── */
-    .empty { color: #aaa; font-style: italic; font-size: 9pt; }
-    .muted { color: #666; }
     .page-break { page-break-before: always; }
   </style>
 </head>
@@ -174,7 +38,7 @@
 {# ── Couverture ── #}
 <div class="cover">
   <div class="cover-overline">{{ journal.name }}</div>
-  <h1 class="cover-title">N°{{ issue.number }} — {{ issue.thematic_title }}</h1>
+  <h1>N°{{ issue.number }} — {{ issue.thematic_title }}</h1>
   <div class="cover-meta">
     Rapport généré le {{ generated_at|date:"d/m/Y à H\hi" }}
   </div>
@@ -182,31 +46,31 @@
 
 {# ── Métadonnées ── #}
 <div class="section">
-  <div class="section-title">Métadonnées du numéro</div>
+  <h2>Le numéro</h2>
   <div class="meta-grid">
     <span class="meta-label">Responsable</span>
-    <span class="meta-value">{{ issue.editor_name|default:"—" }}</span>
+    <span>{{ issue.editor_name|default:"—" }}</span>
 
     <span class="meta-label">État</span>
-    <span class="meta-value"><span class="badge">{{ issue.get_state_display }}</span></span>
+    <span class="state">{{ issue.get_state_display }}</span>
 
     {% for label, date in deadlines %}
       <span class="meta-label">{{ label }}</span>
-      <span class="meta-value">{{ date|date:"d/m/Y" }}</span>
+      <span>{{ date|date:"d/m/Y" }}</span>
     {% endfor %}
 
     {% if issue.description %}
       <span class="meta-label">Description</span>
-      <span class="meta-value">{{ issue.description }}</span>
+      <span>{{ issue.description }}</span>
     {% endif %}
   </div>
 </div>
 
 {# ── Tableau des articles ── #}
 <div class="section">
-  <div class="section-title">Articles ({{ articles|length }})</div>
+  <h2>Articles ({{ articles|length }})</h2>
   {% if articles %}
-    <table class="articles-table">
+    <table>
       <thead>
         <tr>
           <th class="col-num">#</th>
@@ -229,8 +93,8 @@
               <td>{{ a.title }}</td>
               <td>{{ a.displayed_author_name }}</td>
               <td>{{ a.get_article_type_display }}</td>
-              <td><span class="badge {{ a.state }}">{{ a.get_state_display }}</span></td>
-              <td style="text-align:center">
+              <td>{{ a.get_state_display }}</td>
+              <td class="num">
                 {% if a.reviews_total %}{{ a.reviews_received }}/{{ a.reviews_total }}{% else %}—{% endif %}
               </td>
             </tr>
@@ -248,8 +112,8 @@
             <td>{{ a.title }}</td>
             <td>{{ a.displayed_author_name }}</td>
             <td>{{ a.get_article_type_display }}</td>
-            <td><span class="badge {{ a.state }}">{{ a.get_state_display }}</span></td>
-            <td style="text-align:center">
+            <td>{{ a.get_state_display }}</td>
+            <td class="num">
               {% if a.reviews_total %}{{ a.reviews_received }}/{{ a.reviews_total }}{% else %}—{% endif %}
             </td>
           </tr>
@@ -264,7 +128,7 @@
 {# ── Détail par article ── #}
 {% if options.include_articles_detail and articles %}
   <div class="section page-break">
-    <div class="section-title">Détail des articles</div>
+    <h2>Détail des articles</h2>
 
     {% for s in sections %}
       {% if s.articles_list %}
@@ -274,7 +138,7 @@
     {% endfor %}
 
     {% if sections and ungrouped_articles %}
-      <p class="article-section-label" style="color:#aaa">Articles non classés</p>
+      <p class="article-section-label">Articles non classés</p>
     {% endif %}
     {% include "issues/_report_article_detail.html" with article_list=ungrouped_articles %}
 
@@ -284,7 +148,7 @@
 {# ── Notes internes ── #}
 {% if options.include_notes %}
   <div class="section">
-    <div class="section-title">Notes internes ({{ issue_notes|length }})</div>
+    <h2>Notes internes ({{ issue_notes|length }})</h2>
     {% if issue_notes %}
       {% for note in issue_notes %}
         <div class="note-item{% if note.is_automatic %} note-auto{% endif %}">
@@ -305,7 +169,7 @@
 {# ── Documents ── #}
 {% if options.include_documents %}
   <div class="section">
-    <div class="section-title">Documents attachés ({{ documents|length }})</div>
+    <h2>Documents attachés ({{ documents|length }})</h2>
     {% if documents %}
       {% for doc in documents %}
         <div class="doc-item">

@@ -28,9 +28,7 @@
         {% if form.non_field_errors %}<div class="form-msg err" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
         <div class="field">
           <label for="id_received_file">Votre relecture, en PDF ou en Word{% if is_resubmission %}, facultatif{% endif %}</label>
-          <input type="file" name="received_file" id="id_received_file"
-                 accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                 {% if not is_resubmission %}required{% endif %}>
+          {% include "partials/_file_input.html" with name="received_file" input_id="id_received_file" required=form.received_file.field.required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" %}
           {% if form.received_file.errors %}<div class="form-msg err" role="alert">{{ form.received_file.errors.0 }}</div>{% endif %}
         </div>
         <fieldset class="verdicts">

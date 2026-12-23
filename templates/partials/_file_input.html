@@ -1,15 +1,16 @@
+{# Zone de dépôt d'un fichier. Contexte : name, et si besoin input_id, accept, required, help_text #}
 <div x-data="fileInput()"
      class="file-drop-zone"
      :class="{ dragging: isDragging }"
      @dragover.prevent="isDragging = true"
      @dragleave.prevent="isDragging = false"
      @drop.prevent="onDrop($event)"
-     @click="$refs.fileInput.click()">
-  <input type="file" name="{{ name }}" x-ref="fileInput" @change="onFileChange($event)"{% if accept %} accept="{{ accept }}"{% endif %}>
+     @click="$event.target !== $refs.fileInput && $refs.fileInput.click()">
+  <input type="file" name="{{ name }}"{% if input_id %} id="{{ input_id }}"{% endif %} class="visually-hidden" x-ref="fileInput" @change="onFileChange($event)"{% if accept %} accept="{{ accept }}"{% endif %}{% if required %} required{% endif %}>
   <template x-if="!fileName">
     <div>
       <div class="drop-label">Glissez un fichier ou cliquez pour parcourir</div>
-      <div class="drop-hint">{% if help_text %}{{ help_text }}{% else %}Laissez vide pour importer le fichier plus tard.{% endif %}</div>
+      {% if help_text %}<div class="drop-hint">{{ help_text }}</div>{% endif %}
     </div>
   </template>
   <template x-if="fileName">

@@ -1,0 +1,25 @@
+{# Pages qui doivent s'afficher sans réseau, sans requête ni base de données : hors ligne, erreur 500, formulaire expiré. #}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1f272b">
+  <title>{{ title }} — Edito</title>
+  <script>
+    try {
+      var prefs = JSON.parse(localStorage.getItem('edito-prefs') || '{}');
+      if (prefs.theme) document.documentElement.setAttribute('data-theme', prefs.theme);
+    } catch (e) {}
+  </script>
+  <style>
+    :root { --bg: #ffffff; --card: #ffffff; --ink: #1f272b; --muted: #55616a; --line: #dde1e0; --on-ink: #ffffff; }
+    [data-theme="sombre"] { color-scheme: dark; --bg: #14171c; --card: #1d2128; --ink: #eef1f1; --muted: #aeb8bd; --line: #343b41; --on-ink: #14171c; }
+    * { box-sizing: border-box; }
+    body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 40px 20px; background: var(--bg); color: var(--ink); font: 400 14px/1.5 "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif; }
+    main { width: 100%; max-width: 420px; padding: 42px 44px; border: 1px solid var(--line); background: var(--card); }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; font: 500 22px/1.2 "Frank Ruhl Libre", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    .brand span { display: grid; place-items: center; width: 36px; height: 36px; background: var(--ink); color: var(--on-ink); font-size: 18px; }
+    h1 { margin: 0 0 8px; font: 500 26px/1.2 "Frank Ruhl Libre", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    p { margin: 0 0 20px; color: var(--muted); }
+    .btn { display: block; width: 100%; padding: 11px 18px; border: 0; border-radius: 3px; background: var(--ink); color: var(--on-ink); font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.4; text-align: center; text-decoration: none; cursor: pointer; }
+    .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    @media (max-width: 480px) { main { padding: 32px 24px; } }
+  </style>

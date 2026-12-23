@@ -1,0 +1,9 @@
+{% extends "account/base_card.html" %}
+
+{% block title %}Accès refusé — Edito{% endblock %}
+
+{% block content %}
+<h1>Accès refusé</h1>
+<p>Votre compte ne donne pas accès à cette page. Si vous devriez la voir, demandez à la rédaction de vous ajouter à la revue.</p>
+<a href="{% url 'home' %}" class="btn primary lg">Revenir à l'accueil</a>
+{% endblock %}

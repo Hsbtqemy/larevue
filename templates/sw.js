@@ -1,4 +1,4 @@
-const CACHE = "edito-v1";
+const CACHE = "edito-v2";
 const OFFLINE_URL = "/offline/";
 
 self.addEventListener("install", (e) => {

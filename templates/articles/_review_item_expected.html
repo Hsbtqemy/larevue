@@ -104,7 +104,7 @@
               </div>
               <div class="field full">
                 <label for="review-file-{{ review.pk }}">Fichier annoté, facultatif</label>
-                <input type="file" id="review-file-{{ review.pk }}" name="received_file">
+                {% with pk=review.pk|stringformat:"s" %}{% include "partials/_file_input.html" with name="received_file" input_id="review-file-"|add:pk %}{% endwith %}
               </div>
               <div class="field full">
                 <label for="review-notes-{{ review.pk }}">Note pour l'équipe, facultative</label>
