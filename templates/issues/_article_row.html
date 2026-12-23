@@ -1,7 +1,7 @@
 {% load edito %}
-<a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}" class="article-row" data-article-id="{{ article.pk }}">
+<a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}" class="article-row is-{{ article.state }}" data-article-id="{{ article.pk }}">
   {% if is_editable %}<span class="drag-handle" title="Glisser pour déplacer l'article" onclick="event.preventDefault()">{% icon "grip" 14 %}</span>{% endif %}
-  <span class="article-title"><strong>{{ article.title }}</strong><span class="muted">{{ article.displayed_author_name|default:"Auteur·ice à préciser" }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span></span>
+  <span class="article-title">{% icon article.icon 24 cls="text-icon" %}<span><strong>{{ article.title }}</strong><span class="muted">{{ article.displayed_author_name|default:"Auteur·ice à préciser" }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span></span></span>
   <span class="article-status">{{ article.status }}</span>
   <span class="article-tasks">
     {% for task in article.tasks %}

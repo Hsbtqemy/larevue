@@ -208,12 +208,12 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
 .top-admin + .top-user::before { content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 1px; background: var(--line); }
 .topbar .top-toggle { display: none; margin-left: auto; height: 44px; padding-left: 16px; }
 
-@container topbar (max-width: 1020px) {
+@container topbar (max-width: 1160px) {
   .topbar-in { padding: 0 18px; }
   .top-journal { margin-right: 26px; }
   .top-nav { gap: 20px; }
 }
-@container topbar (max-width: 900px) {
+@container topbar (max-width: 1060px) {
   .topbar-in { height: 54px; }
   .top-journal { margin-right: 0; }
   .top-journal > button { height: 53px; }

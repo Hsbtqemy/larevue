@@ -32,7 +32,7 @@
         <a href="{% url 'administration:index' %}?onglet=utilisateurs"{% if admin_tab == "users" %} aria-current="page"{% endif %}>Utilisateurs</a>
         <a href="{% url 'administration:email_preview' %}"{% if admin_tab == "emails" %} aria-current="page"{% endif %}>E-mails</a>
         {% elif journal %}
-        <a href="{% url 'journal_dashboard' slug=journal.slug %}"{% if tab == "dashboard" %} aria-current="page"{% endif %}>Accueil</a>
+        <a href="{% url 'journal_dashboard' slug=journal.slug %}"{% if tab == "dashboard" %} aria-current="page"{% endif %}>Tableau de bord</a>
         <a href="{% url 'issues:list' slug=journal.slug %}"{% if tab == "issues" %} aria-current="page"{% endif %}>Numéros</a>
         <a href="{% url 'journal_calendar' slug=journal.slug %}"{% if tab == "calendar" %} aria-current="page"{% endif %}>Calendrier</a>
         <a href="{% url 'contacts:list' slug=journal.slug %}"{% if tab == "contacts" %} aria-current="page"{% endif %}>Contacts</a>

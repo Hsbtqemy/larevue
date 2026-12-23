@@ -1,6 +1,4 @@
-"""Accueil d'une revue : les numéros en cours, ce qui est à faire, ce qu'on attend."""
-
-import datetime
+"""Tableau de bord d'une revue : chaque numéro (étapes, sommaire), et ce qui est à faire."""
 
 from django.db.models import F, Prefetch
 from django.utils import timezone
@@ -12,18 +10,22 @@ from apps.issues.palette import assign_colors
 from apps.issues.progress import (
     STATE_DEADLINE,
     Task,
-    article_counts,
+    article_icon,
+    article_outlook,
+    article_readers,
     article_tasks,
     article_url,
-    article_waiting,
     articles_with_reviews,
     days_past,
+    issue_contents,
+    issue_milestones,
     next_step_task,
+    setup_tasks,
 )
 
-VISIBLE_NEXT = 8
+VISIBLE_TASKS = 6
 
-# Sur l'accueil, l'état dit ce que l'on attend.
+# Sur le tableau de bord, l'état dit ce que l'on attend.
 _STATE_WORDS = {
     Issue.State.ACCEPTED: "En attente des articles",
     Issue.State.SENT_TO_PUBLISHER: "Chez l'éditeur",
@@ -78,41 +80,48 @@ def _prepare(issue, today):
     issue.words = _STATE_WORDS.get(issue.state, issue.get_state_display())
     issue.due = getattr(issue, STATE_DEADLINE.get(issue.state, ""), None)
     issue.days_late = days_past(issue.due, today)
-    issue.has_articles = bool(articles)
-    issue.counts = article_counts(articles)
+    issue.milestones = issue_milestones(issue, articles, today)
+    for article in articles:
+        article.outlook = article_outlook(article, issue, today)
+        article.readers = article_readers(article)
+        article.icon = article_icon(article)
+    sections = list(issue.sections.all())
+    issue.has_sections = bool(sections)
+    issue.contents = issue_contents(sections, articles)
 
 
 def build_home(journal) -> dict:
     today = timezone.localdate()
     issues = list(
         journal.issues.filter(state__in=Issue.ACTIVE_STATES)
-        .prefetch_related(Prefetch("articles", queryset=articles_with_reviews()))
+        .prefetch_related("sections", Prefetch("articles", queryset=articles_with_reviews()))
         .order_by(F("planned_publication_date").asc(nulls_last=True), "pk")
     )
     assign_colors(journal, issues)
 
-    tasks, waiting = [], []
+    tasks, setup = [], []
     for issue in issues:
         _prepare(issue, today)
         articles = list(issue.articles.all())
+        setup.extend(setup_tasks(issue, articles, journal.slug))
         if step := next_step_task(issue, articles, journal.slug, today):
             tasks.append(step)
         for article in articles:
             tasks.extend(article_tasks(article, issue, journal.slug, today))
-            waiting.extend(article_waiting(article, issue, journal.slug, today))
 
     running = [i for i in issues if not i.is_project]
     projects = [i for i in issues if i.is_project]
     if not running:
         running, projects = projects, []
 
-    upcoming = [t for t in tasks if not t.days_late]
+    # Les retards d'abord, puis les numéros à compléter, puis le reste.
+    late = sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late)
+    tasks = late + setup + [t for t in tasks if not t.days_late]
     return {
+        "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
-        "late_tasks": sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late),
-        "next_tasks": upcoming[:VISIBLE_NEXT],
-        "more_tasks": upcoming[VISIBLE_NEXT:],
+        "tasks": tasks[:VISIBLE_TASKS],
+        "more_tasks": tasks[VISIBLE_TASKS:],
         "done_tasks": _done_today(journal, issues, today),
-        "waiting": sorted(waiting, key=lambda w: w.date or datetime.date.max),
     }
