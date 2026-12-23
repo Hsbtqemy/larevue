@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -22,7 +23,7 @@ from apps.core.views import (
     JournalOwnedTransitionView,
     compute_transitions,
 )
-from apps.issues.forms import IssueCreateForm, IssueDocumentForm, IssueEditForm
+from apps.issues.forms import FinalPdfForm, IssueCreateForm, IssueDocumentForm, IssueEditForm
 from apps.issues.models import Issue, IssueDocument, Section
 from apps.issues.palette import assign_colors
 from apps.issues.progress import (
@@ -283,6 +284,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
             "doc_section_title": "Documents du numéro",
             "doc_add_modal_title": "Déposer un document",
             "is_editable": is_editable,
+            "can_change_pdf": issue.state in _FINAL_PDF_STATES,
             "transitions": self._compute_transitions(issue),
             "transition_url": transition_url,
             "member_names": member_names,
@@ -436,6 +438,62 @@ def _detail_redirect(request, issue_id):
     return redirect(
         reverse("issues:detail", kwargs={"slug": request.journal.slug, "issue_id": issue_id})
     )
+
+
+# Le PDF revient de l'éditeur : on peut encore le déposer une fois le numéro publié.
+_FINAL_PDF_STATES = frozenset({
+    Issue.State.FINAL_CHECK, Issue.State.SENT_TO_PUBLISHER, Issue.State.PUBLISHED,
+})
+
+
+class IssueFinalPdfView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
+    """Télécharger le PDF final (GET), le déposer ou le remplacer (POST)."""
+
+    model = Issue
+    pk_url_kwarg = "issue_id"
+
+    def get(self, request, issue_id, **kwargs):
+        issue = self.get_object_or_404()
+        if not issue.final_pdf:
+            raise Http404
+        name = slugify(f"{request.journal.name} {issue.number}")
+        return file_response(issue.final_pdf, filename=f"{name}.pdf")
+
+    def post(self, request, issue_id, **kwargs):
+        issue = self.get_object_or_404()
+        if issue.state not in _FINAL_PDF_STATES:
+            messages.error(request, "Le PDF final se dépose à partir de la vérification finale.")
+            return _detail_redirect(request, issue_id)
+
+        form = FinalPdfForm(request.POST, request.FILES)
+        if not form.is_valid():
+            messages.error(request, " ".join(form.errors["final_pdf"]))
+            return _detail_redirect(request, issue_id)
+
+        old = issue.final_pdf.name
+        issue.final_pdf = form.cleaned_data["final_pdf"]
+        issue.save(update_fields=["final_pdf"])
+        if old:
+            issue.final_pdf.storage.delete(old)
+
+        verb = "remplacé" if old else "déposé"
+        create_audit_note(issue=issue, author=request.user, message=f"{actor_name(request.user)} a {verb} le PDF final")
+        messages.success(request, f"Le PDF final est {verb}.")
+        return _detail_redirect(request, issue_id)
+
+
+class IssueFinalPdfDeleteView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
+    model = Issue
+    pk_url_kwarg = "issue_id"
+
+    def post(self, request, issue_id, **kwargs):
+        issue = self.get_object_or_404()
+        if issue.final_pdf and issue.state in _FINAL_PDF_STATES:
+            issue.final_pdf.delete(save=False)
+            issue.save(update_fields=["final_pdf"])
+            create_audit_note(issue=issue, author=request.user, message=f"{actor_name(request.user)} a supprimé le PDF final")
+            messages.success(request, "Le PDF final est supprimé.")
+        return _detail_redirect(request, issue_id)
 
 
 class IssueDocumentCreateView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
