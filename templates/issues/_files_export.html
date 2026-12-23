@@ -1,0 +1,36 @@
+{# Télécharger les fichiers terminés en ZIP. Contexte : issue, journal, files #}
+<div x-data="{ open: false }">
+  <button type="button" class="link" @click="open = true">Exporter les fichiers</button>
+  <template x-teleport="body">
+    <div x-show="open" class="modal-backdrop" @click.self="open = false" @keydown.escape.window="open = false" x-transition.opacity>
+      <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-files" x-trap="open">
+        <div class="modal-head">
+          <h2 id="modal-title-files">Exporter les fichiers</h2>
+          <div class="sub">{{ issue.number }}, {{ issue.thematic_title }}</div>
+        </div>
+        <div class="modal-body files-export">
+          {% if files.entries %}
+          <p>Le ZIP contient :</p>
+          <ul>
+            {% if files.included %}<li>{{ files.included|length }} article{{ files.included|length|pluralize }} validé{{ files.included|length|pluralize }}, dans {{ files.included|length|pluralize:"sa,leur" }} dernière version{% if sections %}, avec un dossier par section{% endif %}</li>{% endif %}
+            {% if issue.final_pdf %}<li>le PDF final</li>{% endif %}
+            {% if issue.cover_image %}<li>l'image du numéro</li>{% endif %}
+          </ul>
+          {% else %}
+          <p>Rien à exporter pour l'instant. Un article entre dans le ZIP une fois validé.</p>
+          {% endif %}
+          {% if files.left_out %}
+          <p>{{ files.left_out|length|pluralize:"Pas encore prêt,Pas encore prêts" }} :</p>
+          <ul>
+            {% for article in files.left_out %}<li>{{ article.title }} <span class="muted">{% if article.state == "validated" %}validé, sans fichier{% else %}{{ article.get_state_display|lower }}{% endif %}</span></li>{% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn ghost" @click="open = false">{% if files.entries %}Annuler{% else %}Fermer{% endif %}</button>
+          {% if files.entries %}<a class="btn primary" href="{% url 'issues:files' slug=journal.slug issue_id=issue.pk %}" download @click="open = false">Télécharger le ZIP</a>{% endif %}
+        </div>
+      </div>
+    </div>
+  </template>
+</div>

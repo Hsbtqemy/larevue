@@ -218,6 +218,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
           </template>
         </div>
+        {% include "issues/_files_export.html" %}
         {% for spec in transitions.advanced %}
           {% include "partials/_transition_confirm_modal.html" with trigger_cls="link" blocking=None %}
         {% endfor %}

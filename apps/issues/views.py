@@ -4,12 +4,11 @@ from collections import Counter
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import F, Prefetch
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.text import slugify
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -23,6 +22,7 @@ from apps.core.views import (
     JournalOwnedTransitionView,
     compute_transitions,
 )
+from apps.issues.export import build_zip, issue_file_stem, issue_files
 from apps.issues.forms import FinalPdfForm, IssueCreateForm, IssueDocumentForm, IssueEditForm
 from apps.issues.models import Issue, IssueDocument, Section
 from apps.issues.palette import assign_colors
@@ -284,6 +284,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
             "section_create_url": reverse("issues:section_create", kwargs=_sec_kw) if is_editable else None,
             "section_reorder_url": reverse("issues:section_reorder", kwargs=_sec_kw) if is_editable else None,
             "documents": documents,
+            "files": issue_files(issue, articles, sections),
             "doc_create_url": reverse("issues:document_create", kwargs=_doc_kw),
             "doc_section_title": "Documents du numéro",
             "doc_add_modal_title": "Déposer un document",
@@ -460,8 +461,7 @@ class IssueFinalPdfView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
         issue = self.get_object_or_404()
         if not issue.final_pdf:
             raise Http404
-        name = slugify(f"{request.journal.name} {issue.number}")
-        return file_response(issue.final_pdf, filename=f"{name}.pdf")
+        return file_response(issue.final_pdf, filename=f"{issue_file_stem(issue)}.pdf")
 
     def post(self, request, issue_id, **kwargs):
         issue = self.get_object_or_404()
@@ -546,6 +546,23 @@ class IssueDocumentDownloadView(JournalMemberRequiredMixin, View):
         if not doc.file:
             raise Http404
         return file_response(doc.file)
+
+
+class IssueFilesView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
+    """Les fichiers terminés du numéro, en ZIP."""
+
+    model = Issue
+    pk_url_kwarg = "issue_id"
+
+    def get(self, request, issue_id, **kwargs):
+        issue = self.get_object_or_404()
+        articles = list(issue.articles.prefetch_related("versions"))
+        files = issue_files(issue, articles, list(issue.sections.all()))
+        if not files.entries:
+            messages.error(request, "Aucun fichier terminé à exporter dans ce numéro.")
+            return _detail_redirect(request, issue_id)
+        stem = issue_file_stem(issue)
+        return FileResponse(build_zip(files.entries, stem), as_attachment=True, filename=f"{stem}.zip")
 
 
 def _build_report_context(request, issue, options):

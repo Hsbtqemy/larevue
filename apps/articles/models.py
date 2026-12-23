@@ -1,7 +1,10 @@
+import os
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.text import slugify
 from django_fsm import FSMField, transition
 
 from apps.core.models import BaseModel, TimestampedModel
@@ -176,6 +179,13 @@ class ArticleVersion(TimestampedModel):
 
     def __str__(self):
         return f"{self.article} — v{self.version_number}"
+
+    @property
+    def download_name(self) -> str:
+        """Le fichier est rangé sous un nom illisible : on le rend reconnaissable."""
+        name = slugify(self.article.title)[:60].strip("-") or "article"
+        extension = os.path.splitext(self.file.name)[1]
+        return f"{name}-v{self.version_number}{extension}"
 
     def save(self, *args, **kwargs):
         if not self.pk:
