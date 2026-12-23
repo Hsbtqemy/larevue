@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static edito %}
+
+{% block title %}Équipe — {{ journal.name }}{% endblock %}
+{% block body_class %}{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% endblock %}
+
+{% block content %}
+<div class="app-shell" data-accent="{{ journal.accent_color }}">
+  {% include "partials/_sidebar.html" with sidebar_active="team" %}
+
+  <main class="main">
+    <div class="accent-strip" style="background:var(--accent)"></div>
+    <div class="accent-bandeau">
+      <div class="eyebrow">{{ journal.name }}</div>
+      <h1 class="bandeau-h1">Équipe</h1>
+    </div>
+
+    <div class="main-content">
+      <div class="section">
+        <div class="section-head">
+          <h2>Membres</h2>
+          <span class="meta">{{ memberships|length }} personne{{ memberships|length|pluralize }}</span>
+        </div>
+        <ul style="list-style:none;margin:0;padding:0;border-top:1px solid var(--line)">
+          {% for membership in memberships %}
+          {% with member=membership.user %}
+          <li style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--line)">
+            <div style="flex:1;min-width:200px;overflow-wrap:anywhere">
+              <div style="font-weight:500">{{ member.get_full_name|default:member.email }}{% if member == request.user %} <span class="muted">(vous)</span>{% endif %}</div>
+              <div class="small muted">{{ member.email }}</div>
+            </div>
+            {% if membership.is_pending %}
+              <span class="small muted">Invitation en attente</span>
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="email" value="{{ member.email }}">
+                <input type="hidden" name="first_name" value="{{ member.first_name }}">
+                <input type="hidden" name="last_name" value="{{ member.last_name }}">
+                <button type="submit" class="btn sm">Renvoyer l'invitation</button>
+              </form>
+            {% elif not member.is_active %}
+              <span class="small muted">Compte désactivé</span>
+            {% endif %}
+          </li>
+          {% endwith %}
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>Inviter un·e collègue</h2></div>
+        <p class="muted" style="max-width:620px;margin:0 0 20px">
+          Les membres de l'équipe voient et modifient tout le contenu {{ journal.noun_of }}.
+          Pour une personne qui doit seulement relire, <a href="{% url 'reviewer_invite' slug=journal.slug %}">invitez-la comme relecteur·ice</a>.
+        </p>
+        <form method="post" style="max-width:620px">
+          {% csrf_token %}
+          <div class="edit-meta-form">
+            {% for field in form %}
+            <div class="field{% if field.name == 'email' %} full{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <input type="{% if field.name == 'email' %}email{% else %}text{% endif %}" id="{{ field.id_for_label }}" name="{{ field.html_name }}"
+                     class="text-input" value="{{ field.value|default:'' }}" required>
+              {% if field.errors %}<div class="form-msg err" role="alert">{{ field.errors|join:" " }}</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn primary" style="margin-top:20px">Envoyer l'invitation</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

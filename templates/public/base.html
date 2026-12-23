@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static %}
+{% block body_class %}{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="Edito aide les petites équipes éditoriales à suivre leurs numéros, de la proposition à la parution.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=20261222a">
+{% endblock %}

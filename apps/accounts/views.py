@@ -246,9 +246,13 @@ class ReviewerActivateView(View):
     def _resolve(self, token):
         try:
             user_pk = load_invitation_token(token)
-            return User.objects.get(pk=user_pk, is_reviewer=True)
+            user = User.objects.get(pk=user_pk)
         except (signing.SignatureExpired, signing.BadSignature, User.DoesNotExist):
             return None
+        # Un compte désactivé après usage a déjà un mot de passe : l'ancien lien ne le rouvre pas.
+        if not user.is_active and user.has_usable_password():
+            return None
+        return user
 
     def get(self, request, token):
         user = self._resolve(token)
@@ -272,7 +276,7 @@ class ReviewerActivateView(View):
         user.must_change_password = False
         user.save()
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return redirect("accounts:reviewer_dashboard")
+        return redirect("accounts:reviewer_dashboard" if user.is_reviewer else "home")
 
 
 class ReviewerDashboardView(LoginRequiredMixin, View):

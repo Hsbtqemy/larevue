@@ -1,5 +1,5 @@
 {% load edito %}
-{# sidebar_active: "dashboard" | "issues" | "contacts" | "archives" | "journal_edit" | "admin" #}
+{# sidebar_active: "dashboard" | "issues" | "contacts" | "team" | "archives" | "journal_edit" | "admin" #}
 <aside class="sidebar" x-data :class="{'sidebar--open': $store.nav.open}">
 
   {# ===== MOBILE TOPBAR + OVERLAY (téléportés dans <body>) ===== #}
@@ -102,6 +102,13 @@
        @click="$store.nav.close()">
       {% icon "users" 17 cls="icon" %}
       <span class="nav-item-label">Contacts</span>
+    </a>
+    <a href="{% url 'journal_team' slug=journal.slug %}"
+       class="nav-item{% if sidebar_active == 'team' %} active{% endif %}"
+       style="text-decoration:none"
+       @click="$store.nav.close()">
+      {% icon "team" 17 cls="icon" %}
+      <span class="nav-item-label">Équipe</span>
     </a>
     <a href="{% url 'journal_archives' slug=journal.slug %}"
        class="nav-item{% if sidebar_active == 'archives' %} active{% endif %}"

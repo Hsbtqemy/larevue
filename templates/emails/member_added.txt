@@ -1,0 +1,9 @@
+{% extends "emails/base.txt" %}
+{% block body %}{% autoescape off %}
+Bonjour {{ member_name }},
+
+{{ inviter_name }} vous a ajouté·e à l'équipe {{ journal.noun_of }} {{ journal_name }} sur Edito.
+Connectez-vous avec votre compte habituel :
+
+{{ dashboard_url }}
+{% endautoescape %}{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block subject %}Vous faites maintenant partie de l'équipe — {{ journal_name }}{% endblock %}
+{% block body %}
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#2d231a;">Bienvenue dans l'équipe</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d3028;">Bonjour {{ member_name }},</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d3028;">
+  {{ inviter_name }} vous a ajouté·e à l'équipe {{ journal.noun_of }} <strong>{{ journal_name }}</strong> sur Edito.
+  Connectez-vous avec votre compte habituel.
+</p>
+{% include "emails/_cta_button.html" with cta_url=dashboard_url cta_label="Ouvrir le tableau de bord →" %}
+{% endblock %}

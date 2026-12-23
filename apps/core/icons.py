@@ -10,6 +10,7 @@ ICONS: dict[str, str] = {
     "home":     '<path d="M3 11L12 3l9 8"/><path d="M5 10v10h14V10"/>',
     "file":     '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
     "users":    '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5S15.5 16.5 15.5 20"/><circle cx="17" cy="9" r="2.5"/><path d="M15 14c3 0 6 1.5 6 4.5"/>',
+    "team":     '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/><path d="M19 7v6M16 10h6"/>',
     "archive":  '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11h14V8"/><path d="M10 12h4"/>',
     "plus":     '<path d="M12 5v14M5 12h14"/>',
     "chevron":  '<path d="M7 10l5 5 5-5"/>',
