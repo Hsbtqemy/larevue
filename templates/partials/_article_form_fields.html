@@ -2,7 +2,7 @@
 {# Common article form fields. Expects: form, journal #}
 
 <div class="field">
-  <label for="id_title">{{ form.title.label }} <span class="req">*</span></label>
+  <label for="id_title">{{ form.title.label }}</label>
   {{ form.title }}
   {% if form.title.errors %}
     <div class="form-msg err">{{ form.title.errors|join:" " }}</div>
@@ -11,7 +11,7 @@
 
 <div class="form-grid">
   <div class="field">
-    <label for="id_article_type">{{ form.article_type.label }} <span class="req">*</span></label>
+    <label for="id_article_type">{{ form.article_type.label }}</label>
     {{ form.article_type }}
     {% if form.article_type.errors %}
       <div class="form-msg err">{{ form.article_type.errors|join:" " }}</div>
@@ -19,13 +19,13 @@
   </div>
 
   <div class="field">
-    <label>Auteur·ice <span class="opt">(facultatif)</span></label>
+    <label>Auteur·ice, facultatif</label>
     {% include "partials/_contact_autocomplete.html" with search_url=author_search_url id_field="author_id" name_field="author_name" initial_id="" initial_name="" placeholder="Nom ou affiliation…" create_url=author_create_url %}
   </div>
 </div>
 
 <div class="field">
-  <label for="id_abstract">{{ form.abstract.label }} <span class="opt">(facultatif)</span></label>
+  <label for="id_abstract">{{ form.abstract.label }}, facultatif</label>
   {{ form.abstract }}
   {% if form.abstract.errors %}
     <div class="form-msg err">{{ form.abstract.errors|join:" " }}</div>
@@ -33,7 +33,7 @@
 </div>
 
 <div class="field">
-  <label>{{ form.file.label }} <span class="opt">(facultatif)</span></label>
+  <label>{{ form.file.label }}, facultatif</label>
   {% include "partials/_file_input.html" with name="file" %}
   {% if form.file.errors %}
     <div class="form-msg err">{{ form.file.errors|join:" " }}</div>

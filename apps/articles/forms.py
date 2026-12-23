@@ -3,7 +3,6 @@ import datetime
 from django import forms
 
 from apps.articles.models import Article
-from apps.contacts.models import Contact
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
 

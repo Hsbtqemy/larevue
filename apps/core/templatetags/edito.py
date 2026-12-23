@@ -2,8 +2,9 @@ import datetime
 import json
 
 from django import template
-from django.utils.html import escape, mark_safe
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.html import escape, mark_safe
 
 from apps.core.display import MONTH_ABBR, MONTH_SHORT, VERDICT_LABELS, VERDICT_TONES
 from apps.core.icons import ICONS
@@ -93,6 +94,31 @@ def date_short(value):
     if not value:
         return ""
     return f"{value.day} {MONTH_SHORT[value.month - 1]} {value.year}"
+
+
+@register.filter
+def date_words(value):
+    """« 1er mars » ; l'année n'est écrite que si elle n'est pas évidente."""
+    if not value:
+        return ""
+    if isinstance(value, datetime.datetime):
+        value = timezone.localdate(value)
+    day = "1er" if value.day == 1 else value.day
+    text = f"{day} {date_format(value, 'F')}"
+    gap = abs((value - timezone.localdate()).days)
+    return text if gap < 330 else f"{text} {value.year}"
+
+
+@register.filter
+def date_tiny(value):
+    """« 25 déc. » ; l'année n'est écrite que si elle n'est pas évidente."""
+    if not value:
+        return ""
+    if isinstance(value, datetime.datetime):
+        value = timezone.localdate(value)
+    text = f"{value.day} {MONTH_SHORT[value.month - 1]}"
+    gap = abs((value - timezone.localdate()).days)
+    return text if gap < 330 else f"{text} {value.year}"
 
 
 @register.filter

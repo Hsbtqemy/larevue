@@ -1,38 +1,28 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static edito %}
 
-{% block title %}Inviter un relecteur — Edito{% endblock %}
+{% block title %}Inviter un relecteur — {{ journal.name }}{% endblock %}
+
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="login-stage" style="min-height:100vh;background:var(--bg)">
-  <nav style="display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface)">
-    <a href="{% url 'home' %}" style="font-size:14px;font-weight:600;color:var(--ink);text-decoration:none">← Retour</a>
-    <span style="font-size:13px;color:var(--ink-muted)">Inviter un·e relecteur·ice</span>
-  </nav>
+{% with journal=request.journal %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="contacts" %}
 
-  <main style="max-width:560px;margin:48px auto;padding:0 24px">
-    <h1 class="display" style="font-size:28px;margin:0 0 8px">Inviter un·e relecteur·ice</h1>
-    <p class="muted" style="margin:0 0 32px;font-size:14px">
-      Un email d'invitation sera envoyé. Le compte sera actif après que le relecteur ait défini son mot de passe.
-    </p>
+  <main class="main">
+    <div class="page-head has-back">
+      <a class="back" href="{% url 'contacts:list' slug=journal.slug %}">{% icon "arrowL" 18 %} Contacts</a>
+      <h1>Inviter un relecteur ou une relectrice</h1>
+    </div>
 
-    {% if messages %}
-      {% for message in messages %}
-        <div class="saved-banner" style="position:relative;margin:0 0 24px;background:{% if 'error' in message.tags %}#c0392b{% else %}#2d6a4f{% endif %}">
-          {{ message }}
-        </div>
-      {% endfor %}
-    {% endif %}
-
-    <form method="post" x-data="{
+    <div class="page form-page">
+      <p>Cette personne reçoit un e-mail pour choisir son mot de passe. Elle verra seulement les articles que vous lui confiez.</p>
+      <form method="post" x-data="{
       query: ('{{ form.first_name.value|default:''|escapejs }} {{ form.last_name.value|default:''|escapejs }}').trim(),
       results: [],
       open: false,
@@ -52,52 +42,37 @@
       }
     }">
       {% csrf_token %}
-      <div style="display:flex;flex-direction:column;gap:16px">
-
-        {% if form.non_field_errors %}
-          <div class="inline-edit-error">{{ form.non_field_errors }}</div>
-        {% endif %}
-
-        <div style="position:relative">
-          <label class="label">Rechercher dans les contacts</label>
-          <input class="input" type="text" placeholder="Nom, prénom…" autocomplete="off"
-                 x-model="query" @input.debounce.250ms="search()" @keydown.escape="open=false">
-          <div x-show="open" x-cloak @click.outside="open=false"
-               style="position:absolute;top:100%;left:0;right:0;z-index:50;background:var(--surface);border:1px solid var(--line);border-radius:8px;margin-top:4px;box-shadow:var(--shadow-md)">
+        {% if form.non_field_errors %}<div class="form-msg err" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="field add-field">
+          <label for="contact-search">Chercher dans vos contacts, facultatif</label>
+          <input type="text" id="contact-search" autocomplete="off" x-model="query" @input.debounce.250ms="search()" @keydown.escape="open=false">
+          <div class="suggestions" x-show="open" x-cloak @click.outside="open=false">
             <template x-for="r in results" :key="r.id">
-              <button type="button" @click="select(r)" class="popover-item" style="width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px">
-                <span x-text="r.name" style="font-weight:500"></span>
-                <span x-text="r.email" style="font-size:12px;color:var(--ink-muted)"></span>
-              </button>
+              <button type="button" class="popover-item" @click="select(r)"><span x-text="r.name"></span> <span class="muted" x-text="r.email"></span></button>
             </template>
           </div>
         </div>
-
-        <div>
-          <label class="label" for="id_email">Adresse e-mail</label>
-          <input class="input" type="text" inputmode="email" name="email" id="id_email"
-                 value="{{ form.email.value|default:'' }}" required>
-          {% if form.email.errors %}<p class="small muted" style="color:var(--tone-error-ink)">{{ form.email.errors.0 }}</p>{% endif %}
+        <div class="field">
+          <label for="id_email">Adresse e-mail</label>
+          <input type="text" inputmode="email" name="email" id="id_email" value="{{ form.email.value|default:'' }}" required>
+          {% if form.email.errors %}<div class="form-msg err" role="alert">{{ form.email.errors.0 }}</div>{% endif %}
         </div>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <div>
-            <label class="label" for="id_first_name">Prénom</label>
-            <input class="input" type="text" name="first_name" id="id_first_name"
-                   value="{{ form.first_name.value|default:'' }}" required>
-            {% if form.first_name.errors %}<p class="small muted" style="color:var(--tone-error-ink)">{{ form.first_name.errors.0 }}</p>{% endif %}
+        <div class="form-grid">
+          <div class="field">
+            <label for="id_first_name">Prénom</label>
+            <input type="text" name="first_name" id="id_first_name" value="{{ form.first_name.value|default:'' }}" required>
+            {% if form.first_name.errors %}<div class="form-msg err" role="alert">{{ form.first_name.errors.0 }}</div>{% endif %}
           </div>
-          <div>
-            <label class="label" for="id_last_name">Nom</label>
-            <input class="input" type="text" name="last_name" id="id_last_name"
-                   value="{{ form.last_name.value|default:'' }}" required>
-            {% if form.last_name.errors %}<p class="small muted" style="color:var(--tone-error-ink)">{{ form.last_name.errors.0 }}</p>{% endif %}
+          <div class="field">
+            <label for="id_last_name">Nom</label>
+            <input type="text" name="last_name" id="id_last_name" value="{{ form.last_name.value|default:'' }}" required>
+            {% if form.last_name.errors %}<div class="form-msg err" role="alert">{{ form.last_name.errors.0 }}</div>{% endif %}
           </div>
         </div>
-
-        <button type="submit" class="btn primary" style="align-self:flex-start">Envoyer l'invitation</button>
-      </div>
-    </form>
+        <div class="form-actions"><button type="submit" class="btn primary">Envoyer l'invitation</button></div>
+      </form>
+    </div>
   </main>
 </div>
+{% endwith %}
 {% endblock %}

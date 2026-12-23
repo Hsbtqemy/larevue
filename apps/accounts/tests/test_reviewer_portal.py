@@ -74,7 +74,7 @@ class TestDueSoon:
         review_request.deadline = timezone.localdate()
         assert review_request.due_soon_label == ""
 
-    @pytest.mark.parametrize(("days", "text"), [(3, "Plus que 3 jours"), (-2, "En retard")])
+    @pytest.mark.parametrize(("days", "text"), [(3, "plus que 3 jours"), (-2, "en retard")])
     def test_shown_on_both_pages(self, client, sent_review, reviewer, days, text):
         sent_review.deadline = timezone.localdate() + datetime.timedelta(days=days)
         sent_review.save()

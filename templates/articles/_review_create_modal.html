@@ -1,19 +1,10 @@
 {% load edito %}
-<div x-data="{ open: false }"
+<div x-data="{ open: false }" @open-reviewer.window="{% if version_count %}open = true{% else %}$dispatch('open-upload'){% endif %}"
      @htmx:after-request.window="if ($event.detail.elt && $event.detail.elt.id === 'review-create-form' && $event.detail.successful) { open = false; $event.detail.elt.reset(); }">
 
   {% if not is_archived %}
-    <button type="button"
-            class="btn primary sm"
-            @click="open = true"
-            {% if version_count == 0 %}disabled{% endif %}>
-      {% icon "users" 14 cls="icon" %} Désigner un relecteur·ice
-    </button>
-    {% if version_count == 0 %}
-      <p class="hint muted" style="font-size:12.5px;margin-top:6px">
-        Déposez la première version de l'article avant de désigner un relecteur·ice.
-      </p>
-    {% endif %}
+    {% if version_count %}<button type="button" class="link zone-add" @click="open = true">Choisir un relecteur</button>
+    {% else %}<p class="muted zone-empty">Déposez d'abord le texte pour pouvoir choisir un relecteur.</p>{% endif %}
   {% endif %}
 
   <template x-teleport="body">
@@ -29,25 +20,25 @@
               hx-swap="afterbegin">
           {% csrf_token %}
           <div class="modal-head">
-            <h3 id="modal-title-review-create">Désigner un relecteur·ice</h3>
+            <h2 id="modal-title-review-create">Choisir un relecteur ou une relectrice</h2>
           </div>
           <div class="modal-body">
             <div class="edit-meta-form">
               <div class="field full">
-                <label for="reviewer-name-input">Relecteur·ice *</label>
+                <label for="reviewer-name-input">Nom</label>
                 {% include "partials/_contact_autocomplete.html" with search_url=reviewer_search_url id_field="reviewer_id" name_field="reviewer_name" input_id="reviewer-name-input" initial_id="" initial_name="" placeholder="Nom ou affiliation…" create_url="" %}</div>
               <div class="field">
-                <label for="review-deadline">Date limite *</label>
+                <label for="review-deadline">Relecture attendue pour le</label>
                 <input type="date" id="review-deadline" name="deadline" class="text-input" value="{{ default_deadline }}" required>
               </div>
             </div>
           </div>
           <div class="modal-foot" style="flex-wrap:wrap;gap:8px">
-            <a href="{{ reviewer_invite_url }}" class="btn ghost sm" style="margin-right:auto;font-size:12.5px">
-              Pas encore de compte ? Inviter
+            <a href="{{ reviewer_invite_url }}" class="link" style="margin-right:auto">
+              Inviter une nouvelle personne
             </a>
             <button type="button" @click="open = false" class="btn ghost">Annuler</button>
-            <button type="submit" class="btn primary">Désigner</button>
+            <button type="submit" class="btn primary">Choisir</button>
           </div>
         </form>
       </div>

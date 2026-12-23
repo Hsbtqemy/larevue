@@ -1,4 +1,4 @@
-{{ journal_name }} — Outil éditorial
+{{ journal_name }}, Edito
 ----------------------------------------
 {% if email_intro %}
 {{ email_intro }}
@@ -7,5 +7,5 @@
 {% block body %}{% endblock %}
 
 --
-Cet email a été envoyé automatiquement par l'outil éditorial de {{ journal_name }}.
+Cet e-mail a été envoyé automatiquement par Edito pour {{ journal_name }}.
 Si vous avez reçu ce message par erreur, vous pouvez l'ignorer.

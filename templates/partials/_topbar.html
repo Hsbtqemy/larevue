@@ -1,0 +1,62 @@
+{% load edito %}
+{# Barre du haut. tab : "dashboard" | "issues" | "calendar" | "contacts" | "archives" | "settings" | "admin" | "mes_relectures". Dans un numéro ou un article, le soulignement prend la couleur du numéro (issue.color). #}
+<header class="topbar{% if issue.color %} tint-{{ issue.color }}{% endif %}" x-data :class="{ 'is-open': $store.nav.open }" @keydown.escape.window="$store.nav.close()">
+  <div class="topbar-in">
+    <a class="brand-mark" href="{% if journal and tab != 'admin' %}{% url 'journal_dashboard' slug=journal.slug %}{% else %}{% url 'home' %}{% endif %}" aria-label="Edito, accueil">É</a>
+
+    {% if user_journals|length > 1 and journal or tab == "admin" and user_journals %}
+    <div class="top-drop top-journal" x-data="dropdown()" @click.outside="open = false" @keydown.escape="close($refs.button)">
+      <button type="button" x-ref="button" @click="open = !open" :aria-expanded="open.toString()">
+        <span class="top-journal-name">{% if tab == "admin" %}Toutes les revues{% else %}{{ journal.name }}{% endif %}</span>{% icon "chevron" 18 %}
+      </button>
+      <ul x-show="open" x-cloak>
+        {% for j in user_journals %}
+        <li><a href="{% url 'journal_dashboard' slug=j.slug %}"{% if j.pk == journal.pk and tab != "admin" %} aria-current="true"{% endif %}>{{ j.name }}{% if j.pk == journal.pk and tab != "admin" %}{% icon "check" 16 %}{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% elif journal %}
+    <a class="top-journal" href="{% url 'journal_dashboard' slug=journal.slug %}"><span class="top-journal-name">{{ journal.name }}</span></a>
+    {% else %}
+    <a class="top-journal" href="{% url 'home' %}"><span class="top-journal-name">Edito</span></a>
+    {% endif %}
+
+    <button type="button" class="top-toggle" @click="$store.nav.toggle()" :aria-expanded="$store.nav.open.toString()" aria-controls="top-menu"
+            x-text="$store.nav.open ? 'Fermer' : 'Menu'">Menu</button>
+
+    <div class="top-menu" id="top-menu">
+      <nav class="top-nav" aria-label="{% if tab == 'admin' %}Administration{% else %}Navigation principale{% endif %}">
+        {% if tab == "admin" %}
+        <a href="{% url 'administration:index' %}"{% if admin_tab == "journals" %} aria-current="page"{% endif %}>Revues</a>
+        <a href="{% url 'administration:index' %}?onglet=projets"{% if admin_tab == "projects" %} aria-current="page"{% endif %}>Projets personnels</a>
+        <a href="{% url 'administration:index' %}?onglet=utilisateurs"{% if admin_tab == "users" %} aria-current="page"{% endif %}>Utilisateurs</a>
+        <a href="{% url 'administration:email_preview' %}"{% if admin_tab == "emails" %} aria-current="page"{% endif %}>E-mails</a>
+        {% elif journal %}
+        <a href="{% url 'journal_dashboard' slug=journal.slug %}"{% if tab == "dashboard" %} aria-current="page"{% endif %}>Accueil</a>
+        <a href="{% url 'issues:list' slug=journal.slug %}"{% if tab == "issues" %} aria-current="page"{% endif %}>Numéros</a>
+        <a href="{% url 'journal_calendar' slug=journal.slug %}"{% if tab == "calendar" %} aria-current="page"{% endif %}>Calendrier</a>
+        <a href="{% url 'contacts:list' slug=journal.slug %}"{% if tab == "contacts" %} aria-current="page"{% endif %}>Contacts</a>
+        <a href="{% url 'journal_archives' slug=journal.slug %}"{% if tab == "archives" %} aria-current="page"{% endif %}>Archives</a>
+        <a href="{% url 'journal_team' slug=journal.slug %}"{% if tab == "settings" %} aria-current="page"{% endif %}>Réglages</a>
+        {% endif %}
+      </nav>
+
+      {% if request.user.is_superuser %}
+      <a class="top-admin" href="{% url 'administration:index' %}"{% if tab == "admin" %} aria-current="page"{% endif %}>Administration</a>
+      {% endif %}
+      <div class="top-drop top-user" x-data="dropdown()" @click.outside="open = false" @keydown.escape="close($refs.button)">
+        <button type="button" x-ref="button" @click="open = !open" :aria-expanded="open.toString()">
+          <span>{{ request.user.get_full_name|default:request.user.email }}</span>{% icon "chevron" 18 %}
+        </button>
+        <ul x-show="open" x-cloak>
+          <li><a href="{% url 'accounts:mes_relectures' %}"{% if tab == "mes_relectures" %} aria-current="page"{% endif %}>Mes relectures</a></li>
+          <li><a href="{% url 'accounts:profile' %}">Mon profil</a></li>
+          <li><button type="button" @click="open = false; $store.nav.close(); setTimeout(() => $dispatch('open-prefs'))">Affichage</button></li>
+          <li class="top-logout">
+            <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit">Se déconnecter</button></form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</header>

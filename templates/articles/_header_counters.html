@@ -1,5 +1,1 @@
-<div id="article-header-counters" class="faint mono" style="font-size:12px"{% if oob %} hx-swap-oob="true"{% endif %}>
-  {{ version_count }} version{{ version_count|pluralize }}
-  &nbsp;·&nbsp;
-  {{ reviews_received }}/{{ review_request_count }} relecture{{ review_request_count|pluralize }}
-</div>
+<span id="article-header-counters"{% if oob %} hx-swap-oob="true"{% endif %}>{% if version_count %}{{ version_count }} version{{ version_count|pluralize }}{% endif %}{% if review_request_count %}{% if version_count %}, {% endif %}{{ reviews_received }} avis reçu{{ reviews_received|pluralize }} sur {{ review_request_count }}{% endif %}</span>

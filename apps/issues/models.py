@@ -100,7 +100,7 @@ class Issue(BaseModel):
     )
     blind_review = models.BooleanField(default=False, verbose_name="Relecture à l'aveugle")
     cover_image = models.ImageField(
-        upload_to="issues/covers/", blank=True, null=True, verbose_name="Image de couverture"
+        upload_to="issues/covers/", blank=True, null=True, verbose_name="Image du numéro"
     )
     final_pdf = models.FileField(
         upload_to="issues/final_pdfs/", blank=True, null=True, verbose_name="PDF final"

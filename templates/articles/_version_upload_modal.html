@@ -1,12 +1,8 @@
 {% load edito %}
-{% with btn_label=is_first|yesno:"Déposer le fichier,Déposer une nouvelle version" heading=is_first|yesno:"Déposer le fichier de l'article,Déposer une nouvelle version" %}
-<div x-data="{ open: false }">
+{% with btn_label=is_first|yesno:"Déposer le texte,Déposer une version" heading=is_first|yesno:"Déposer le texte,Déposer une version" %}
+<div x-data="{ open: false }" @open-upload.window="open = true">
 
-  <button type="button"
-          class="btn primary sm"
-          @click="open = true">
-    {% icon "upload" 14 cls="icon" %} {{ btn_label }}
-  </button>
+  <button type="button" class="link zone-add" @click="open = true">{{ btn_label }}</button>
 
   <template x-teleport="body">
     <div x-show="open"
@@ -18,17 +14,17 @@
         <form method="post" action="{{ upload_url }}" enctype="multipart/form-data">
           {% csrf_token %}
           <div class="modal-head">
-            <h3 id="modal-title-version-upload">{{ heading }}</h3>
+            <h2 id="modal-title-version-upload">{{ heading }}</h2>
           </div>
           <div class="modal-body">
             <div class="edit-meta-form">
               <div class="field full">
-                <label for="version-file">Fichier <span class="req">*</span></label>
-                <input type="file" id="version-file" name="file" required style="font-size:13px">
+                <label for="version-file">Fichier</label>
+                <input type="file" id="version-file" name="file" required>
               </div>
               <div class="field full">
-                <label for="version-comment">Description <span class="faint">(optionnel)</span></label>
-                <textarea id="version-comment" name="comment" class="text-input" rows="3" placeholder="Note de version, changements apportés…"></textarea>
+                <label for="version-comment">Commentaire, facultatif</label>
+                <textarea id="version-comment" name="comment" class="text-input" rows="3"></textarea>
               </div>
             </div>
           </div>

@@ -6,30 +6,15 @@
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color }}">
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="archives" %}
 
-  {# ===== SIDEBAR ===== #}
-  {% include "partials/_sidebar.html" with sidebar_active="archives" %}
-
-  {# ===== MAIN ===== #}
   <main class="main">
-
-    <div class="accent-strip" style="background:var(--accent)"></div>
-
-    <div class="accent-bandeau">
-      <div class="eyebrow">{{ journal.name }}</div>
-      <h1 class="bandeau-h1">Archives</h1>
-    </div>
-
-    <div class="main-content"
-         x-data="{
+    <div x-data="{
            q: '',
            stateFilter: '',
            yearsOpen: { {% for year, issues in years_groups %}{{ year }}: {% if forloop.first %}true{% else %}false{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %} },
@@ -42,97 +27,47 @@
            toggleYear(year) { this.yearsOpen[year] = !this.yearsOpen[year]; },
            yearVisible(year) { return this.yearsOpen[year] || this.q.trim() !== '' || this.stateFilter !== ''; }
          }">
-
-      {# ===== Barre de recherche + filtres ===== #}
-      <div class="section">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <input type="search"
-                 x-model="q"
-                 placeholder="Rechercher un numéro, un responsable…"
-                 class="text-input"
-                 style="flex:1;min-width:200px;max-width:360px">
-          <span class="muted" style="font-size:13px">
-            {{ total_count }} numéro{{ total_count|pluralize }} archivé{{ total_count|pluralize }}
-          </span>
-          <a :href="'{{ export_url }}' + (stateFilter ? '?state=' + stateFilter : '')"
-             class="btn ghost sm"
-             style="text-decoration:none;margin-left:auto">
-            {% icon "file" 14 cls="icon" %} Exporter CSV
-          </a>
-        </div>
-        <div class="filter-chips" style="margin-top:12px">
-          <button type="button" class="chip" :class="{on: !stateFilter}" @click="stateFilter=''">Tous</button>
-          <button type="button" class="chip" :class="{on: stateFilter==='published'}" @click="stateFilter='published'">Publiés</button>
-          <button type="button" class="chip" :class="{on: stateFilter==='refused'}" @click="stateFilter='refused'">Refusés</button>
-        </div>
+    <div class="page-head">
+      <h1>Archives</h1>
+      {% if total_count %}
+      <div class="filters" role="group" aria-label="Filtrer les numéros">
+        <button type="button" :aria-pressed="(!stateFilter).toString()" @click="stateFilter=''">Tous</button>
+        <button type="button" :aria-pressed="(stateFilter==='published').toString()" @click="stateFilter='published'">Publiés</button>
+        <button type="button" :aria-pressed="(stateFilter==='refused').toString()" @click="stateFilter='refused'">Refusés</button>
       </div>
-
-      {# ===== Groupes par année ===== #}
-      {% for year, issues in years_groups %}
-        <div class="section">
-          <div class="section-head">
-            <div style="display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;user-select:none" @click="toggleYear({{ year }})">
-              <h2>{% if year %}{{ year }}{% else %}Date inconnue{% endif %}</h2>
-              <span class="meta">{{ issues|length }} numéro{{ issues|length|pluralize }}</span>
-              <span style="margin-left:4px;color:var(--ink-faint);font-size:11px" x-text="yearsOpen[{{ year }}] ? '▲' : '▼'">▲</span>
-            </div>
-            {% if year %}
-              <a href="{% url 'journal_archives_bilan' slug=journal.slug %}?year={{ year }}"
-                 class="btn ghost sm"
-                 style="text-decoration:none;flex-shrink:0">
-                {% icon "file" 14 cls="icon" %} Bilan PDF
-              </a>
-            {% endif %}
-          </div>
-
-          <div x-show="yearVisible({{ year }})" x-transition.opacity.duration.150ms>
-            {% if issues %}
-              <table class="table">
-                <thead>
-                  <tr>
-                    <th>N°</th>
-                    <th>Titre thématique</th>
-                    <th>Responsable éditorial·e</th>
-                    <th>État</th>
-                    <th style="text-align:right">Articles</th>
-                    <th style="text-align:right">Relectures reçues</th>
-                    <th>Date archivage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for issue in issues %}
-                    <tr data-search="{{ issue.thematic_title|lower }} {{ issue.editor_name|lower }} {{ issue.number|lower }}"
-                        x-show="matchesRow($el, '{{ issue.state }}')"
-                        @click="window.location='{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}'"
-                        style="cursor:pointer">
-                      <td class="mono" style="white-space:nowrap">N°{{ issue.number }}</td>
-                      <td style="font-weight:500;color:var(--ink)">{{ issue.thematic_title }}</td>
-                      <td style="color:var(--ink-muted);font-size:13px">{{ issue.editor_name }}</td>
-                      <td>{% state_badge issue %}</td>
-                      <td style="text-align:right;font-size:13px;color:var(--ink-muted)">{{ issue.article_count }}</td>
-                      <td style="text-align:right;font-size:13px;color:var(--ink-muted)">{{ issue.reviews_received_count }}</td>
-                      <td style="font-size:13px;color:var(--ink-muted);white-space:nowrap">
-                        {% if issue.archive_date %}{{ issue.archive_date|date:"d/m/Y" }}{% else %}—{% endif %}
-                      </td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            {% endif %}
-          </div>
-        </div>
-      {% empty %}
-        <div class="section">
-          <div class="empty">
-            <h4>Aucun numéro archivé</h4>
-            <p class="muted">Les numéros publiés ou refusés apparaîtront ici.</p>
-          </div>
-        </div>
-      {% endfor %}
-
+      <input type="search" class="search" x-model="q" placeholder="Chercher un numéro" aria-label="Chercher un numéro ou un responsable">
+      <a class="btn" href="{{ export_url }}" :href="'{{ export_url }}' + (stateFilter ? '?state=' + stateFilter : '')">Exporter en CSV</a>
+      {% endif %}
     </div>
 
+    <div class="page">
+      {% for year, issues in years_groups %}
+      <section>
+        <div class="section-head">
+          <h2><button type="button" class="year" @click="toggleYear({{ year }})" :aria-expanded="yearVisible({{ year }}).toString()">{% if year %}{{ year }}{% else %}Date inconnue{% endif %}{% icon "chevron" 18 %}</button></h2>
+          <span class="muted">{{ issues|length }} numéro{{ issues|length|pluralize }}</span>
+          {% if year %}<a href="{% url 'journal_archives_bilan' slug=journal.slug %}?year={{ year }}">Bilan de l'année</a>{% endif %}
+        </div>
+        <table class="table stack" x-show="yearVisible({{ year }})">
+          <thead><tr><th scope="col">Numéro</th><th scope="col">Responsable</th><th scope="col">État</th><th scope="col">Contenu</th><th scope="col">Date</th></tr></thead>
+          <tbody>
+            {% for issue in issues %}
+            <tr data-search="{{ issue.thematic_title|lower }} {{ issue.editor_name|lower }} {{ issue.number|lower }}" x-show="matchesRow($el, '{{ issue.state }}')">
+              <td class="table-main"><div class="cell">{% include "partials/_number.html" %}<span><a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}">{{ issue.thematic_title }}</a></span></div></td>
+              <td>{{ issue.editor_name }}</td>
+              <td>{{ issue.get_state_display }}</td>
+              <td class="muted">{{ issue.article_count }} article{{ issue.article_count|pluralize }}, {{ issue.reviews_received_count }} relecture{{ issue.reviews_received_count|pluralize }}</td>
+              <td>{{ issue.archive_date|date_words }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% empty %}
+      <p>Aucun numéro archivé. Les numéros publiés ou refusés apparaîtront ici.</p>
+      {% endfor %}
+    </div>
+    </div>
   </main>
-
 </div>
 {% endblock %}

@@ -8,7 +8,7 @@
    doc_add_modal_title — add modal heading (default "Ajouter un document")
 {% endcomment %}
 {% if is_editable %}
-<details class="documents-section" id="documents"
+<details class="documents-section" id="documents"{% if documents %} open{% endif %}
          x-data="{
            open: false,
            name: '',
@@ -37,13 +37,10 @@
          }"
          x-init="if (window.location.hash === '#documents') $el.open = true">
   <summary>
-    <span class="doc-toggle-chev">{% icon "chevronR" 14 %}</span>
     <span class="doc-summary-title">{{ doc_section_title|default:"Documents" }}</span>
-    <span class="doc-summary-count">{{ documents|length }} document{{ documents|length|pluralize }}</span>
+    <span class="doc-summary-count">{{ documents|length|default:"Aucun" }}</span>
     <span class="doc-summary-actions" @click.stop>
-      <button type="button" class="btn ghost sm" @click="open = true">
-        {% icon "plus" 13 cls="icon" %} Ajouter
-      </button>
+      <button type="button" class="link" @click="open = true">Déposer un document</button>
     </span>
   </summary>
 
@@ -55,7 +52,7 @@
          x-transition.opacity>
       <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="modal-title-doc-add" x-trap="open">
         <div class="modal-head">
-          <h3 id="modal-title-doc-add">{{ doc_add_modal_title|default:"Ajouter un document" }}</h3>
+          <h2 id="modal-title-doc-add">{{ doc_add_modal_title|default:"Déposer un document" }}</h2>
         </div>
         <form method="post" action="{{ doc_create_url }}" enctype="multipart/form-data">
           {% csrf_token %}
@@ -96,7 +93,7 @@
           </div>
           <div class="modal-foot">
             <button type="button" class="btn ghost" @click="resetAndClose()">Annuler</button>
-            <button type="submit" class="btn primary">Ajouter le document</button>
+            <button type="submit" class="btn primary">Déposer</button>
           </div>
         </form>
       </div>
@@ -127,17 +124,16 @@
                      x-transition.opacity>
                   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-doc-delete-{{ forloop.counter }}" x-trap="confirmOpen">
                     <div class="modal-head">
-                      <h3 id="modal-title-doc-delete-{{ forloop.counter }}">Supprimer le document</h3>
-                      <div class="sub">Cette action est définitive.</div>
+                      <h2 id="modal-title-doc-delete-{{ forloop.counter }}">Supprimer le document&nbsp;?</h2>
                     </div>
                     <div class="modal-body">
-                      <p>Supprimer <strong>« {{ doc.name }} »</strong> ?</p>
+                      <p><strong>{{ doc.name }}</strong> sera supprimé. C'est définitif.</p>
                     </div>
                     <div class="modal-foot">
                       <button type="button" class="btn ghost" @click="confirmOpen = false">Annuler</button>
                       <form method="post" action="{{ doc.delete_url }}">
                         {% csrf_token %}
-                        <button type="submit" class="btn danger-ghost">Supprimer</button>
+                        <button type="submit" class="btn danger">Supprimer</button>
                       </form>
                     </div>
                   </div>
@@ -147,19 +143,16 @@
           </div>
         {% endfor %}
       </div>
-    {% else %}
-      <div style="font-size:13px;color:var(--ink-muted);padding-bottom:4px">Aucun document attaché.</div>
     {% endif %}
   </div>
 </details>
 
 {% else %}{# read-only #}
-<details class="documents-section" id="documents"
+<details class="documents-section" id="documents"{% if documents %} open{% endif %}
          x-data x-init="if (window.location.hash === '#documents') $el.open = true">
   <summary>
-    <span class="doc-toggle-chev">{% icon "chevronR" 14 %}</span>
     <span class="doc-summary-title">{{ doc_section_title|default:"Documents" }}</span>
-    <span class="doc-summary-count">{{ documents|length }} document{{ documents|length|pluralize }}</span>
+    <span class="doc-summary-count">{{ documents|length|default:"Aucun" }}</span>
   </summary>
   <div class="documents-content">
     {% if documents %}
@@ -177,8 +170,6 @@
           </div>
         {% endfor %}
       </div>
-    {% else %}
-      <div style="font-size:13px;color:var(--ink-muted);padding-bottom:4px">Aucun document attaché.</div>
     {% endif %}
   </div>
 </details>

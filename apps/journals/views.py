@@ -12,13 +12,15 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
-from apps.articles.models import Article
-from apps.core.display import DEADLINE_LABELS, DEADLINE_TYPES, MONTH_ABBR
+from apps.core.display import DEADLINE_LABELS, DEADLINE_TYPES
 from apps.core.mixins import JournalMemberRequiredMixin
 from apps.core.utils import file_response, html_or_pdf_response
 from apps.issues.models import Issue
+from apps.issues.palette import assign_colors
+from apps.issues.progress import Waiting, issue_url, review_waiting
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
 from apps.journals.models import Journal, JournalDocument, Membership
+from apps.journals.todo import build_home
 from apps.public.views import landing
 from apps.reviews.models import ReviewRequest
 
@@ -27,16 +29,19 @@ def _build_calendar_events(journal, active_issues=None):
     if active_issues is None:
         active_issues = list(journal.issues.filter(state__in=Issue.ACTIVE_STATES))
 
+    assign_colors(journal, active_issues)
+    colors = {issue.pk: issue.color for issue in active_issues}
     events = []
     for issue in active_issues:
-        url = reverse("issues:detail", kwargs={"slug": journal.slug, "issue_id": issue.pk})
+        url = issue_url(issue, journal.slug)
         for field, evt_type in DEADLINE_TYPES.items():
             d = getattr(issue, field)
             if d:
                 events.append({
                     "date": d.isoformat(),
                     "type": evt_type,
-                    "label": f"{DEADLINE_LABELS[field]} · N°{issue.number}",
+                    "color": issue.color,
+                    "label": f"{DEADLINE_LABELS[field]}, numéro {issue.number}",
                     "url": url,
                 })
 
@@ -45,11 +50,12 @@ def _build_calendar_events(journal, active_issues=None):
         .filter(state=ReviewRequest.State.SENT, article__issue__in=active_issues)
         .select_related("article__issue")
     ):
-        url = reverse("issues:detail", kwargs={"slug": journal.slug, "issue_id": rr.article.issue_id})
+        url = issue_url(rr.article.issue, journal.slug)
         events.append({
             "date": rr.deadline.isoformat(),
             "type": "review_request",
-            "label": f"Relecture · {rr.reviewer_name_snapshot}",
+            "color": colors[rr.article.issue_id],
+            "label": f"Relecture de {rr.reviewer_name_snapshot}, numéro {rr.article.issue.number}",
             "url": url,
         })
 
@@ -142,114 +148,54 @@ class PersonalProjectCreateView(LoginRequiredMixin, View):
 
 
 class JournalDashboardView(JournalMemberRequiredMixin, TemplateView):
-    template_name = "journals/dashboard.html"
+    """Accueil d'une revue : numéros en cours, choses à faire, réponses attendues."""
+
+    template_name = "journals/home.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         journal = self.request.journal
-        today = timezone.now().date()
+        ctx.update({"journal": journal, **build_home(journal)})
+        if not ctx["running_issues"]:
+            ctx.update({
+                "has_past_issues": journal.issues.exists(),
+                "has_team": journal.memberships.count() > 1,
+                "has_contacts": journal.contacts.exists(),
+            })
+        return ctx
 
-        active_issues = list(
-            journal.issues
-            .filter(state__in=Issue.ACTIVE_STATES)
-            .annotate(
-                article_count=Count("articles"),
-                validated_count=Count(
-                    "articles", filter=Q(articles__state=Article.State.VALIDATED)
-                ),
-            )
-            .order_by(F("planned_publication_date").asc(nulls_last=True))
-        )
-        for issue in active_issues:
-            issue.pct = (
-                int(issue.validated_count / issue.article_count * 100)
-                if issue.article_count > 0
-                else 0
-            )
 
-        all_sent = list(
+class JournalCalendarView(JournalMemberRequiredMixin, TemplateView):
+    """Relectures en cours, prochaines échéances et calendrier."""
+
+    template_name = "journals/calendar.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        journal = self.request.journal
+        today = timezone.localdate()
+        active_issues = list(journal.issues.filter(state__in=Issue.ACTIVE_STATES))
+        sent_reviews = list(
             ReviewRequest.objects
-            .filter(
-                state=ReviewRequest.State.SENT,
-                article__issue__in=active_issues,
-            )
+            .filter(state=ReviewRequest.State.SENT, article__issue__in=active_issues)
             .select_related("article", "article__issue", "reviewer")
             .order_by("deadline")
         )
 
-        # Maps current state → deadline field that is "currently due" for lateness detection.
-        # Offset by one from the timeline's _STATE_DEADLINE_FIELD: when ACCEPTED, you're
-        # working toward articles (so deadline_articles is what you track for lateness).
-        _state_deadline = {
-            Issue.State.ACCEPTED: "deadline_articles",
-            Issue.State.IN_REVIEW: "deadline_reviews",
-            Issue.State.IN_REVISION: "deadline_v2",
-            Issue.State.FINAL_CHECK: "deadline_final_check",
-            Issue.State.SENT_TO_PUBLISHER: "deadline_sent_to_publisher",
-        }
-
-        watch_items = []
-        for rr in all_sent:
-            if rr.deadline < today:
-                watch_items.append({
-                    "type": "review",
-                    "review": rr,
-                    "article": rr.article,
-                    "issue": rr.article.issue,
-                    "days_overdue": (today - rr.deadline).days,
-                })
-        for issue in active_issues:
-            issue.is_late = False
-            field = _state_deadline.get(issue.state)
-            if field:
-                d = getattr(issue, field)
-                if d and d < today:
-                    days_overdue = (today - d).days
-                    issue.is_late = True
-                    issue.days_overdue = days_overdue
-                    watch_items.append({
-                        "type": "issue",
-                        "issue": issue,
-                        "deadline": d,
-                        "label": DEADLINE_LABELS[field],
-                        "days_overdue": days_overdue,
-                    })
-        watch_items.sort(key=lambda x: x["days_overdue"], reverse=True)
-
-        upcoming = []
-        for rr in all_sent:
-            if rr.deadline >= today:
-                upcoming.append({
-                    "type": "review",
-                    "date": rr.deadline,
-                    "day": rr.deadline.day,
-                    "month": MONTH_ABBR[rr.deadline.month - 1],
-                    "review": rr,
-                    "article": rr.article,
-                    "issue": rr.article.issue,
-                })
+        # Une relecture en retard reste en tête de liste : on peut la relancer d'ici.
+        upcoming = [review_waiting(review, journal.slug, today) for review in sent_reviews]
         for issue in active_issues:
             for field, label in DEADLINE_LABELS.items():
-                d = getattr(issue, field, None)
-                if d and d >= today:
-                    upcoming.append({
-                        "type": "issue_deadline",
-                        "date": d,
-                        "day": d.day,
-                        "month": MONTH_ABBR[d.month - 1],
-                        "label": label,
-                        "issue": issue,
-                    })
-        upcoming.sort(key=lambda x: x["date"])
+                date = getattr(issue, field, None)
+                if date and date >= today:
+                    url = issue_url(issue, journal.slug)
+                    upcoming.append(Waiting(label, "", url, date, issue=issue))
+        upcoming.sort(key=lambda item: item.date)
+        assign_colors(journal, [item.issue for item in upcoming])
 
         ctx.update({
             "journal": journal,
-            "active_issues": active_issues,
-            "sent_reviews": all_sent,
-            "watch_items": watch_items,
-            "late_count": len(watch_items),
-            "upcoming_deadlines": upcoming[:10],
-            "user_journal_count": self.request.user.memberships.count(),
+            "upcoming_deadlines": upcoming[:12],
             "calendar_events": _build_calendar_events(journal, active_issues),
             "today_iso": today.isoformat(),
         })
@@ -283,6 +229,7 @@ class JournalArchivesView(JournalMemberRequiredMixin, TemplateView):
         journal = self.request.journal
 
         archived_issues = list(_archived_issues_qs(journal))
+        assign_colors(journal, archived_issues)
 
         years_data: dict[int, list] = {}
         for issue in archived_issues:
@@ -407,7 +354,7 @@ class JournalEditView(JournalMemberRequiredMixin, View):
             "documents": documents,
             "doc_create_url": reverse("journal_document_create", kwargs=_kw),
             "doc_section_title": "Documents de la revue",
-            "doc_add_modal_title": "Ajouter un document à la revue",
+            "doc_add_modal_title": "Déposer un document",
             "is_editable": True,
             "user_journal_count": self.request.user.memberships.count(),
         }

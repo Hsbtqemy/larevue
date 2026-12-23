@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from apps.articles.models import Article, InternalNote
 from apps.issues.models import Issue
+from apps.reviews.models import ReviewRequest
 
 
 def _url(journal, issue, article):
@@ -202,15 +203,16 @@ class TestArticleTransitionView:
         ).context
         assert ctx["show_file_upload"] is True
         assert ctx["file_upload_is_first"] is True
-        assert ctx["transitions"]["primary"] == []
+        assert ctx["main_transitions"] == []
+        assert ctx["band"]["action"] == "upload"
 
     def test_context_primary_transition_for_received(self, client, user, membership, journal, issue, received_article):
         client.force_login(user)
         ctx = client.get(
             reverse("articles:detail", kwargs={"slug": journal.slug, "issue_id": issue.pk, "article_id": received_article.pk})
         ).context
-        primary_names = [t["name"] for t in ctx["transitions"]["primary"]]
-        assert "send_to_review" in primary_names
+        assert ctx["band"]["action"] == "reviewer"
+        assert "send_to_review" in [t["name"] for t in ctx["other_transitions"]]
         assert ctx["show_file_upload"] is True
         assert ctx["file_upload_is_first"] is False
 
@@ -219,21 +221,28 @@ class TestArticleTransitionView:
         ctx = client.get(
             reverse("articles:detail", kwargs={"slug": journal.slug, "issue_id": issue.pk, "article_id": in_review_article.pk})
         ).context
-        primary_names = [t["name"] for t in ctx["transitions"]["primary"]]
-        assert "mark_reviews_received" in primary_names
+        names = [t["name"] for t in ctx["main_transitions"] + ctx["other_transitions"]]
+        assert "mark_reviews_received" in names
+
+    def test_context_main_transition_follows_reviews(self, client, user, membership, journal, issue, article, review_request):
+        ReviewRequest.objects.filter(pk=review_request.pk).update(state="received")
+        client.force_login(user)
+        url = reverse("articles:detail", args=[journal.slug, issue.pk, article.pk])
+        for state, name in (("in_review", "mark_reviews_received"), ("reviews_received", "send_to_author")):
+            Article.objects.filter(pk=article.pk).update(state=state)
+            assert [t["name"] for t in client.get(url).context["main_transitions"]] == [name]
 
     def test_context_cancel_review_in_advanced_for_in_review(self, client, user, membership, journal, issue, in_review_article):
         client.force_login(user)
         ctx = client.get(
             reverse("articles:detail", kwargs={"slug": journal.slug, "issue_id": issue.pk, "article_id": in_review_article.pk})
         ).context
-        advanced_names = [t["name"] for t in ctx["transitions"]["advanced"]]
-        assert "cancel_review" in advanced_names
+        assert "cancel_review" in [t["name"] for t in ctx["other_transitions"]]
 
     def test_context_no_primary_for_archived_issue(self, client, user, membership, journal, archived_issue, article):
         client.force_login(user)
         ctx = client.get(
             reverse("articles:detail", kwargs={"slug": journal.slug, "issue_id": archived_issue.pk, "article_id": article.pk})
         ).context
-        assert ctx["transitions"]["primary"] == []
-        assert ctx["transitions"]["advanced"] == []
+        assert ctx["main_transitions"] == []
+        assert ctx["other_transitions"] == []

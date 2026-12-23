@@ -6,51 +6,26 @@
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="login-stage" style="min-height:100vh;background:var(--bg)">
+{% with journal=user_journals.0 %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="profile" %}
 
-  {# ===== TOP NAV ===== #}
-  <nav style="display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface)">
-    <a href="{% url 'home' %}" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)">
-      <div class="brand-mark" style="width:24px;height:24px;font-size:13px;border-radius:6px">É</div>
-      <span style="font-family:var(--font-display);font-weight:500;font-size:14px">Edito</span>
-    </a>
-    <span style="color:var(--line-strong)">›</span>
-    <span style="font-size:13.5px;color:var(--ink-muted)">Mon profil</span>
-    <a href="{% url 'home' %}" style="margin-left:auto;font-size:13px;color:var(--ink-muted);text-decoration:none">
-      ← Retour au tableau de bord
-    </a>
-  </nav>
+  <main class="main">
+    <div class="page-head"><h1>Mon profil</h1></div>
 
-  {# ===== CONTENT ===== #}
-  <main style="max-width:680px;margin:0 auto;padding:40px 24px">
-
-    <h1 style="font-family:var(--font-display);font-size:22px;font-weight:500;margin:0 0 28px">Mon profil</h1>
-
-    {# ===== Informations personnelles ===== #}
-    <div class="profile-section">
-      <div class="profile-section-head">
-        <h2>Informations personnelles</h2>
-      </div>
-      <div class="profile-row">
-        <div class="profile-avatar-lg" aria-hidden="true">
-          {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
-        </div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:12px">
-
+    <div class="page profile">
+      <section aria-label="Identité">
           <div class="inline-field"
                x-data="inlineEdit('{{ request.user.first_name|escapejs }}', '{{ patch_url }}', 'first_name')">
             <label>Prénom</label>
             <template x-if="!editing">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
-                <span class="edit-hint">{% icon "edit" 12 %} Modifier</span>
+                <span class="edit-hint">Modifier</span>
               </button>
             </template>
             <template x-if="editing">
@@ -63,7 +38,7 @@
                        @keydown.escape.prevent="cancel()">
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error" style="margin-top:4px"></span>
+            <span x-show="error" class="form-msg err" x-text="error"></span>
           </div>
 
           <div class="inline-field"
@@ -72,7 +47,7 @@
             <template x-if="!editing">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
-                <span class="edit-hint">{% icon "edit" 12 %} Modifier</span>
+                <span class="edit-hint">Modifier</span>
               </button>
             </template>
             <template x-if="editing">
@@ -85,7 +60,7 @@
                        @keydown.escape.prevent="cancel()">
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error" style="margin-top:4px"></span>
+            <span x-show="error" class="form-msg err" x-text="error"></span>
           </div>
 
           <div class="inline-field"
@@ -94,7 +69,7 @@
             <template x-if="!editing && !confirming">
               <button type="button" class="inline-display" @click="startEdit()">
                 <span x-text="draft || '—'"></span>
-                <span class="edit-hint">{% icon "edit" 12 %} Modifier</span>
+                <span class="edit-hint">Modifier</span>
               </button>
             </template>
             <template x-if="editing && !confirming">
@@ -110,37 +85,30 @@
             </template>
             <template x-if="confirming">
               <div>
-                <div class="inline-display" style="cursor:default">
+                <div class="inline-display">
                   <span x-text="draft"></span>
                 </div>
-                <div class="confirm-change" style="margin-top:8px">
-                  <p style="margin:0 0 10px;font-size:13.5px">Confirmer le changement d'e-mail&nbsp;? Cela modifiera votre identifiant de connexion.</p>
-                  <div style="display:flex;gap:8px">
-                    <button type="button" class="btn primary sm" :disabled="saving" @click="confirmAndSave()">Confirmer</button>
-                    <button type="button" class="btn ghost sm" @click="cancel()">Annuler</button>
+                <div class="confirm-change">
+                  <p>Confirmer le changement d'e-mail&nbsp;? Cela modifiera votre identifiant de connexion.</p>
+                  <div>
+                    <button type="button" class="btn primary" :disabled="saving" @click="confirmAndSave()">Confirmer</button>
+                    <button type="button" class="btn ghost" @click="cancel()">Annuler</button>
                   </div>
                 </div>
               </div>
             </template>
-            <span x-show="error" class="form-msg err" x-text="error" style="margin-top:4px"></span>
+            <span x-show="error" class="form-msg err" x-text="error"></span>
           </div>
 
+      </section>
+
+      <section x-data="{ open: {{ pw_open|yesno:'true,false' }} }" aria-labelledby="pw-title">
+        <div class="section-head">
+          <h2 id="pw-title">Mot de passe</h2>
+          <button type="button" class="link" @click="open = !open" :aria-expanded="open.toString()" x-text="open ? 'Annuler' : 'Modifier'">Modifier</button>
         </div>
-      </div>
-    </div>
-
-    {# ===== Mot de passe ===== #}
-    <div class="profile-section" x-data="{ open: {{ pw_open|yesno:'true,false' }} }">
-      <div class="profile-section-head" style="display:flex;align-items:center;justify-content:space-between">
-        <h2 style="margin:0">Mot de passe</h2>
-        <button type="button" class="btn ghost sm" @click="open = !open" x-text="open ? 'Annuler' : 'Modifier'"></button>
-      </div>
-
-      {% if pw_success %}
-        <div class="form-msg ok" style="margin-top:12px">Mot de passe modifié avec succès.</div>
-      {% endif %}
-
-      <div x-show="open" x-cloak style="margin-top:16px">
+        {% if pw_success %}<p role="status">Mot de passe modifié.</p>{% endif %}
+        <div x-show="open" x-cloak>
         <form method="post" action="{% url 'accounts:profile_password' %}" class="pw-form">
           {% csrf_token %}
           {% if not request.user.must_change_password %}
@@ -153,7 +121,7 @@
           </div>
           {% endif %}
           <div class="field">
-            <label for="id_new_password">Nouveau mot de passe <span class="req">*</span></label>
+            <label for="id_new_password">Nouveau mot de passe</label>
             <input type="password" id="id_new_password" name="new_password" autocomplete="new-password">
             {% if pw_form.new_password.errors %}
               <div class="form-msg err">{{ pw_form.new_password.errors|join:" " }}</div>
@@ -173,53 +141,21 @@
             <button type="submit" class="btn primary">Enregistrer le mot de passe</button>
           </div>
         </form>
-      </div>
-    </div>
+        </div>
+      </section>
 
-    {# ===== Mes revues ===== #}
-    <div class="profile-section">
-      <div class="profile-section-head">
-        <h2>Mes revues</h2>
-      </div>
-      {% if memberships %}
-        <ul class="my-revues-list">
+      <section aria-labelledby="journals-title">
+        <h2 class="rule" id="journals-title">Mes revues</h2>
+        <ul class="rows">
           {% for m in memberships %}
-            <li class="my-revue-row">
-              <span class="revue-dot" data-accent="{{ m.journal.accent_color }}"
-                    style="width:28px;height:28px;border-radius:50%;flex-shrink:0;background:var(--accent-{{ m.journal.accent_color }})"></span>
-              <div style="flex:1">
-                <div class="n">{{ m.journal.name }}</div>
-                <div style="font-size:12px;color:var(--ink-muted);margin-top:2px">
-                  {{ m.active_issue_count }} numéro{{ m.active_issue_count|pluralize }} actif{{ m.active_issue_count|pluralize }}
-                  · {{ m.member_count }} membre{{ m.member_count|pluralize }}
-                </div>
-              </div>
-              <a href="{% url 'journal_dashboard' slug=m.journal.slug %}"
-                 class="btn ghost sm" style="flex-shrink:0">
-                Tableau de bord
-              </a>
-            </li>
+          <li class="row"><span class="swatch" style="background:var(--accent-{{ m.journal.accent_color }})"></span><span class="row-label"><a href="{% url 'journal_dashboard' slug=m.journal.slug %}"><strong>{{ m.journal.name }}</strong></a></span><span class="row-end muted">{{ m.active_issue_count }} numéro{{ m.active_issue_count|pluralize }} en cours, {{ m.member_count }} membre{{ m.member_count|pluralize }}</span></li>
+          {% empty %}<li class="row">Vous n'appartenez à aucune revue.</li>
           {% endfor %}
         </ul>
-      {% else %}
-        <p style="font-size:13.5px;color:var(--ink-muted);margin:0">Vous n'appartenez à aucune revue.</p>
-      {% endif %}
-      <p style="font-size:12px;color:var(--ink-faint);margin:14px 0 0">
-        Pour rejoindre ou quitter une revue, contactez l'administrateur·ice.
-      </p>
+        <p class="muted">Pour rejoindre ou quitter une revue, écrivez à la personne qui administre Edito.</p>
+      </section>
     </div>
-
-    {# ===== Session ===== #}
-    <div class="profile-section danger">
-      <div class="profile-section-head">
-        <h2>Session</h2>
-      </div>
-      <form method="post" action="{% url 'account_logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="btn danger">Se déconnecter</button>
-      </form>
-    </div>
-
   </main>
 </div>
+{% endwith %}
 {% endblock %}

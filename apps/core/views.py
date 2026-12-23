@@ -1,7 +1,8 @@
 import json
 
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, models as db_models
+from django.db import IntegrityError
+from django.db import models as db_models
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views import View
@@ -29,6 +30,7 @@ def compute_transitions(specs, obj, is_archived=False):
         entry = {
             "name": name,
             "label": spec["label"],
+            "force_label": spec.get("force_label", ""),
             "description": description,
             "ui_variant": spec["ui_variant"],
             "enabled": enabled,

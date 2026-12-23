@@ -1,9 +1,10 @@
 from django.contrib import messages
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Q
 from django.http import Http404, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import View
 
 from apps.articles.models import Article
@@ -11,7 +12,15 @@ from apps.contacts.forms import ContactCreateForm, ContactEditForm
 from apps.contacts.models import Contact
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.views import JournalOwnedCreateView, JournalOwnedPatchView
+from apps.issues.palette import assign_colors
+from apps.issues.progress import contacts_now
 from apps.reviews.models import ReviewRequest
+
+
+def _contacts_now(journal):
+    now = contacts_now(journal, journal.slug, timezone.localdate())
+    assign_colors(journal, [item.issue for items in now.values() for item in items])
+    return now
 
 
 class ContactCreateView(JournalOwnedCreateView):
@@ -35,14 +44,10 @@ class ContactCreateView(JournalOwnedCreateView):
 
 class ContactListView(JournalMemberRequiredMixin, View):
     def get(self, request, **kwargs):
-        contacts = (
-            Contact.objects
-            .filter(journal=request.journal)
-            .annotate(
-                article_count=Count("authored_articles", distinct=True),
-                review_count=Count("reviewrequest", distinct=True),
-            )
-        )
+        contacts = list(Contact.objects.filter(journal=request.journal))
+        now = _contacts_now(request.journal)
+        for contact in contacts:
+            contact.now = now.get(contact.pk, [])
         return render(request, "contacts/list.html", {
             "journal": request.journal,
             "user_journal_count": request.user.memberships.count(),
@@ -73,11 +78,13 @@ class ContactDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
             .select_related("article", "article__issue", "article_version")
             .order_by("-created_at")
         )
+        assign_colors(request.journal, [a.issue for a in articles] + [r.article.issue for r in reviews])
         form = ContactEditForm(instance=contact)
         return render(request, "contacts/detail.html", {
             "journal": request.journal,
             "user_journal_count": request.user.memberships.count(),
             "contact": contact,
+            "now": _contacts_now(request.journal).get(contact.pk, []),
             "articles": articles,
             "reviews": reviews,
             "form": form,

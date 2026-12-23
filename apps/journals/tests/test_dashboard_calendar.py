@@ -7,8 +7,8 @@ from apps.issues.models import Issue
 from apps.journals.views import _build_calendar_events
 
 
-def _dashboard_url(slug):
-    return reverse("journal_dashboard", kwargs={"slug": slug})
+def _calendar_url(slug):
+    return reverse("journal_calendar", kwargs={"slug": slug})
 
 
 @pytest.mark.django_db
@@ -65,15 +65,15 @@ class TestBuildCalendarEvents:
 
 
 @pytest.mark.django_db
-class TestDashboardCalendarContext:
+class TestCalendarContext:
     def test_calendar_events_in_context(self, client, user, membership):
         client.force_login(user)
-        res = client.get(_dashboard_url(membership.journal.slug))
+        res = client.get(_calendar_url(membership.journal.slug))
         assert "calendar_events" in res.context
         assert isinstance(res.context["calendar_events"], list)
 
     def test_today_iso_in_context(self, client, user, membership):
         client.force_login(user)
-        res = client.get(_dashboard_url(membership.journal.slug))
+        res = client.get(_calendar_url(membership.journal.slug))
         assert "today_iso" in res.context
         datetime.date.fromisoformat(res.context["today_iso"])

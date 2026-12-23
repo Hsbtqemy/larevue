@@ -45,11 +45,11 @@ VERDICT_LABELS: dict[str, str] = {
 }
 
 DEADLINE_LABELS: dict[str, str] = {
-    "deadline_articles": "Limite articles",
-    "deadline_reviews": "Limite relectures",
-    "deadline_v2": "Limite V2",
-    "deadline_final_check": "Limite vérif. finale",
-    "deadline_sent_to_publisher": "Limite envoi éditeur",
+    "deadline_articles": "Articles à rendre",
+    "deadline_reviews": "Relectures à rendre",
+    "deadline_v2": "V2 à rendre",
+    "deadline_final_check": "Vérification finale",
+    "deadline_sent_to_publisher": "Envoi à l'éditeur",
     "planned_publication_date": "Parution prévue",
 }
 

@@ -6,42 +6,33 @@
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color }}">
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="settings" %}
 
-  {# ===== SIDEBAR ===== #}
-  {% include "partials/_sidebar.html" with sidebar_active="journal_edit" %}
-
-  {# ===== MAIN ===== #}
   <main class="main">
+    <div class="page-head">
+      <h1>Réglages</h1>
+      <nav class="subnav" aria-label="Réglages">
+        <a href="{% url 'journal_team' slug=journal.slug %}">Équipe</a>
+        <a href="{% url 'journal_edit' slug=journal.slug %}" aria-current="page">Modifier {{ journal.noun_the }}</a>
+      </nav>
+    </div>
 
-    <div class="accent-strip" style="background:var(--accent)"></div>
-
-    <nav class="breadcrumb breadcrumb--bar" aria-label="Fil d'Ariane">
-      <a href="{% url 'journal_dashboard' slug=journal.slug %}">{{ journal.name }}</a>
-      <span class="sep">{% icon "chevronR" 12 %}</span>
-      <span aria-current="page">Modifier {{ journal.noun_the }}</span>
-    </nav>
-
+    <div class="page form-page">
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
 
       {# ===== Identité ===== #}
-      <div class="main-content" style="padding-bottom:0">
-        <div class="section">
-          <div class="section-head">
-            <h2>Identité</h2>
-          </div>
-          <div class="edit-meta-form">
+      <section>
+          <h2>Identité</h2>
+          <div class="form-grid">
 
             <div class="field full">
-              <label for="id_name">Nom {{ journal.noun_of }} <span class="req">*</span></label>
+              <label for="id_name">Nom {{ journal.noun_of }}</label>
               <input type="text" id="id_name" name="name" class="text-input"
                      value="{{ form.name.value|default:'' }}" required>
               {% if form.name.errors %}
@@ -50,13 +41,13 @@
             </div>
 
             <div class="field">
-              <label for="id_accent_color">Couleur d'accentuation</label>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+              <span class="label">Couleur</span>
+              <div class="checks">
                 {% for val, label in form.fields.accent_color.choices %}
-                  <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
+                  <label class="check-label">
                     <input type="radio" name="accent_color" value="{{ val }}"
                            {% if form.accent_color.value == val %}checked{% endif %}>
-                    <span class="revue-dot" data-accent="{{ val }}" style="background:var(--accent-{{ val }})"></span>
+                    <span class="swatch" style="background:var(--accent-{{ val }})"></span>
                     {{ label }}
                   </label>
                 {% endfor %}
@@ -81,20 +72,13 @@
             {% endif %}
 
           </div>
-          <div style="margin-top:20px">
-            <button type="submit" class="btn primary">Enregistrer les modifications</button>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {# ===== Institutionnel (revues périodiques uniquement) ===== #}
       {% if journal.kind == journal.Kind.PERIODICAL %}
-      <div class="main-content" style="padding-bottom:0">
-        <div class="section">
-          <div class="section-head">
-            <h2>Informations institutionnelles</h2>
-          </div>
-          <div class="edit-meta-form">
+      <section>
+          <h2>Informations institutionnelles</h2>
+          <div class="form-grid">
 
             <div class="field full">
               <label for="id_directors">Direction de la revue</label>
@@ -166,20 +150,13 @@
             </div>
 
           </div>
-          <div style="margin-top:20px">
-            <button type="submit" class="btn primary">Enregistrer les modifications</button>
-          </div>
-        </div>
-      </div>
+      </section>
       {% endif %}
 
       {# ===== Emails & relances ===== #}
-      <div class="main-content" style="padding-bottom:0" id="emails">
-        <div class="section">
-          <div class="section-head">
-            <h2>Emails &amp; relances</h2>
-          </div>
-          <div class="edit-meta-form">
+      <section id="emails">
+          <h2>E-mails et relances</h2>
+          <div class="form-grid">
 
             <div class="field full">
               <label for="id_email_sender_name">Nom d'expéditeur</label>
@@ -193,59 +170,50 @@
             </div>
 
             <div class="field full">
-              <label for="id_email_intro">Introduction email</label>
+              <label for="id_email_intro">Introduction des e-mails</label>
               <textarea id="id_email_intro" name="email_intro" class="text-input" rows="3"
-                        placeholder="Paragraphe personnalisé affiché en tête de chaque email…">{{ form.email_intro.value|default:'' }}</textarea>
+                        placeholder="Paragraphe personnalisé affiché en tête de chaque e-mail">{{ form.email_intro.value|default:'' }}</textarea>
               {% if form.email_intro.errors %}
                 <div class="form-msg err">{{ form.email_intro.errors|join:" " }}</div>
               {% endif %}
             </div>
 
             <div class="field">
-              <label for="id_auto_reminder_days">Premier rappel automatique</label>
-              <div style="display:flex;align-items:center;gap:8px">
+              <label for="id_auto_reminder_days">Première relance automatique</label>
+              <div class="days">
                 <input type="number" id="id_auto_reminder_days" name="auto_reminder_days" class="text-input"
-                       style="width:80px"
                        value="{{ form.auto_reminder_days.value|default:'' }}"
                        min="1" max="90" placeholder="—">
-                <span style="font-size:13px;color:var(--ink-muted)">jours avant la deadline</span>
+                <span>jours avant la date limite</span>
               </div>
-              <div class="field-hint">Laisser vide pour désactiver l'envoi automatique. Un rappel manuel reste toujours possible.</div>
+              <div class="field-hint">Laisser vide pour désactiver l'envoi automatique. Vous pouvez toujours relancer vous-même.</div>
               {% if form.auto_reminder_days.errors %}
                 <div class="form-msg err">{{ form.auto_reminder_days.errors|join:" " }}</div>
               {% endif %}
             </div>
 
             <div class="field">
-              <label for="id_second_reminder_days">Second rappel automatique <span class="faint">(optionnel)</span></label>
-              <div style="display:flex;align-items:center;gap:8px">
+              <label for="id_second_reminder_days">Seconde relance automatique, facultatif</label>
+              <div class="days">
                 <input type="number" id="id_second_reminder_days" name="second_reminder_days" class="text-input"
-                       style="width:80px"
                        value="{{ form.second_reminder_days.value|default:'' }}"
                        min="1" max="90" placeholder="—">
-                <span style="font-size:13px;color:var(--ink-muted)">jours avant la deadline</span>
+                <span>jours avant la date limite</span>
               </div>
-              <div class="field-hint">Laisser vide pour n'envoyer qu'un seul rappel.</div>
+              <div class="field-hint">Laisser vide pour n'envoyer qu'une seule relance.</div>
               {% if form.second_reminder_days.errors %}
                 <div class="form-msg err">{{ form.second_reminder_days.errors|join:" " }}</div>
               {% endif %}
             </div>
 
           </div>
-          <div style="margin-top:20px">
-            <button type="submit" class="btn primary">Enregistrer les modifications</button>
-          </div>
-        </div>
-      </div>
+      </section>
 
+      <div class="form-actions"><button type="submit" class="btn primary">Enregistrer les modifications</button></div>
     </form>
 
-    {# ===== Documents ===== #}
-    <div class="main-content">
-      {% include "partials/_documents_panel.html" %}
+    {% include "partials/_documents_panel.html" %}
     </div>
-
   </main>
-
-</div>{# /app-shell #}
+</div>
 {% endblock %}

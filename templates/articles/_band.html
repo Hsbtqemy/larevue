@@ -1,0 +1,23 @@
+{% load edito %}
+{# Ce qu'il y a à faire maintenant. Se recharge quand une relecture change (« article-changed », voir edito.js). #}
+<div id="article-band" class="band" aria-live="polite"
+     hx-get="{{ request.path }}" hx-select="#article-band" hx-trigger="article-changed from:body" hx-swap="outerHTML" hx-disinherit="*">
+  {% for review in due_reviews %}{% include "articles/_reminder_banner.html" %}{% endfor %}
+  <div class="band-row">
+    <p>{% if band.transition == "" and article.state == "validated" %}{% icon "check" 18 %} {% endif %}{{ band.sentence }}{% if band.days_late and not due_reviews %}, <span class="late">{{ band.days_late }} jour{{ band.days_late|pluralize }} de retard</span>{% endif %}</p>
+    <div class="band-actions">
+      {% for spec in other_transitions %}{% include "partials/_transition_confirm_modal.html" with trigger_cls="link" %}{% endfor %}
+      {% if band.action == "upload" %}
+      {% if band.days_late and article.author.email %}<a class="link" href="mailto:{{ article.author.email }}">Écrire à {{ article.author.full_name }}</a>{% endif %}
+      <button type="button" class="btn primary" @click="$dispatch('open-upload')">{% if file_upload_is_first %}Déposer le texte{% else %}Déposer la version{% endif %}</button>
+      {% elif band.action == "reviewer" %}
+      <button type="button" class="btn primary" @click="$dispatch('open-reviewer')">{% if version_count %}Choisir un relecteur{% else %}Déposer le texte{% endif %}</button>
+      {% elif band.action == "send" %}
+      <button type="button" class="btn primary" hx-post="{% url 'articles:review_send' slug=journal.slug issue_id=issue.pk article_id=article.pk review_id=band.review.pk %}"
+              hx-target="#review-active-{{ band.review.pk }}" hx-swap="outerHTML" hx-disabled-elt="this"
+              hx-confirm="{% if issue.blind_review and not band.review.anonymous_file %}Aucun fichier anonymisé n'est déposé. Envoyer quand même le fichier original à {{ band.review.reviewer_name_snapshot }} ?{% else %}Envoyer l'article par e-mail à {{ band.review.reviewer_name_snapshot }} ?{% endif %}">Envoyer</button>
+      {% endif %}
+      {% for spec in main_transitions %}{% include "partials/_transition_confirm_modal.html" with trigger_cls="btn primary" %}{% endfor %}
+    </div>
+  </div>
+</div>

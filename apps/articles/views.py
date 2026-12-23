@@ -1,3 +1,4 @@
+import datetime
 import json
 
 from django.contrib import messages
@@ -12,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 from django.views.generic import DetailView
+
 from apps.articles.forms import (
     ArticleCreateForm,
     ArticleCreateWithIssueForm,
@@ -22,10 +24,21 @@ from apps.articles.forms import (
 from apps.articles.models import Article, ArticleVersion, InternalNote
 from apps.articles.utils import oob_counters_html
 from apps.contacts.models import Contact
-from apps.core.mail import send_review_assigned, send_review_received_editors, send_review_received_reviewer, send_review_reminder
+from apps.core.mail import (
+    review_reminder_mail,
+    send_review_assigned,
+    send_review_received_editors,
+    send_review_received_reviewer,
+    send_review_reminder,
+)
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.utils import actor_name, create_audit_note, file_response
-from apps.core.views import JournalOwnedCreateView, JournalOwnedPatchView, JournalOwnedTransitionView, compute_transitions
+from apps.core.views import (
+    JournalOwnedCreateView,
+    JournalOwnedPatchView,
+    JournalOwnedTransitionView,
+    compute_transitions,
+)
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
 
@@ -146,11 +159,11 @@ class ArticleCreateFromJournalView(JournalOwnedCreateView):
 _ARTICLE_TRANSITIONS = {
     "send_to_review": {  # sourced from received OR revised — not from pending
         "label": "Envoyer en relecture",
-        "description": "L'article passe en phase de relecture.",
+        "description": "L'article est en cours de relecture.",
         "description_fn": lambda a: (
-            "Nouveau tour de relecture après révision auteur."
+            "La nouvelle version repart en relecture."
             if a.state == Article.State.REVISED
-            else "L'article passe en phase de relecture."
+            else "L'article est en cours de relecture."
         ),
         "audit_verb": "a envoyé l'article en relecture",
         "ui_group": "primary",
@@ -158,42 +171,42 @@ _ARTICLE_TRANSITIONS = {
     },
     "cancel_review": {
         "label": "Annuler la relecture",
-        "description": "L'article revient à l'état Reçu (annulation d'erreur de saisie).",
+        "description": "L'article redevient un texte reçu, sans relecture en cours.",
         "audit_verb": "a annulé la relecture",
         "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "mark_reviews_received": {
         "label": "Clore la relecture",
-        "description": "Toutes les relectures sont considérées reçues.",
+        "description": "Vous n'attendez plus d'avis. Vous pourrez ensuite valider l'article ou envoyer les avis.",
         "audit_verb": "a clos la phase de relecture",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "send_to_author": {
-        "label": "Retourner à l'auteur",
-        "description": "L'article est renvoyé à l'auteur pour révisions.",
+        "label": "Envoyer les avis à l'auteur·ice",
+        "description": "Edito n'écrit pas à l'auteur·ice : pensez à lui transmettre les avis.",
         "audit_verb": "a retourné l'article à l'auteur",
-        "ui_group": "secondary",
+        "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "validate": {
         "label": "Valider l'article",
-        "description": "L'article est validé pour publication.",
+        "description": "L'article est prêt pour l'envoi à l'éditeur.",
         "audit_verb": "a validé l'article",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "mark_as_revised": {
-        "label": "Marquer comme révisé",
-        "description": "La version révisée a été reçue.",
+        "label": "Confirmer la nouvelle version",
+        "description": "L'article passe à la dernière vérification.",
         "audit_verb": "a marqué l'article comme révisé",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "request_more_revision": {
         "label": "Demander des corrections",
-        "description": "L'article est renvoyé à l'auteur pour corrections supplémentaires.",
+        "description": "Edito n'écrit pas à l'auteur·ice : pensez à lui dire ce qui reste à corriger.",
         "audit_verb": "a demandé des corrections supplémentaires",
         "ui_group": "advanced",
         "ui_variant": "ghost",
@@ -294,7 +307,7 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
         ]
         received_reviews = sorted(
             [r for r in review_requests if r.state == ReviewRequest.State.RECEIVED],
-            key=lambda r: r.received_at or timezone.datetime.min.replace(tzinfo=timezone.utc),
+            key=lambda r: r.received_at or datetime.datetime.min.replace(tzinfo=datetime.UTC),
             reverse=True,
         )
         declined_reviews = [r for r in review_requests if r.state == ReviewRequest.State.DECLINED]
@@ -307,7 +320,6 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
         )
 
         is_archived = issue.state in Issue.ARCHIVED_STATES
-        latest_version = versions[0] if versions else None
         transition_url = reverse(
             "articles:transition",
             kwargs={
@@ -324,8 +336,27 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
         show_file_upload = not is_archived and article.state not in _UPLOAD_BLOCKED_STATES
         file_upload_is_first = article.state == Article.State.PENDING
 
+        from apps.issues.palette import assign_colors  # avoid circular import
+        from apps.issues.progress import article_band, article_url, is_reminder_due
+
+        today = timezone.localdate()
+        assign_colors(journal, [issue])
+        siblings = list(issue.articles.select_related("author").order_by("order", "created_at"))
+        for sibling in siblings:
+            sibling.url = article_url(sibling, issue, journal.slug)
+        band = {} if is_archived else article_band(article, issue, today)
+        groups = self._compute_transitions(article, is_archived)
+        transitions = groups["primary"] + groups["advanced"]
+
         _kw = {"slug": journal.slug, "issue_id": issue.pk, "article_id": article.pk}
         ctx.update({
+            "siblings": siblings,
+            "band": band,
+            "due_reviews": [
+                r for r in active_reviews if not is_archived and is_reminder_due(r, today)
+            ],
+            "main_transitions": [t for t in transitions if t["name"] == band.get("transition")],
+            "other_transitions": [t for t in transitions if t["name"] != band.get("transition")],
             "issue": issue,
             "journal": journal,
             "internal_notes": internal_notes,
@@ -335,20 +366,17 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
             "is_archived": is_archived,
             "versions": versions,
             "version_count": len(versions),
-            "latest_version_number": latest_version.version_number if latest_version else None,
             "review_request_count": len(review_requests),
             "reviews_received": reviews_received_count,
             "active_reviews": active_reviews,
             "received_reviews": received_reviews,
             "declined_reviews": declined_reviews,
-            "article_count_in_issue": issue.articles.count(),
             "user_journal_count": self.request.user.memberships.count(),
             "reviewer_search_url": reverse("contacts:search", kwargs={"slug": journal.slug}),
             "reviewer_invite_url": reverse("reviewer_invite", kwargs={"slug": journal.slug}),
             "default_deadline": (
                 timezone.now().date() + timezone.timedelta(days=28)
             ).isoformat(),
-            "transitions": self._compute_transitions(article, is_archived),
             "transition_url": transition_url,
             "file_upload_url": file_upload_url,
             "show_file_upload": show_file_upload,
@@ -783,6 +811,42 @@ class ReviewRequestFileDownloadView(_ReviewRequestMixin, JournalMemberRequiredMi
 
 
 class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin, View):
+    """GET : le message à relire avant l'envoi. POST : l'envoi."""
+
+    # Ligne à renvoyer selon l'endroit d'où part la relance.
+    FRAGMENTS = {
+        "task": "journals/_task.html",
+        "waiting": "journals/_waiting.html",
+        "banner": "articles/_reminder_banner.html",
+        "card": "articles/_review_item_expected.html",
+    }
+
+    def _fmt(self):
+        fmt = self.request.GET.get("fmt")
+        return fmt if fmt in self.FRAGMENTS else "card"
+
+    def get(self, request, issue_id, article_id, review_id, **kwargs):
+        review = self.get_object_or_404()
+        mail = review_reminder_mail(review)
+        text = render_to_string(
+            "emails/review_reminder.txt",
+            {**mail["context"], "email_intro": request.journal.email_intro},
+        )
+        # Sans l'en-tête ni le pied communs à tous les e-mails.
+        body = text.split("-" * 40)[-1].split("\n--\n")[0]
+        fragment = render_to_string(
+            "articles/_reminder_panel.html",
+            {
+                "review": review,
+                "journal": request.journal,
+                "subject": mail["subject"],
+                "body": body.strip(),
+                "fmt": self._fmt(),
+            },
+            request=request,
+        )
+        return HttpResponse(fragment)
+
     def post(self, request, issue_id, article_id, review_id, **kwargs):
         review = self.get_object_or_404()
 
@@ -790,7 +854,7 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
         if guard:
             return guard
         if review.state != ReviewRequest.State.SENT:
-            return JsonResponse({"error": "Le rappel ne peut être envoyé que pour une relecture en cours."}, status=400)
+            return JsonResponse({"error": "Seule une relecture en cours peut être relancée."}, status=400)
 
         reminder_failed = not send_review_reminder(review)
         if not reminder_failed:
@@ -798,19 +862,41 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
             review.save(update_fields=["reminder_sent_at"])
             create_audit_note(
                 article=review.article, author=request.user,
-                message=f"{actor_name(request.user)} a envoyé un rappel à {review.reviewer_name_snapshot}",
+                message=f"{actor_name(request.user)} a relancé {review.reviewer_name_snapshot}",
             )
 
-        if request.GET.get("fmt") == "row":
-            fragment = render_to_string(
-                "articles/_dashboard_review_row.html",
-                {"review": review, "journal": request.journal, "reminder_failed": reminder_failed},
-                request=request,
+        fmt = self._fmt()
+        ctx = {
+            "review": review,
+            "article": review.article,
+            "issue": review.article.issue,
+            "journal": request.journal,
+            "reminder_failed": reminder_failed,
+            "after_reminder": True,
+        }
+        if fmt == "task":
+            from apps.issues.progress import Task, days_past  # avoid circular import
+
+            name = review.reviewer_name_snapshot
+            ctx["task"] = Task(
+                f"Relancer {name}" if reminder_failed else f"Relance envoyée à {name}",
+                days_late=days_past(review.deadline, timezone.localdate()),
+                is_done=not reminder_failed,
+                review=review,
+                article=review.article,
+                issue=review.article.issue,
             )
-        else:
-            ctx = {**_review_card_ctx(review, request), "reminder_failed": reminder_failed}
-            fragment = render_to_string("articles/_review_item_expected.html", ctx, request=request)
-        return HttpResponse(fragment)
+        elif fmt == "waiting":
+            from apps.issues.progress import review_waiting  # avoid circular import
+
+            ctx["item"] = review_waiting(review, request.journal.slug, timezone.localdate())
+        elif fmt == "card":
+            ctx.update(_review_card_ctx(review, request))
+        if fmt in ("task", "waiting"):
+            from apps.issues.palette import assign_colors  # avoid circular import
+
+            assign_colors(request.journal, [review.article.issue])
+        return HttpResponse(render_to_string(self.FRAGMENTS[fmt], ctx, request=request))
 
 
 class ReviewRequestAnonymousFileView(_ReviewRequestMixin, JournalMemberRequiredMixin, View):

@@ -511,7 +511,7 @@ class TestReviewRequestCreateView:
     def test_response_contains_review_item_html(self, client, user, membership, journal, issue, article, article_version, contact):
         client.force_login(user)
         res = self._post(client, journal, issue, article, article_version, contact)
-        assert b"review-card" in res.content
+        assert b"review-item" in res.content
 
 
 # ──────────────────────────── TestReviewRequestSendView ────────────────────────────
@@ -553,7 +553,7 @@ class TestReviewRequestSendView:
     def test_response_contains_review_card(self, client, user, membership, journal, issue, article, review_request):
         client.force_login(user)
         res = client.post(_review_send_url(journal, issue, article, review_request))
-        assert b"review-card" in res.content
+        assert b"review-item" in res.content
 
 
 # ──────────────────────────── TestReviewRequestDeclineView ────────────────────────────

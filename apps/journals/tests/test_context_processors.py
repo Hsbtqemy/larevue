@@ -57,15 +57,15 @@ class TestUserJournalsContextProcessor:
 
 
 @pytest.mark.django_db
-class TestSidebarSwitcher:
+class TestTopbarSwitcher:
     def test_single_journal_no_popover(self, client, user, membership):
         client.force_login(user)
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
         )
         content = response.content.decode()
-        assert "revueSwitcher" not in content
-        assert "revue-switcher-current" in content
+        assert 'class="top-drop top-journal"' not in content
+        assert membership.journal.name in content
 
     def test_multiple_journals_shows_popover(self, client, user, membership, db):
         second = Journal.objects.create(name="Deuxième", slug="deuxieme-pop")
@@ -75,7 +75,7 @@ class TestSidebarSwitcher:
             reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
         )
         content = response.content.decode()
-        assert "revueSwitcher" in content
+        assert 'class="top-drop top-journal"' in content
         assert second.name in content
 
     def test_current_journal_marked_in_popover(self, client, user, membership, db):
@@ -85,5 +85,4 @@ class TestSidebarSwitcher:
         response = client.get(
             reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
         )
-        content = response.content.decode()
-        assert 'class="popover-item on"' in content
+        assert response.content.decode().count('aria-current="true"') == 1

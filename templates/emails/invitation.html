@@ -1,19 +1,19 @@
 {% extends "emails/base.html" %}
 {% block subject %}Invitation à rejoindre l'équipe de relecture — {{ journal_name }}{% endblock %}
 {% block body %}
-<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#2d231a;">Vous êtes invité·e à rejoindre l'équipe de relecture</h1>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d3028;">
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#1f272b;">Vous êtes invité·e à rejoindre l'équipe de relecture</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f272b;">
   Bonjour {{ reviewer_name }},
 </p>
-<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#3d3028;">
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f272b;">
   La rédaction de <strong>{{ journal_name }}</strong> vous invite à rejoindre son équipe de relecteur·ices.
   Cliquez sur le bouton ci-dessous pour activer votre compte et choisir votre mot de passe.
 </p>
 {% include "emails/_cta_button.html" with cta_url=activation_url cta_label="Activer mon compte →" %}
-<p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#8a7060;">
+<p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:#64707a;">
   Ce lien est valable 7 jours.
 </p>
-<p style="margin:0;font-size:13px;line-height:1.6;color:#8a7060;">
-  Si vous n'attendiez pas cet email, vous pouvez l'ignorer en toute sécurité.
+<p style="margin:0;font-size:13px;line-height:1.6;color:#64707a;">
+  Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer en toute sécurité.
 </p>
 {% endblock %}

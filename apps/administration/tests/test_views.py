@@ -48,16 +48,16 @@ class TestAdministrationView:
     def test_shows_journals_and_users(self, client, superuser, journal, user):
         client.force_login(superuser)
         response = client.get(reverse("administration:index"))
-        content = response.content.decode()
-        assert journal.name in content
-        assert user.get_full_name() in content
+        assert journal.name in response.content.decode()
+        response = client.get(reverse("administration:index"), {"onglet": "utilisateurs"})
+        assert user.get_full_name() in response.content.decode()
 
-    def test_first_name_is_escaped_in_reset_confirmation(self, client, superuser, user):
+    def test_first_name_is_escaped_in_edit_form(self, client, superuser, user):
         user.first_name = "D'Arcy"
         user.save()
         client.force_login(superuser)
-        html = client.get(reverse("administration:index")).content.decode()
-        assert "mot de passe de D\\u0027Arcy ?" in html
+        url = reverse("administration:user_detail", args=[user.pk])
+        assert "firstName: 'D\\u0027Arcy'" in client.get(url).content.decode()
 
     def test_empty_state(self, client, superuser):
         client.force_login(superuser)
@@ -82,7 +82,7 @@ class TestAdministrationView:
             journal=project, number="1", thematic_title="Les actes", editor_name="Moi",
         )
         client.force_login(superuser)
-        response = client.get(reverse("administration:index"))
+        response = client.get(reverse("administration:index"), {"onglet": "projets"})
         assert Issue.State.UNDER_REVIEW.label in response.content.decode()
 
     def test_personal_projects_still_assignable_at_user_creation(self, client, superuser):
@@ -92,9 +92,9 @@ class TestAdministrationView:
         assert project in response.context["assignable_journals"]
 
     def test_edit_link_says_projet_for_standalone(self, client, superuser):
-        Journal.objects.create(name="Actes 2026", kind=Journal.Kind.STANDALONE)
+        project = Journal.objects.create(name="Actes 2026", kind=Journal.Kind.STANDALONE)
         client.force_login(superuser)
-        response = client.get(reverse("administration:index"))
+        response = client.get(reverse("administration:journal_members", args=[project.slug]))
         assert "Modifier le projet" in response.content.decode()
 
 

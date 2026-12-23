@@ -1,0 +1,14 @@
+{% load edito %}
+{# Une ligne de « On attend ». Contexte : item, issue, journal ; après une relance : after_reminder, reminder_failed #}
+<li class="waiting can-remind">
+  <div class="row"{% if after_reminder and not reminder_failed %} role="status" tabindex="-1" autofocus{% endif %}>
+    <span class="row-date{% if item.is_late %} late{% endif %}">{% if item.date %}{{ item.date|date_tiny }}{% else %}<span class="muted">sans date</span>{% endif %}</span>
+    {% include "partials/_number.html" %}
+    <span class="row-label"><a href="{{ item.url }}"><strong>{{ item.who }}</strong>{% if item.what %}, {{ item.what }}{% endif %}</a>{% if item.review.reminder_sent_at %}<span class="muted row-note">relance envoyée le {{ item.review.reminder_sent_at|date_tiny }}</span>{% endif %}</span>
+    {% if item.review %}
+    <button type="button" class="link row-end remind"
+            hx-get="{% url 'articles:review_reminder' slug=journal.slug issue_id=issue.pk article_id=item.review.article_id review_id=item.review.pk %}?fmt=waiting" hx-target="next .reminder-slot">Relancer<span class="visually-hidden"> {{ item.who }}</span></button>
+    {% endif %}
+  </div>
+  <div class="reminder-slot">{% if reminder_failed %}{% include "articles/_reminder_failed.html" with review=item.review %}{% endif %}</div>
+</li>

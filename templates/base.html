@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Outil éditorial{% endblock %}</title>
+  <title>{% block title %}Edito{% endblock %}</title>
   <script>
     (function () {
       try {
@@ -30,11 +30,11 @@
   <style>[x-cloak]{display:none !important}</style>
   {% load static %}
   <link rel="manifest" href="{% static 'manifest.json' %}">
-  <meta name="theme-color" content="#2d231a">
+  <meta name="theme-color" content="#1f272b">
   <link rel="apple-touch-icon" href="{% static 'icons/icon-180.png' %}">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
   <link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
-  <script defer src="{% static 'js/edito.js' %}?v=20261222a"></script>
+  <script defer src="{% static 'js/edito.js' %}?v=20261223e"></script>
   <script defer src="{% static 'js/alpine-focus.min.js' %}"></script>
   <script defer src="{% static 'js/alpine.min.js' %}"></script>
   <script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("{% url 'sw' %}",{scope:"/"}));</script>
@@ -49,7 +49,7 @@
     <div role="alert" aria-live="assertive" aria-atomic="true"
          style="position:fixed;top:20px;right:80px;z-index:400;display:flex;flex-direction:column;gap:8px">
       {% for message in messages %}
-        <div class="saved-banner" style="background:{% if 'error' in message.tags %}#c0392b{% else %}#2d6a4f{% endif %}">{{ message }}</div>
+        <div class="saved-banner{% if 'error' in message.tags %} is-error{% endif %}">{{ message }}</div>
       {% endfor %}
     </div>
   {% endif %}

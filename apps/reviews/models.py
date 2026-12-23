@@ -91,6 +91,10 @@ class ReviewRequest(BaseModel):
         return self.state == self.State.SENT and self.deadline < timezone.localdate()
 
     @property
+    def days_late(self) -> int:
+        return (timezone.localdate() - self.deadline).days if self.is_overdue else 0
+
+    @property
     def due_soon_label(self) -> str:
         """« Plus que 3 jours » à l'approche de la date limite, vide sinon."""
         days_left = (self.deadline - timezone.localdate()).days

@@ -1,0 +1,4 @@
+{# Ce que fait un contact dans les numéros en cours. Contexte : items #}
+{% if items %}<ul class="now">
+  {% for item in items %}<li>{% include "partials/_number.html" with issue=item.issue %}<a href="{{ item.url }}">{{ item.text }}</a>{% if item.is_late %}, <span class="late">en retard</span>{% endif %}</li>{% endfor %}
+</ul>{% else %}<span class="muted">Rien en cours</span>{% endif %}

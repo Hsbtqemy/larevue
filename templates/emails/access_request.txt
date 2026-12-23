@@ -5,5 +5,5 @@ Demande d'accès : {{ access_request.project_name }}
 
 {{ access_request.message }}
 
-Répondez à cet email pour écrire directement à {{ access_request.name }}.
+Répondez à cet e-mail pour écrire directement à {{ access_request.name }}.
 {% endautoescape %}{% endblock %}

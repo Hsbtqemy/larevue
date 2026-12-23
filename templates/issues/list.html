@@ -6,111 +6,40 @@
 {% block body_class %}{% endblock %}
 
 {% block extra_head %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261222b">
-<style>
-  .tab-bar { display:flex; gap:4px; margin-bottom:20px; border-bottom:1px solid var(--line); }
-  .tab { padding:8px 16px; font-size:14px; font-weight:500; color:var(--ink-muted); text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; }
-  .tab.active { color:var(--ink); border-bottom-color:var(--accent); }
-</style>
+{% include "partials/_styles.html" %}
 {% endblock %}
 
 {% block content %}
-<div class="app-shell" data-accent="{{ journal.accent_color }}">
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="issues" %}
 
-  {# ===== SIDEBAR ===== #}
-  {% include "partials/_sidebar.html" with sidebar_active="issues" %}
-
-  {# ===== MAIN ===== #}
   <main class="main">
-
-    <div class="accent-strip" style="background:var(--accent)"></div>
-
-    <div class="accent-bandeau">
-      <div class="eyebrow">{{ journal.name }}</div>
-      <h1 class="bandeau-h1">Numéros</h1>
+    <div class="page-head">
+      <h1>Numéros</h1>
+      <a href="{% url 'journal_archives' slug=journal.slug %}">Voir les numéros parus</a>
+      <a class="btn primary" href="{% url 'issues:create' slug=journal.slug %}">Nouveau numéro</a>
     </div>
 
-    <div class="main-content">
-      <div class="section">
-
-        <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-          <a href="{% url 'issues:create' slug=journal.slug %}" class="btn primary sm" style="text-decoration:none">
-            {% icon "plus" 14 cls="icon" %} Nouveau numéro
-          </a>
-        </div>
-        <div class="tab-bar">
-          <a href="?tab=active" class="tab {% if tab != 'archived' %}active{% endif %}">
-            Actifs ({{ active_count }})
-          </a>
-          <a href="?tab=archived" class="tab {% if tab == 'archived' %}active{% endif %}">
-            Archivés ({{ archived_count }})
-          </a>
-        </div>
-
-        {% if tab == "archived" %}
-          {% if archived_issues %}
-            <div class="issue-grid">
-              {% for issue in archived_issues %}
-                <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}" class="issue-card" style="text-decoration:none">
-                  <div class="issue-card-head">
-                    <div>
-                      <div class="issue-card-num">
-                        N°{{ issue.number }}{% if issue.planned_publication_date %}&nbsp;· parution {{ issue.planned_publication_date|date:"d/m/Y" }}{% endif %}
-                      </div>
-                      <h3>{{ issue.thematic_title }}</h3>
-                    </div>
-                    <span class="badge {{ issue.get_badge_tone }}">{{ issue.get_state_display }}</span>
-                  </div>
-                  <div class="issue-card-meta">
-                    <span>Responsable&nbsp;: <strong style="color:var(--ink);font-weight:500">{{ issue.editor_name }}</strong></span>
-                  </div>
-                </a>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="empty">
-              <h4>Aucun numéro archivé</h4>
-              <p>Les numéros publiés ou refusés apparaîtront ici.</p>
-            </div>
-          {% endif %}
-        {% else %}
-          {% if active_issues %}
-            <div class="issue-grid">
-              {% for issue in active_issues %}
-                <a href="{% url 'issues:detail' slug=journal.slug issue_id=issue.pk %}" class="issue-card" style="text-decoration:none">
-                  <div class="issue-card-head">
-                    <div>
-                      <div class="issue-card-num">
-                        N°{{ issue.number }}{% if issue.planned_publication_date %}&nbsp;· parution {{ issue.planned_publication_date|date:"d/m/Y" }}{% endif %}
-                        {% if issue.number in duplicate_numbers %}<span class="badge warn" title="Ce numéro est partagé par plusieurs numéros en cours" style="margin-left:6px;font-size:10px">doublon</span>{% endif %}
-                      </div>
-                      <h3>{{ issue.thematic_title }}</h3>
-                    </div>
-                    <span class="badge {{ issue.get_badge_tone }}">{{ issue.get_state_display }}</span>
-                  </div>
-                  <div class="issue-card-meta">
-                    <span>Responsable&nbsp;: <strong style="color:var(--ink);font-weight:500">{{ issue.editor_name }}</strong></span>
-                  </div>
-                </a>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="empty">
-              <h4>Aucun numéro en cours</h4>
-              <p>
-                <a href="{% url 'issues:create' slug=journal.slug %}" style="color:var(--accent)">Créer le premier numéro</a>
-              </p>
-            </div>
-          {% endif %}
-        {% endif %}
-
-      </div>
+    <div class="page">
+      {% if active_issues %}
+      <table class="table stack">
+        <thead><tr><th scope="col">Numéro</th><th scope="col">Étape</th><th scope="col">Responsable</th><th scope="col">Parution</th></tr></thead>
+        <tbody>
+          {% for issue in active_issues %}
+          {% url 'issues:detail' slug=journal.slug issue_id=issue.pk as url %}
+          <tr>
+            <td class="table-main"><div class="cell">{% include "partials/_number.html" %}<span><a href="{{ url }}">{{ issue.thematic_title }}</a>{% if issue.number in duplicate_numbers %}<span class="late row-note">Un autre numéro en cours porte aussi le {{ issue.number }}</span>{% endif %}</span></div></td>
+            <td><strong>{{ issue.get_state_display }}</strong>{% if issue.days_late %}, <span class="late">{{ issue.days_late }} jour{{ issue.days_late|pluralize }} de retard</span>{% endif %}<span class="muted row-note">{{ issue.sentence }}</span></td>
+            <td>{{ issue.editor_name }}</td>
+            <td>{% if issue.planned_publication_date %}{{ issue.planned_publication_date|date_words }}{% else %}<span class="muted">sans date</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p>Aucun numéro en cours. <a href="{% url 'issues:create' slug=journal.slug %}">Créer un numéro</a></p>
+      {% endif %}
     </div>
-
   </main>
-
 </div>
 {% endblock %}

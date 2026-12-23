@@ -1,0 +1,23 @@
+{% load edito %}
+{# Le message de relance, à relire avant l'envoi. #}
+<div class="reminder" role="group" aria-label="Relancer {{ review.reviewer_name_snapshot }}"
+     x-data="{ cancel() { const row = this.$root.closest('.can-remind'); this.$root.remove(); row.querySelector('.remind')?.focus(); } }"
+     @keydown.escape="cancel()">
+  {% if review.reviewer.email %}
+  <p class="reminder-to">À <strong>{{ review.reviewer_name_snapshot }}</strong>, {{ review.reviewer.email }}{% if review.reminder_sent_at %}. Déjà relancé·e le {{ review.reminder_sent_at|date_tiny }}{% endif %}</p>
+  <p class="reminder-subject">{{ subject }}</p>
+  <div class="reminder-body" tabindex="0" aria-label="Texte du message">{{ body }}</div>
+  <p class="reminder-actions">
+    <button type="button" class="btn primary" autofocus
+            hx-post="{% url 'articles:review_reminder' slug=journal.slug issue_id=review.article.issue_id article_id=review.article_id review_id=review.pk %}?fmt={{ fmt }}"
+            hx-target="closest .can-remind" hx-swap="outerHTML" hx-disabled-elt="this">Envoyer la relance</button>
+    <button type="button" class="link" @click="cancel()">Annuler</button>
+  </p>
+  {% else %}
+  <p class="reminder-to">{{ review.reviewer_name_snapshot }} n'a pas d'adresse e-mail dans Edito.</p>
+  <p class="reminder-actions">
+    {% if review.reviewer_id %}<a class="btn primary" href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">Ajouter une adresse</a>{% endif %}
+    <button type="button" class="link" @click="cancel()">Annuler</button>
+  </p>
+  {% endif %}
+</div>

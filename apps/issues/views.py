@@ -1,9 +1,9 @@
-import datetime
 import json
+from collections import Counter
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, F
+from django.db.models import F, Prefetch
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.template.loader import render_to_string
@@ -16,9 +16,26 @@ from apps.articles.models import Article, InternalNote
 from apps.core.display import DEADLINE_LABELS
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.utils import actor_name, create_audit_note, file_response, html_or_pdf_response
-from apps.core.views import JournalOwnedCreateView, JournalOwnedPatchView, JournalOwnedTransitionView, compute_transitions
+from apps.core.views import (
+    JournalOwnedCreateView,
+    JournalOwnedPatchView,
+    JournalOwnedTransitionView,
+    compute_transitions,
+)
 from apps.issues.forms import IssueCreateForm, IssueDocumentForm, IssueEditForm
 from apps.issues.models import Issue, IssueDocument, Section
+from apps.issues.palette import assign_colors
+from apps.issues.progress import (
+    STATE_DEADLINE,
+    article_status,
+    article_tasks,
+    articles_with_reviews,
+    blocking_articles,
+    blocking_sentence,
+    days_past,
+    issue_steps,
+)
+from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
 
 
@@ -32,43 +49,47 @@ _ISSUE_TRANSITIONS = {
     # ── Flux normal ───────────────────────────────────────────────────
     "accept": {
         "label": "Accepter le projet",
-        "description": "Le projet est accepté. Le numéro entre en préparation, en attente des articles.",
+        "description": "Le numéro attend ensuite ses articles.",
         "audit_verb": "a accepté le projet",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "refuse": {
         "label": "Refuser le projet",
-        "description": "Le projet sera définitivement refusé.",
+        "description": "Le projet passe dans les archives. C'est définitif.",
         "audit_verb": "a refusé le projet",
         "ui_group": "primary",
         "ui_variant": "danger-ghost",
     },
     "send_to_reviewers": {
-        "label": "Envoyer aux relecteurs",
-        "description": "Le numéro entre en phase de relecture.",
+        "label": "Passer en relecture",
+        "force_label": "Passer quand même",
+        "description": "Vous pourrez revenir à l'attente des articles.",
         "audit_verb": "a envoyé le numéro aux relecteurs",
         "precondition": _check_has_articles,
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "reviews_received_return_to_authors": {
-        "label": "Relectures reçues — renvoyer aux auteurs",
-        "description": "Les relectures ont été reçues. Le numéro passe en phase de révision auteur.",
+        "label": "Passer à l'étape des V2",
+        "force_label": "Passer quand même",
+        "description": "Les auteurs reprennent leurs textes. Vous pourrez revenir aux relectures.",
         "audit_verb": "a renvoyé le numéro aux auteurs pour révision",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "v2_received_final_check": {
-        "label": "V2 reçues — passer en vérification finale",
-        "description": "Les versions révisées ont été reçues. Le numéro entre en vérification finale.",
+        "label": "Passer à la vérification finale",
+        "force_label": "Passer quand même",
+        "description": "Vous pourrez revenir à l'étape des V2.",
         "audit_verb": "a lancé la vérification finale",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     "send_to_publisher": {
         "label": "Envoyer à l'éditeur",
-        "description": "Le numéro est transmis à l'éditeur.",
+        "force_label": "Envoyer quand même",
+        "description": "Edito n'envoie aucun e-mail à l'éditeur. Vous pourrez revenir à la vérification finale.",
         "audit_verb": "a envoyé le numéro à l'éditeur",
         "precondition": _check_has_articles,
         "ui_group": "primary",
@@ -76,42 +97,42 @@ _ISSUE_TRANSITIONS = {
     },
     "mark_as_published": {
         "label": "Marquer comme publié",
-        "description": "Le numéro passe dans les archives en lecture seule. L'action peut être annulée via « Dépublier » si nécessaire.",
+        "description": "Le numéro passe dans les archives et ne se modifie plus. Vous pourrez le dépublier.",
         "audit_verb": "a marqué le numéro comme publié",
         "ui_group": "primary",
         "ui_variant": "primary",
     },
     # ── Rollbacks ─────────────────────────────────────────────────────
     "reopen_for_review": {
-        "label": "Remettre en évaluation",
+        "label": "Revenir à l'évaluation",
         "description": "Le numéro repasse en évaluation.",
         "audit_verb": "a remis le numéro en évaluation",
         "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "recall_reviewers": {
-        "label": "Annuler l'envoi aux relecteurs",
-        "description": "Le numéro repasse en statut Accepté.",
+        "label": "Revenir à l'attente des articles",
+        "description": "Le numéro attend de nouveau ses articles.",
         "audit_verb": "a annulé l'envoi aux relecteurs",
         "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "recall_to_authors": {
-        "label": "Annuler l'envoi aux auteurs",
-        "description": "Le numéro repasse en phase de relecture.",
+        "label": "Revenir aux relectures",
+        "description": "Le numéro attend de nouveau les relectures.",
         "audit_verb": "a annulé l'envoi aux auteurs",
         "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "reopen_revision": {
-        "label": "Retour en phase révision",
-        "description": "Le numéro repasse en phase de révision auteur.",
+        "label": "Revenir à l'étape des V2",
+        "description": "Le numéro attend de nouveau les V2.",
         "audit_verb": "a rouvert la phase de révision",
         "ui_group": "advanced",
         "ui_variant": "ghost",
     },
     "recall_final_check": {
-        "label": "Rappeler de chez l'éditeur",
+        "label": "Revenir à la vérification finale",
         "description": "Le numéro repasse en vérification finale.",
         "audit_verb": "a rappelé le numéro de chez l'éditeur",
         "ui_group": "advanced",
@@ -127,92 +148,39 @@ _ISSUE_TRANSITIONS = {
 }
 
 
-_TIMELINE_STATES = [
-    Issue.State.UNDER_REVIEW,
-    Issue.State.ACCEPTED,
-    Issue.State.IN_REVIEW,
-    Issue.State.IN_REVISION,
-    Issue.State.FINAL_CHECK,
-    Issue.State.SENT_TO_PUBLISHER,
-    Issue.State.PUBLISHED,
-]
-
-_TIMELINE_LABELS = {
-    Issue.State.UNDER_REVIEW: "Évaluation",
-    Issue.State.IN_REVIEW: "Relectures",
-    Issue.State.IN_REVISION: "V2",
-    Issue.State.FINAL_CHECK: "Vérification",
-    Issue.State.SENT_TO_PUBLISHER: "Éditeur",
-}
-
-_STATE_DEADLINE_FIELD = {
-    Issue.State.IN_REVIEW: "deadline_articles",
-    Issue.State.IN_REVISION: "deadline_reviews",
-    Issue.State.FINAL_CHECK: "deadline_v2",
-    Issue.State.SENT_TO_PUBLISHER: "deadline_final_check",
-    Issue.State.PUBLISHED: "deadline_sent_to_publisher",
-}
-
-
-def _build_timeline(issue):
-    today = datetime.date.today()
-    n = len(_TIMELINE_STATES)
-    try:
-        current_idx = _TIMELINE_STATES.index(issue.state)
-    except ValueError:
-        current_idx = -1
-
-    milestones = []
-    for i, state in enumerate(_TIMELINE_STATES):
-        deadline_field = _STATE_DEADLINE_FIELD.get(state)
-        deadline = getattr(issue, deadline_field) if deadline_field else None
-        if deadline is None and state == Issue.State.PUBLISHED:
-            deadline = issue.planned_publication_date
-        is_done = current_idx > i
-        is_current = current_idx == i
-        milestones.append({
-            "state": state,
-            "label": _TIMELINE_LABELS.get(state, state.label),
-            "is_current": is_current,
-            "is_done": is_done,
-            "deadline": deadline,
-            "is_late": bool(deadline and deadline < today and not is_done and not (issue.state in Issue.ARCHIVED_STATES and is_current)),
-            "position_pct": round(i / (n - 1) * 100),
-        })
-    return milestones
+def _delete_message(count):
+    if not count:
+        return "Le numéro sera supprimé."
+    if count == 1:
+        return "Son article, ses versions et ses relectures seront supprimés."
+    return f"Ses {count} articles, leurs versions et leurs relectures seront supprimés."
 
 
 class IssueListView(JournalMemberRequiredMixin, TemplateView):
+    """Les numéros en cours. Les numéros parus ou refusés sont dans les archives."""
+
     template_name = "issues/list.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         journal = self.request.journal
-        tab = self.request.GET.get("tab", "active")
-
-        active_qs = journal.issues.filter(state__in=Issue.ACTIVE_STATES).order_by(
-            F("planned_publication_date").asc(nulls_last=True)
-        )
-        archived_qs = journal.issues.filter(state__in=Issue.ARCHIVED_STATES).order_by(
-            F("planned_publication_date").desc(nulls_last=True)
-        )
-        duplicate_numbers = set(
+        today = timezone.localdate()
+        issues = list(
             journal.issues.filter(state__in=Issue.ACTIVE_STATES)
-            .values("number")
-            .annotate(c=Count("id"))
-            .filter(c__gt=1)
-            .values_list("number", flat=True)
+            .order_by(F("planned_publication_date").asc(nulls_last=True), "pk")
+            .prefetch_related(Prefetch("articles", queryset=articles_with_reviews()))
         )
+        assign_colors(journal, issues)
+        for issue in issues:
+            issue.sentence = blocking_sentence(issue, list(issue.articles.all()))
+            deadline = STATE_DEADLINE.get(issue.state)
+            issue.days_late = days_past(getattr(issue, deadline), today) if deadline else 0
+        numbers = Counter(issue.number for issue in issues)
 
         ctx.update({
             "journal": journal,
-            "tab": tab,
-            "active_issues": active_qs,
-            "archived_issues": archived_qs,
-            "active_count": active_qs.count(),
-            "archived_count": archived_qs.count(),
-            "duplicate_numbers": duplicate_numbers,
-            "user_journal_count": self.request.user.memberships.count(),
+            "active_issues": issues,
+            "duplicate_numbers": {number for number, count in numbers.items() if count > 1},
         })
         return ctx
 
@@ -246,18 +214,12 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
         issue = self.object
         journal = self.request.journal
 
-        articles = list(
-            issue.articles
-            .select_related("section")
-            .prefetch_related("versions", "review_requests")
-            .order_by("order", "created_at")
-        )
-        for a in articles:
-            versions = list(a.versions.all())
-            a.latest_version = versions[-1] if versions else None
-            rrs = list(a.review_requests.all())
-            a.reviews_received = sum(1 for r in rrs if r.state == ReviewRequest.State.RECEIVED)
-            a.reviews_total = len(rrs)
+        today = timezone.localdate()
+        articles = list(articles_with_reviews().filter(issue=issue))
+        for article in articles:
+            article.status = article_status(article)
+            article.tasks = article_tasks(article, issue, journal.slug, today)
+        assign_colors(journal, [issue])
 
         sections = list(issue.sections.all())
         _by_section = {}
@@ -306,13 +268,18 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
             "documents": documents,
             "doc_create_url": reverse("issues:document_create", kwargs=_doc_kw),
             "doc_section_title": "Documents du numéro",
-            "doc_add_modal_title": "Ajouter un document au numéro",
+            "doc_add_modal_title": "Déposer un document",
             "is_editable": is_editable,
             "transitions": self._compute_transitions(issue),
             "transition_url": transition_url,
             "member_names": member_names,
             "user_journal_count": self.request.user.memberships.count(),
-            "timeline": _build_timeline(issue),
+            "steps": issue_steps(issue, articles, today),
+            "sentence": blocking_sentence(issue, articles),
+            "blocking": blocking_articles(issue, articles),
+            "delete_word": journal.name if journal.kind == Journal.Kind.STANDALONE else issue.number,
+            "delete_title": f"Supprimer le numéro {issue.number} ?",
+            "delete_message": _delete_message(len(articles)),
             "number_conflict": issue.state in Issue.ACTIVE_STATES and journal.issues.filter(
                 state__in=Issue.ACTIVE_STATES, number=issue.number
             ).exclude(pk=issue.pk).exists(),
