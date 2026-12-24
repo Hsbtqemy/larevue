@@ -20,6 +20,7 @@ from apps.issues.progress import (
     days_past,
     issue_contents,
     issue_milestones,
+    issue_tally,
     latest_version,
     next_step_task,
     setup_tasks,
@@ -87,6 +88,7 @@ def _prepare(issue, today):
     sections = list(issue.sections.all())
     issue.has_sections = bool(sections)
     issue.contents = issue_contents(sections, articles)
+    issue.tally = issue_tally(articles)
 
 
 def build_home(journal) -> dict:

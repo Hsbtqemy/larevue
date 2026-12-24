@@ -65,7 +65,7 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .todo summary::-webkit-details-marker { display: none; }
 
 .home-issue { border: 1px solid var(--bt); }
-.home-issue + .home-issue { margin-top: 40px; }
+.home-issue + .home-issue { margin-top: 24px; }
 .issue-band { display: flex; min-height: 96px; background: var(--b); color: var(--o); }
 .issue-band-image { position: relative; flex: 0 0 168px; }
 .issue-band-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
@@ -77,8 +77,20 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .issue-band-number { margin-right: 6px; }
 .issue-band p { margin: 7px 0 0; font-size: 14px; }
 .issue-band .issue-band-state { flex: none; max-width: 230px; margin: 0; padding: 25px 24px 20px 0; font-size: 14.5px; line-height: 1.45; text-align: right; }
-.issue-body { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px 40px; align-items: start; padding: 24px; }
-.issue-side { display: grid; gap: 28px; min-width: 0; }
+/* Une fiche : le résumé reste visible, la barre du bas ouvre le sommaire et la présentation. */
+.issue-summary { padding: 18px 24px 16px; }
+.issue-tally { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; font-size: 14px; }
+.path + .issue-tally { margin-top: 16px; }
+.issue-tally ul { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; padding: 0; list-style: none; }
+.issue-tally li { display: flex; align-items: center; gap: 6px; }
+.issue-tally p { margin: 0; }
+.issue-fold { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 0; border: 0; background: var(--b); color: var(--o); font: 500 14px/1.2 var(--font-ui); cursor: pointer; }
+.issue-fold:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.issue-fold:focus-visible { outline: 2px solid var(--o); outline-offset: -5px; }
+.issue-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.issue-fold[aria-expanded="true"] .fold-open, .issue-fold[aria-expanded="false"] .fold-close { display: none; }
+.issue-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px 40px; align-items: start; padding: 10px 24px 26px; }
+.issue-body[hidden] { display: none; }
 .issue-body .rule h3 { font-size: 18px; line-height: 1.2; }
 .issue-body .rule .link { font-size: 14px; }
 .presentation { margin: 10px 0 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -90,15 +102,17 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .presentation[open] :is(.presentation-short, .presentation-more), .presentation:not([open]) .presentation-less { display: none; }
 .issue-intro { max-width: 76ch; margin-bottom: 30px; }
 .issue-intro h2 { font-size: 18px; }
-.path { margin: 0; padding: 0; list-style: none; }
-.path li { display: flex; align-items: center; gap: 12px; min-height: 36px; color: var(--ink-muted); font-size: 14px; }
-.path li + li { border-top: 1px solid var(--line); }
-.path li > :first-child { flex: 1; }
-.path .is-current { color: var(--ink); font-weight: 600; }
+/* Les étapes en ligne : elles s'alignent d'un numéro à l'autre. */
+.path { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.path li { padding: 9px 8px 0 0; border-top: 2px solid var(--line); color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+.path li > :first-child { display: block; }
+.path .is-complete { border-color: var(--bt); }
+.path .is-current { padding-top: 6px; border-top: 5px solid var(--bt); color: var(--ink); font-weight: 600; }
 .path .is-complete .path-count { color: var(--bt); }
+.path-values { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .path-count { display: flex; }
 .path-count svg { stroke-width: 2.2; }
-.path-date { min-width: 58px; text-align: right; white-space: nowrap; }
+.path-date { white-space: nowrap; }
 /* Sections : une bande à la couleur du numéro, les articles rangés dessous. */
 .issue-contents h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 20px 0 0; padding: 8px 12px; background: color-mix(in srgb, var(--b) 13%, var(--bg)); font: 600 15px/1.4 var(--font-ui); overflow-wrap: anywhere; }
 .issue-contents .rule + h4 { margin-top: 14px; }
@@ -141,7 +155,10 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
   .board { grid-template-columns: minmax(0, 1fr) 300px; }
   .todo-in { padding-inline: 20px; }
   .board-issues { padding-inline: 24px; }
-  .issue-body { grid-template-columns: 226px minmax(0, 1fr); gap: 28px; padding: 20px; }
+  .issue-summary { padding-inline: 20px; }
+  .path li { padding-right: 6px; font-size: 13px; }
+  .path-values { column-gap: 6px; }
+  .issue-body { grid-template-columns: minmax(0, 1fr); padding: 8px 20px 22px; }
   .issue-contents li { grid-template-columns: 24px minmax(0, 1fr); }
   .contents-state { grid-column: 2; }
 }
@@ -153,6 +170,9 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
   .board-issues { padding-inline: 32px; }
   .task .row, .is-single .task .row { display: flex; }
 }
+@container (max-width: 700px) {
+  .path { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
+}
 @container (max-width: 560px) {
   .task .row:not(.is-done), .is-single .task .row:not(.is-done) { display: grid; }
   .issue-band { flex-wrap: wrap; }
@@ -161,7 +181,13 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
   .issue-band .issue-band-state { flex: 1 0 100%; max-width: none; padding: 10px 18px 12px; border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent); text-align: left; }
   .issue-band-state br { display: none; }
   .issue-band-state strong::after { content: "\2002"; }
-  .issue-body { grid-template-columns: minmax(0, 1fr); padding: 20px 18px; }
+  .issue-summary { padding: 14px 18px; }
+  .issue-body { padding: 6px 18px 22px; }
+  .issue-fold { min-height: 44px; }
+  .path { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .path li { font-size: 14px; }
+  /* Fiche repliée : l'étape en cours et la parution suffisent. */
+  .issue-summary:has(+ [hidden]) :is(.path li:not(.is-current, :last-child), .issue-tally .link) { display: none; }
 }
 @media (max-width: 767px) {
   .phone-only { display: revert; }

@@ -389,3 +389,38 @@ class TestReadableHome:
 )
 def test_duration(days, words):
     assert duration(days) == words
+
+
+@pytest.mark.django_db
+class TestIssueCards:
+    def _html(self, client, user, journal):
+        client.force_login(user)
+        url = reverse("journal_dashboard", kwargs={"slug": journal.slug})
+        return client.get(url).content.decode()
+
+    def test_tally_follows_the_icons(self, journal, running_issue, article, review_request):
+        """Une relecture envoyée compte même si l'article est resté « Reçu »."""
+        _set(article, state=A.RECEIVED)
+        _set(review_request, state=R.SENT)
+        Article.objects.create(issue=running_issue, title="B", state=A.VALIDATED)
+        Article.objects.create(issue=running_issue, title="C", state=A.VALIDATED)
+        issue = build_home(journal)["running_issues"][0]
+        assert issue.tally == [("textReview", "1 en relecture"), ("textDone", "2 validés")]
+
+    def test_a_single_issue_is_open(
+        self, client, user, membership, journal, running_issue, article
+    ):
+        html = self._html(client, user, journal)
+        assert f'id="issue-body-{running_issue.pk}">' in html
+        assert 'aria-expanded="true" aria-controls="issue-body-' in html
+
+    def test_several_issues_are_folded(
+        self, client, user, membership, journal, running_issue, article
+    ):
+        other = Issue.objects.create(
+            journal=journal, number="99", thematic_title="Autre", editor_name="E",
+            state=Issue.State.IN_REVIEW,
+        )
+        html = self._html(client, user, journal)
+        for issue in (running_issue, other):
+            assert f'id="issue-body-{issue.pk}" hidden>' in html

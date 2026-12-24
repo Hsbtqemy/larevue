@@ -5,6 +5,7 @@ Une tâche disparaît quand l'article ou le numéro change d'état.
 """
 
 import datetime
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import timedelta
 
@@ -363,6 +364,39 @@ def article_icon(article) -> str:
         )
         return "textReview" if is_out else "textReceived"
     return _ICONS[article.state]
+
+
+# Le décompte des articles sur la fiche d'un numéro, du premier stade au dernier.
+_TALLY_WORDS = {
+    _A.PENDING: ("attendu", "attendus"),
+    _A.RECEIVED: ("reçu", "reçus"),
+    _A.IN_REVIEW: ("en relecture", "en relecture"),
+    _A.REVIEWS_RECEIVED: ("relu", "relus"),
+    _A.IN_AUTHOR_REVISION: ("en révision", "en révision"),
+    _A.REVISED: ("révisé", "révisés"),
+    _A.VALIDATED: ("validé", "validés"),
+}
+_TALLY_ICONS = _ICONS | {_A.RECEIVED: "textReceived", _A.IN_REVIEW: "textReview"}
+
+
+def _tally_state(article) -> str:
+    """Le stade que montre l'icône de l'article, parfois en avance ou en retard sur son état."""
+    icon = article_icon(article)
+    if article.state in _REVIEWABLE:
+        return _A.IN_REVIEW if icon == "textReview" else _A.RECEIVED
+    if article.state == _A.IN_AUTHOR_REVISION and icon == "textReceived":
+        return _A.REVISED
+    return article.state
+
+
+def issue_tally(articles) -> list[tuple[str, str]]:
+    """(icône, « 2 en relecture ») pour chaque stade où il y a au moins un article."""
+    counts = Counter(_tally_state(article) for article in articles)
+    return [
+        (_TALLY_ICONS[state], _plural(counts[state], *words))
+        for state, words in _TALLY_WORDS.items()
+        if counts[state]
+    ]
 
 
 @dataclass
