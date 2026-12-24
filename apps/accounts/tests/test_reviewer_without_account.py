@@ -123,3 +123,16 @@ class TestExpiredLink:
         mail.outbox.clear()
         client.post(old_link, {"renew": "1"})
         assert mail.outbox == []
+
+
+@pytest.mark.django_db
+def test_reviewer_of_another_journal_joins_the_contacts(client, user, membership, journal):
+    reviewer = User.objects.create_user(email="lea@example.org", password="x", is_reviewer=True)
+    client.force_login(user)
+    url = reverse("reviewer_invite", kwargs={"slug": journal.slug})
+    data = {"email": reviewer.email, "first_name": "Léa", "last_name": "Roy"}
+    assert client.post(url, data).status_code == 302
+    assert journal.contacts.get().user == reviewer
+    assert mail.outbox[0].to == [reviewer.email]
+    assert "déjà dans vos contacts" in client.post(url, data).content.decode()
+    assert len(mail.outbox) == 1

@@ -1,7 +1,8 @@
 {% load edito %}
 {# Un article du sommaire : où il en est, puis ce qui est à faire, avec le même bouton que sur le tableau de bord. #}
 <div class="article-row is-{{ article.state }}" data-article-id="{{ article.pk }}">
-  {% if is_editable %}<span class="drag-handle" title="Glisser pour déplacer l'article">{% icon "grip" 14 %}</span>{% endif %}
+  {% if is_editable %}<span class="drag-handle" title="Glisser pour déplacer l'article">{% icon "grip" 14 %}</span>
+  <span class="move-btns"><button type="button" data-move="-1" aria-label="Monter {{ article.title }}" title="Monter">{% icon "chevronU" 16 %}</button><button type="button" data-move="1" aria-label="Descendre {{ article.title }}" title="Descendre">{% icon "chevronD" 16 %}</button></span>{% endif %}
   <div class="article-title">{% include "articles/_state_icon.html" %}<div><a href="{% url 'articles:detail' slug=journal.slug issue_id=issue.pk article_id=article.pk %}"><strong>{{ article.title }}</strong></a><span class="muted">{{ article.displayed_author_name|default:"Auteur·ice à préciser" }}{% if article.article_type != "article" %}, {{ article.get_article_type_display|lower }}{% endif %}</span>{% include "articles/_file_link.html" %}</div></div>
   <div class="article-status">{% include "articles/_outlook.html" %}</div>
   {% if article.tasks and is_editable %}

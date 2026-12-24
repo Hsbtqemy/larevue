@@ -1,4 +1,4 @@
-{# Base commune des PDF : mêmes polices et mêmes encres que l'écran. Contexte : header_left, header_right #}
+{% load edito %}{# Base commune des PDF : mêmes polices et mêmes encres que l'écran. Contexte : header_left, header_right #}
     @font-face { font-family: "Frank Ruhl Libre"; font-weight: 500; src: url("fonts/frank-ruhl-libre-latin-500-normal.woff2"); }
     @font-face { font-family: "Frank Ruhl Libre Ext"; font-weight: 500; src: url("fonts/frank-ruhl-libre-latin-ext-500-normal.woff2"); }
     @font-face { font-family: "Inter Tight"; font-weight: 400; src: url("fonts/inter-tight-latin-400-normal.woff2"); }
@@ -9,8 +9,8 @@
     @page {
       size: A4;
       margin: 2cm 1.5cm 2.2cm;
-      @top-left   { content: "{{ header_left|escapejs }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
-      @top-right  { content: "{{ header_right|escapejs }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
+      @top-left   { content: "{{ header_left|css_string }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
+      @top-right  { content: "{{ header_right|css_string }}"; font: 8.5pt "Inter Tight", "Inter Tight Ext", Helvetica, sans-serif; color: #55616a; }
       @bottom-right { content: counter(page) " / " counter(pages); font: 8.5pt "Inter Tight", Helvetica, sans-serif; color: #55616a; }
     }
     @page :first { @top-left { content: ""; } @top-right { content: ""; } }

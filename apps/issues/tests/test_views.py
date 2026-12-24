@@ -513,3 +513,15 @@ def test_cover_must_be_an_image(client, user, membership, journal, issue):
     response = client.post(url, {"cover_image": SimpleUploadedFile("image.html", b"x")})
     assert response.status_code == 400
     assert not Issue.objects.get(pk=issue.pk).cover_image
+
+
+@pytest.mark.django_db
+def test_publishing_names_the_articles_left(client, user, membership, journal, issue, article):
+    Issue.objects.filter(pk=issue.pk).update(state="sent_to_publisher")
+    client.force_login(user)
+    url = reverse("issues:detail", kwargs={"slug": journal.slug, "issue_id": issue.pk})
+    response = client.get(url)
+    assert response.context["blocking"] == [article]
+    assert "Publier quand même" in response.content.decode()
+    type(article).objects.filter(pk=article.pk).update(state="validated")
+    assert "Publier quand même" not in client.get(url).content.decode()

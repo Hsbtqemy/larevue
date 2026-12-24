@@ -21,7 +21,8 @@
              const { roles, text } = row.dataset;
              if (this.roleFilter && !roles.split(',').includes(this.roleFilter)) return false;
              return text.includes(this.q.toLowerCase().trim());
-           }
+           },
+           get isEmpty() { return ![...this.$root.querySelectorAll('tbody tr')].some((row) => this.show(row)); }
          }">
     <div class="page-head">
       <h1>Contacts</h1>
@@ -53,6 +54,7 @@
           {% endfor %}
         </tbody>
       </table>
+      <p class="muted" role="status"><span x-show="isEmpty" x-cloak>Aucun contact ne correspond à cette recherche.</span></p>
       {% else %}
       <p>Aucun contact. <a href="{% url 'contacts:create' slug=journal.slug %}">Ajouter un contact</a></p>
       {% endif %}

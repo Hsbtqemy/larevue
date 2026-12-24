@@ -11,6 +11,20 @@
 <script defer src="{% static 'js/sortable.min.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  var addSectionBtn = document.getElementById('add-section-btn');
+  if (addSectionBtn) {
+    addSectionBtn.addEventListener('click', function () {
+      fetch(addSectionBtn.dataset.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+        body: '{}',
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data.ok) location.reload();
+        else showRequestError(data.error || "La section n'a pas pu être créée.");
+      }).catch(function () { showRequestError("La section n'a pas pu être créée."); });
+    });
+  }
+
   var container = document.querySelector('.section-container');
   if (!container) return;
 
@@ -22,6 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
       body: JSON.stringify(body),
+      keepalive: true,
     }).then(function (r) {
       if (!r.ok) reloadWithError("Le nouvel ordre n'a pas été enregistré.");
     }).catch(function () { reloadWithError("Le nouvel ordre n'a pas été enregistré."); });
@@ -86,29 +101,81 @@ document.addEventListener('DOMContentLoaded', function () {
       draggable: '.section-panel:not(.section-panel-ungrouped)',
       ghostClass: 'sortable-ghost',
       onEnd: function (evt) {
-        if (evt.oldIndex === evt.newIndex) return;
-        var panels = container.querySelectorAll('.section-panel:not(.section-panel-ungrouped)');
-        var items = Array.from(panels).map(function (panel, idx) {
-          return { id: parseInt(panel.dataset.sectionId, 10), order: idx + 1 };
-        });
-        postJson(sectionReorderUrl, items);
+        if (evt.oldIndex !== evt.newIndex) reorderSections();
       },
     });
   }
 
-  var addSectionBtn = document.getElementById('add-section-btn');
-  if (addSectionBtn) {
-    addSectionBtn.addEventListener('click', function () {
-      fetch(addSectionBtn.dataset.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
-        body: '{}',
-      }).then(function (r) { return r.json(); }).then(function (data) {
-        if (data.ok) location.reload();
-        else showRequestError(data.error || "La section n'a pas pu être créée.");
-      }).catch(function () { showRequestError("La section n'a pas pu être créée."); });
+  function reorderSections() {
+    var panels = container.querySelectorAll('.section-panel:not(.section-panel-ungrouped)');
+    var items = Array.from(panels).map(function (panel, idx) {
+      return { id: parseInt(panel.dataset.sectionId, 10), order: idx + 1 };
     });
+    postJson(sectionReorderUrl, items);
   }
+
+  // Le même rangement au clavier, avec les boutons « Monter » et « Descendre ».
+  function moveArticle(row, step) {
+    var rows = Array.from(row.parentElement.querySelectorAll('.article-row'));
+    var neighbour = rows[rows.indexOf(row) + step];
+    if (neighbour) {
+      neighbour[step < 0 ? 'before' : 'after'](row);
+      return true;
+    }
+    // Au bord d'une section, l'article passe dans la voisine.
+    var lists = Array.from(container.querySelectorAll('.article-list'));
+    var list = lists[lists.indexOf(row.parentElement) + step];
+    if (!list) return false;
+    if (step < 0) list.appendChild(row); else list.prepend(row);
+    return true;
+  }
+
+  function moveSection(panel, step) {
+    var other = step < 0 ? panel.previousElementSibling : panel.nextElementSibling;
+    if (!other || other.matches('.section-panel-ungrouped')) return false;
+    other[step < 0 ? 'before' : 'after'](panel);
+    return true;
+  }
+
+  function positionWords(row) {
+    var section = row.closest('.section-panel').getAttribute('aria-label');
+    var rows = Array.from(row.parentElement.querySelectorAll('.article-row'));
+    return 'Position ' + (rows.indexOf(row) + 1) + ' sur ' + rows.length + (section ? ', ' + section : '');
+  }
+
+  // Plusieurs déplacements de suite ne font qu'un enregistrement.
+  var pendingSave = null;
+  function saveSoon(save) {
+    if (pendingSave && pendingSave.save !== save) flushSave();
+    if (pendingSave) clearTimeout(pendingSave.timer);
+    pendingSave = { save: save, timer: setTimeout(flushSave, 500) };
+  }
+  function flushSave() {
+    if (!pendingSave) return;
+    clearTimeout(pendingSave.timer);
+    var save = pendingSave.save;
+    pendingSave = null;
+    save();
+  }
+  window.addEventListener('pagehide', flushSave);
+
+  container.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-move]');
+    if (!btn) return;
+    var step = Number(btn.dataset.move);
+    var row = btn.closest('.article-row');
+    var item = row || btn.closest('.section-panel');
+    var status = document.getElementById('reorder-status');
+    if (!(row ? moveArticle(row, step) : moveSection(item, step))) {
+      status.textContent = step < 0 ? 'Déjà en haut' : 'Déjà en bas';
+      return;
+    }
+    btn.focus();
+    updateDropZones();
+    if (row) status.textContent = positionWords(row);
+    else status.textContent = 'Section ' + (Array.from(container.children).indexOf(item) + 1) + ' sur ' + container.querySelectorAll('.section-panel:not(.section-panel-ungrouped)').length;
+    saveSoon(row ? reorderAllArticles : reorderSections);
+  });
 
   container.addEventListener('click', function (e) {
     var btn = e.target.closest('.section-delete-btn');
@@ -242,6 +309,7 @@ document.addEventListener('DOMContentLoaded', function () {
       {% endif %}
     </header>
 
+    <p class="visually-hidden" role="status" id="reorder-status"></p>
     {% if articles or sections %}
     <div class="section-container"
          {% if is_editable %}
@@ -253,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="section-panel-header">
           {% if is_editable %}
           <span class="section-drag-handle" title="Glisser pour déplacer la section">{% icon "grip" 14 %}</span>
+          <span class="move-btns"><button type="button" data-move="-1" aria-label="Monter la section {{ section.title }}" title="Monter">{% icon "chevronU" 16 %}</button><button type="button" data-move="1" aria-label="Descendre la section {{ section.title }}" title="Descendre">{% icon "chevronD" 16 %}</button></span>
           <h3 x-data="inlineEdit('{{ section.title|escapejs }}', '{{ section.patch_url }}', 'title')" class="section-title-wrap">
             <span x-show="!editing" class="section-title" x-text="draft" role="button" tabindex="0" title="Renommer"
                   @click="startEdit()" @keydown.enter.prevent="startEdit()" @keydown.space.prevent="startEdit()"></span>
@@ -298,6 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
         </div>
         <form x-ref="editForm" @submit.prevent="submit($refs.editForm)">
           {% csrf_token %}
+          <input type="hidden" name="seen" value="{{ seen }}" autocomplete="off">
           <div class="edit-meta-form">
               <div class="field full">
                 <label for="em-thematic_title">Titre</label>

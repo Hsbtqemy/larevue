@@ -338,11 +338,25 @@ document.addEventListener("alpine:init", () => {
     errors: {},
     saving: false,
 
-    // Un lien de l'accueil peut ouvrir la fenêtre d'emblée.
-    init() { if (location.hash === "#modifier") this.openModal(); },
+    changed: false,
+
+    init() {
+      // Un lien de l'accueil peut ouvrir la fenêtre d'emblée.
+      if (location.hash === "#modifier") {
+        history.replaceState(null, "", location.pathname + location.search);
+        this.openModal();
+      }
+      window.addEventListener("saved", () => { this.changed = true; });
+    },
 
     // focusId : champ à présenter d'emblée, par exemple une date cliquée dans la page.
     openModal(focusId = null) {
+      // Un champ modifié directement dans la page : le formulaire doit repartir des valeurs à jour.
+      if (this.changed) {
+        location.hash = "modifier";
+        location.reload();
+        return;
+      }
       this.errors = {};
       this.open = true;
       if (focusId) setTimeout(() => document.getElementById(focusId)?.focus(), 60);
@@ -373,6 +387,8 @@ document.addEventListener("alpine:init", () => {
           window.location.href = data.redirect_url;
         } else {
           this.errors = data.errors || { __all__: [data.error || `Erreur (${res.status}).`] };
+          // Le message peut être plus bas que la partie visible du formulaire.
+          setTimeout(() => form.querySelector(".form-msg.err")?.scrollIntoView({ block: "center" }));
         }
       } catch (e) {
         this.errors = { __all__: ["Erreur réseau."] };

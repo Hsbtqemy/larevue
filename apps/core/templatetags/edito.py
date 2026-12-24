@@ -183,3 +183,9 @@ def timesince_short(value):
 def to_json(value):
     """Serialize value to JSON safe for use inside an HTML attribute (double-quotes HTML-escaped)."""
     return mark_safe(escape(json.dumps(value, ensure_ascii=False)))
+
+
+@register.filter
+def css_string(value):
+    """Un texte à placer entre guillemets dans une feuille de style."""
+    return mark_safe("".join(c if c.isalnum() or c in " .,-" else f"\\{ord(c):x} " for c in str(value)))

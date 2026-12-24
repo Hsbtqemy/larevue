@@ -8,7 +8,7 @@
    doc_add_modal_title — add modal heading (default "Ajouter un document")
 {% endcomment %}
 {% if is_editable %}
-<details class="documents-section" id="documents"{% if documents %} open{% endif %}
+<div class="documents-zone"
          x-data="{
            open: false,
            name: '',
@@ -35,14 +35,8 @@
            clearFile(e) { e.stopPropagation(); this.fileName = null; this.$refs.docFile.value = ''; this.$refs.docFile.focus(); },
            resetAndClose() { this.open = false; this.name = ''; this.fileName = null; if (this.$refs.docFile) this.$refs.docFile.value = ''; }
          }"
-         x-init="if (window.location.hash === '#documents') $el.open = true">
-  <summary>
-    <span class="doc-summary-title">{{ doc_section_title|default:"Documents" }}</span>
-    <span class="doc-summary-count">{{ documents|length|default:"Aucun" }}</span>
-    <span class="doc-summary-actions" @click.stop>
-      <button type="button" class="link" @click="open = true">Déposer un document</button>
-    </span>
-  </summary>
+         x-init="if (window.location.hash === '#documents') $refs.details.open = true">
+  <button type="button" class="link documents-add" @click="open = true">Déposer un document</button>
 
   <template x-teleport="body">
     <div x-show="open"
@@ -99,6 +93,11 @@
     </div>
   </template>
 
+  <details class="documents-section" id="documents" x-ref="details"{% if documents %} open{% endif %}>
+  <summary>
+    <span class="doc-summary-title">{{ doc_section_title|default:"Documents" }}</span>
+    <span class="doc-summary-count">{{ documents|length|default:"Aucun" }}</span>
+  </summary>
   <div class="documents-content">
     {% if documents %}
       <div class="doc-list">
@@ -144,7 +143,8 @@
       </div>
     {% endif %}
   </div>
-</details>
+  </details>
+</div>
 
 {% else %}{# read-only #}
 <details class="documents-section" id="documents"{% if documents %} open{% endif %}

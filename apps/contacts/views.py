@@ -10,6 +10,7 @@ from django.views import View
 from apps.articles.models import Article
 from apps.contacts.forms import ContactCreateForm, ContactEditForm
 from apps.contacts.models import Contact
+from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.views import JournalOwnedCreateView, JournalOwnedPatchView
 from apps.issues.palette import assign_colors
@@ -105,6 +106,7 @@ class ContactDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
             "articles": articles,
             "reviews": reviews,
             "form": form,
+            "seen": fingerprint(contact, ContactEditForm.Meta.fields),
             "delete_message": _delete_message(contact, reviews),
             "patch_url": reverse(
                 "contacts:patch",
@@ -150,6 +152,8 @@ class ContactEditView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View)
 
     def post(self, request, **kwargs):
         contact = self.get_object_or_404()
+        if has_conflict(request, contact, ContactEditForm.Meta.fields):
+            return JsonResponse({"error": CONFLICT_MESSAGE}, status=409)
         old_email = contact.email
         form = ContactEditForm(request.POST, instance=contact)
         if form.is_valid():

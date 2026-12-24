@@ -26,6 +26,7 @@ from apps.articles.forms import (
 from apps.articles.models import Article, ArticleVersion, InternalNote
 from apps.articles.utils import oob_counters_html
 from apps.contacts.models import Contact
+from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.mail import (
     review_reminder_mail,
     review_reminder_message,
@@ -366,6 +367,7 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
             "journal": journal,
             "internal_notes": internal_notes,
             "author_search_url": author_search_url,
+            "seen": fingerprint(article, _ARTICLE_EDIT_FIELDS),
             "article_author_initial_id": article.author_id or "",
             "article_author_initial_name": article.displayed_author_name,
             "is_archived": is_archived,
@@ -430,6 +432,9 @@ class ArticlePatchView(_ArticleJournalMixin, JournalOwnedPatchView):
         )
 
 
+_ARTICLE_EDIT_FIELDS = [*ArticleEditForm.Meta.fields, "author", "author_name_override"]
+
+
 class ArticleEditView(_ArticleJournalMixin, JournalMemberRequiredMixin, View):
     def post(self, request, issue_id, article_id, **kwargs):
         article = self.get_object_or_404()
@@ -437,6 +442,9 @@ class ArticleEditView(_ArticleJournalMixin, JournalMemberRequiredMixin, View):
         guard = self._check_archived(article)
         if guard:
             return guard
+
+        if has_conflict(request, article, _ARTICLE_EDIT_FIELDS):
+            return JsonResponse({"error": CONFLICT_MESSAGE}, status=409)
 
         form = ArticleEditForm(request.POST, instance=article)
         if form.is_valid():
@@ -652,6 +660,24 @@ def _review_card_ctx(review, request, *, is_archived=False):
     }
 
 
+def _reviewer_error(article, contact) -> str:
+    """Pourquoi ce contact ne peut pas relire cet article, ou rien."""
+    author = article.author
+    if author and (
+        author.pk == contact.pk
+        or (contact.email and contact.email.lower() == author.email.lower())
+    ):
+        return f"{contact.full_name} a écrit cet article et ne peut pas le relire."
+    reviews = article.review_requests.filter(reviewer=contact, locked_at__isnull=True)
+    if reviews.filter(state__in=ReviewRequest.ACTIVE_STATES).exists():
+        return f"{contact.full_name} relit déjà cet article."
+    if reviews.filter(
+        state=ReviewRequest.State.RECEIVED, article_version=_latest_version(article)
+    ).exists():
+        return f"{contact.full_name} a déjà rendu son avis sur cette version."
+    return ""
+
+
 class ReviewRequestCreateView(_ArticleJournalMixin, JournalMemberRequiredMixin, View):
     def post(self, request, issue_id, article_id, **kwargs):
         article = self.get_object_or_404()
@@ -685,6 +711,8 @@ class ReviewRequestCreateView(_ArticleJournalMixin, JournalMemberRequiredMixin, 
                     if existing:
                         contact.user = existing
                         contact.save(update_fields=["user"])
+                if error := _reviewer_error(article, contact):
+                    return JsonResponse({"error": error}, status=400)
             except (Contact.DoesNotExist, ValueError):
                 return JsonResponse({"error": "Relecteur·ice introuvable."}, status=400)
 

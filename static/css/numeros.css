@@ -260,6 +260,9 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .drag-handle { position: absolute; left: -26px; top: 10px; z-index: 1; opacity: 0; }
 .article-row:hover .drag-handle, .section-panel-header:hover .section-drag-handle { opacity: 1; }
 .sortable-ghost { opacity: .45; }
+.move-btns { position: absolute; left: -27px; top: 2px; z-index: 2; display: grid; background: var(--bg); opacity: 0; pointer-events: none; }
+.move-btns:focus-within { opacity: 1; pointer-events: auto; }
+.move-btns button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
 .section-panel-header { position: relative; display: flex; align-items: center; min-height: 40px; margin-top: 20px; padding: 0 14px 0 12px; background: color-mix(in srgb, var(--b) 13%, var(--bg)); }
 .section-panel-ungrouped .section-panel-header { background: var(--bg-sunken); }
 .section-panel-header .contents-count { margin-left: auto; }
@@ -278,7 +281,7 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 
 .final-pdf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-top: 32px; padding: 14px 0; border-top: 1px solid var(--line); }
 .final-pdf h2 { font-size: 18px; }
-.final-pdf + .documents-section { margin-top: 0; }
+.final-pdf + .documents-section, .final-pdf + .documents-zone { margin-top: 0; }
 .final-pdf-actions { display: flex; gap: 18px; margin-left: auto; }
 .final-pdf input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: 3px; }
 
@@ -316,6 +319,7 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
   .split-main { padding: 22px 18px 44px; }
   .article-row { padding: 0; }
   .drag-handle, .section-drag-handle, .drag-hint { display: none; }
+  .move-btns { left: 0; }
   .section-delete-btn { opacity: 1; }
 }
 

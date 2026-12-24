@@ -12,9 +12,10 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.display import DEADLINE_LABELS, DEADLINE_TYPES
 from apps.core.mixins import JournalMemberRequiredMixin
-from apps.core.utils import file_response, html_or_pdf_response
+from apps.core.utils import csv_text, file_response, html_or_pdf_response
 from apps.issues.models import Issue
 from apps.issues.palette import assign_colors
 from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, review_waiting
@@ -51,6 +52,7 @@ def _build_calendar_events(journal, active_issues=None):
                 state=ReviewRequest.State.SENT,
                 locked_at__isnull=True,
                 article__issue__in=active_issues,
+                article__deleted_at__isnull=True,
             )
         .select_related("article__issue")
     ):
@@ -187,6 +189,7 @@ class JournalCalendarView(JournalMemberRequiredMixin, TemplateView):
                 state=ReviewRequest.State.SENT,
                 locked_at__isnull=True,
                 article__issue__in=active_issues,
+                article__deleted_at__isnull=True,
             )
             .select_related("article", "article__issue", "reviewer")
             .order_by("deadline")
@@ -219,10 +222,16 @@ def _archived_issues_qs(journal, state_filter=None):
         journal.issues
         .filter(state__in=Issue.ARCHIVED_STATES)
         .annotate(
-            article_count=Count("articles", distinct=True),
+            article_count=Count(
+                "articles", filter=Q(articles__deleted_at__isnull=True), distinct=True
+            ),
             reviews_received_count=Count(
                 "articles__review_requests",
-                filter=Q(articles__review_requests__state="received"),
+                filter=Q(
+                    articles__deleted_at__isnull=True,
+                    articles__review_requests__deleted_at__isnull=True,
+                    articles__review_requests__state="received",
+                ),
                 distinct=True,
             ),
         )
@@ -266,7 +275,8 @@ class JournalArchivesExportView(JournalMemberRequiredMixin, View):
         state_filter = request.GET.get("state", "")
         issues = list(_archived_issues_qs(journal, state_filter=state_filter))
 
-        response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response.write("\ufeff")  # Excel reconnaît ainsi les accents.
         slug = journal.slug
         state_suffix = f"_{state_filter}" if state_filter in (Issue.State.PUBLISHED, Issue.State.REFUSED) else ""
         response["Content-Disposition"] = f'attachment; filename="archives_{slug}{state_suffix}.csv"'
@@ -279,9 +289,9 @@ class JournalArchivesExportView(JournalMemberRequiredMixin, View):
         state_labels = dict(Issue.State.choices)
         for issue in issues:
             writer.writerow([
-                issue.number,
-                issue.thematic_title,
-                issue.editor_name,
+                csv_text(issue.number),
+                csv_text(issue.thematic_title),
+                csv_text(issue.editor_name),
                 state_labels.get(issue.state, issue.state),
                 issue.article_count,
                 issue.reviews_received_count,
@@ -353,7 +363,7 @@ class JournalDocumentDownloadView(JournalMemberRequiredMixin, View):
 class JournalEditView(JournalMemberRequiredMixin, View):
     template_name = "journals/edit.html"
 
-    def _context(self, form):
+    def _context(self, form, seen):
         journal = self.request.journal
         _kw = {"slug": journal.slug}
         documents = list(journal.documents.select_related("uploaded_by"))
@@ -363,6 +373,7 @@ class JournalEditView(JournalMemberRequiredMixin, View):
         return {
             "journal": journal,
             "form": form,
+            "seen": seen,
             "documents": documents,
             "doc_create_url": reverse("journal_document_create", kwargs=_kw),
             "doc_section_title": "Documents de la revue",
@@ -373,11 +384,16 @@ class JournalEditView(JournalMemberRequiredMixin, View):
 
     def get(self, request, **kwargs):
         form = JournalEditForm(instance=request.journal)
-        return render(request, self.template_name, self._context(form))
+        seen = fingerprint(request.journal, JournalEditForm.Meta.fields)
+        return render(request, self.template_name, self._context(form, seen))
 
     def post(self, request, **kwargs):
+        seen = request.POST.get("seen", "")
+        stale = has_conflict(request, request.journal, JournalEditForm.Meta.fields)
         form = JournalEditForm(request.POST, request.FILES, instance=request.journal)
+        if stale:
+            form.add_error(None, CONFLICT_MESSAGE)
         if form.is_valid():
             form.save()
             return redirect(reverse("journal_edit", kwargs={"slug": request.journal.slug}))
-        return render(request, self.template_name, self._context(form))
+        return render(request, self.template_name, self._context(form, seen))

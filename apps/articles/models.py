@@ -76,6 +76,11 @@ class Article(BaseModel):
         verbose_name="État",
     )
 
+    # Posé par « Demander des corrections » : la version suivante est attendue.
+    corrected_version = models.PositiveIntegerField(
+        default=0, editable=False, verbose_name="Dernière version renvoyée en correction"
+    )
+
     class Meta:
         verbose_name = "Article"
         verbose_name_plural = "Articles"
@@ -116,13 +121,17 @@ class Article(BaseModel):
                 locked_at=timezone.now()
             )
             # Une demande déjà partie sur la dernière version appartient au nouveau tour.
-            latest = self.versions.aggregate(Max("version_number"))["version_number__max"] or 0
-            self._close_awaited_reviews(article_version__version_number__lt=latest)
+            self._close_awaited_reviews(
+                article_version__version_number__lt=self._latest_version_number()
+            )
 
     @transition(field=state, source=State.IN_REVIEW, target=State.RECEIVED)
     def cancel_review(self):
         """Annule l'envoi en relecture en cas d'erreur de saisie."""
         pass
+
+    def _latest_version_number(self) -> int:
+        return self.versions.aggregate(Max("version_number"))["version_number__max"] or 0
 
     def _close_awaited_reviews(self, **filters):
         """Les relecteurs qui n'ont pas répondu ne sont plus attendus ni relancés."""
@@ -165,7 +174,7 @@ class Article(BaseModel):
     # Nouvelles corrections sans relecture externe (rare mais prévu).
     @transition(field=state, source=State.REVISED, target=State.IN_AUTHOR_REVISION)
     def request_more_revision(self):
-        pass
+        self.corrected_version = self._latest_version_number()
 
 
 class ArticleVersion(TimestampedModel):

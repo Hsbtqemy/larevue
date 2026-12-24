@@ -16,6 +16,7 @@ class IssueAdmin(FSMAdminMixin, admin.ModelAdmin):
         "planned_publication_date",
         "get_progress",
     )
+    list_select_related = ("journal",)
     list_filter = ("journal", "state")
     search_fields = ("number", "thematic_title", "editor_name")
     readonly_fields = ("created_at", "updated_at", "state", "get_progress")
@@ -31,6 +32,9 @@ class IssueAdmin(FSMAdminMixin, admin.ModelAdmin):
         ("Métadonnées", {"fields": ("created_at", "updated_at"), "classes": ("collapse",)}),
     )
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("articles")
+
     @admin.display(description="Avancement")
     def get_progress(self, obj):
         return f"{obj.progress} %"
@@ -39,6 +43,7 @@ class IssueAdmin(FSMAdminMixin, admin.ModelAdmin):
 @admin.register(IssueDocument)
 class IssueDocumentAdmin(admin.ModelAdmin):
     list_display = ("name", "issue", "uploaded_by", "uploaded_at")
+    list_select_related = ("issue__journal", "uploaded_by")
     list_filter = ("issue__journal",)
     search_fields = ("name", "issue__thematic_title")
     readonly_fields = ("uploaded_at", "uploaded_by")

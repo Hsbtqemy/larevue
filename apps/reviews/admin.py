@@ -13,6 +13,7 @@ class ReviewRequestAdmin(admin.ModelAdmin):
         "verdict",
         "get_is_overdue",
     )
+    list_select_related = ("article__issue", "reviewer")
     list_filter = ("state", "verdict", "article__issue__journal")
     search_fields = ("reviewer_name_snapshot", "article__title")
     readonly_fields = ("created_at", "updated_at", "reviewer_name_snapshot", "get_is_overdue")

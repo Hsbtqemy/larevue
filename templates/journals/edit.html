@@ -25,6 +25,8 @@
     <div class="page form-page">
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
+      <input type="hidden" name="seen" value="{{ seen }}" autocomplete="off">
+      {% if form.non_field_errors %}<div class="form-msg err" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
 
       {# ===== Identité ===== #}
       <section>
@@ -49,12 +51,6 @@
                 <div class="form-msg err">{{ form.description.errors|join:" " }}</div>
               {% endif %}
             </div>
-
-            {% if form.non_field_errors %}
-              <div class="field full">
-                <div class="form-msg err">{{ form.non_field_errors|join:" " }}</div>
-              </div>
-            {% endif %}
 
           </div>
       </section>

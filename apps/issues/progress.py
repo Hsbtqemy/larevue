@@ -142,11 +142,11 @@ def latest_version(article):
 
 
 def _has_new_version(article) -> bool:
-    """Une version plus récente que celle qui a été relue."""
+    """Une version plus récente que celle qui a été relue, ou renvoyée en correction."""
     reviewed = max(
         (r.article_version.version_number for r in article.review_requests.all()), default=1
     )
-    return _latest_version_number(article) > reviewed
+    return _latest_version_number(article) > max(reviewed, article.corrected_version)
 
 
 def _author(article) -> str:
@@ -572,7 +572,10 @@ def setup_tasks(issue, articles, slug) -> list[Task]:
 
 def blocking_articles(issue, articles) -> list[Article]:
     """Articles qui n'ont pas fini l'étape en cours."""
-    states = _NEXT_STEP.get(issue.state, (set(), ""))[0]
+    if issue.state == Issue.State.SENT_TO_PUBLISHER:
+        states = _NOT_VALIDATED
+    else:
+        states = _NEXT_STEP.get(issue.state, (set(), ""))[0]
     return [a for a in articles if a.state in states]
 
 

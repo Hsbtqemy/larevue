@@ -6,6 +6,11 @@ from apps.issues.models import Issue
 from apps.journals.models import Journal, Membership
 
 
+@pytest.fixture(autouse=True)
+def media_outside_project(settings, tmp_path_factory):
+    settings.MEDIA_ROOT = str(tmp_path_factory.getbasetemp() / "media")
+
+
 @pytest.fixture
 def user(db):
     return User.objects.create_user(

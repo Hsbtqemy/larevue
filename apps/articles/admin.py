@@ -22,6 +22,7 @@ class InternalNoteInline(admin.TabularInline):
 class ArticleAdmin(FSMAdminMixin, admin.ModelAdmin):
     fsm_fields = ["state"]
     list_display = ("title", "issue", "get_author", "article_type", "state", "order")
+    list_select_related = ("issue__journal", "author")
     list_filter = ("issue__journal", "article_type", "state")
     search_fields = ("title", "author__first_name", "author__last_name")
     readonly_fields = ("created_at", "updated_at", "state")
@@ -42,6 +43,7 @@ class ArticleAdmin(FSMAdminMixin, admin.ModelAdmin):
 @admin.register(ArticleVersion)
 class ArticleVersionAdmin(admin.ModelAdmin):
     list_display = ("article", "version_number", "uploaded_by", "created_at")
+    list_select_related = ("article", "uploaded_by")
     list_filter = ("article__issue__journal",)
     search_fields = ("article__title",)
     readonly_fields = ("version_number", "created_at", "updated_at")
@@ -51,6 +53,7 @@ class ArticleVersionAdmin(admin.ModelAdmin):
 @admin.register(InternalNote)
 class InternalNoteAdmin(admin.ModelAdmin):
     list_display = ("article", "author", "is_automatic", "created_at")
+    list_select_related = ("article", "author")
     list_filter = ("is_automatic", "article__issue__journal")
     search_fields = ("article__title", "content")
     readonly_fields = ("created_at", "updated_at")

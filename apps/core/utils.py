@@ -44,3 +44,8 @@ def html_or_pdf_response(html: str, *, filename: str) -> HttpResponse:
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
     return HttpResponse(html, content_type="text/html")
+
+
+def csv_text(value: str) -> str:
+    """Un texte saisi qui commence comme une formule reste du texte dans un tableur."""
+    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value

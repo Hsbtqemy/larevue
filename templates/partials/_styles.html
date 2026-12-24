@@ -1,6 +1,5 @@
 {% load static %}
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/edito.css' %}?v=20261223zi">
-<link rel="stylesheet" href="{% static 'css/numeros.css' %}?v=20261223zi">
+<link rel="preload" href="{% static 'fonts/inter-tight-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'fonts/frank-ruhl-libre-latin-500-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/edito.css' %}">
+<link rel="stylesheet" href="{% static 'css/numeros.css' %}">

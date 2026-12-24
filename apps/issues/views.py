@@ -14,6 +14,7 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from apps.articles.models import Article, InternalNote
+from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.display import DEADLINE_LABELS
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.utils import actor_name, create_audit_note, file_response, html_or_pdf_response
@@ -104,6 +105,7 @@ _ISSUE_TRANSITIONS = {
     },
     "mark_as_published": {
         "label": "Marquer comme publié",
+        "force_label": "Publier quand même",
         "description": "Le numéro passe dans les archives et ne se modifie plus. Vous pourrez le dépublier.",
         "audit_verb": "a marqué le numéro comme publié",
         "ui_group": "primary",
@@ -298,6 +300,7 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
             "steps": issue_steps(issue, articles, today),
             "sentence": blocking_sentence(issue, articles),
             "blocking": blocking_articles(issue, articles),
+            "seen": fingerprint(issue, IssueEditForm.Meta.fields),
             "delete_word": journal.name if journal.kind == Journal.Kind.STANDALONE else issue.number,
             "delete_title": f"Supprimer le numéro {issue.number} ?",
             "delete_message": _delete_message(len(articles)),
@@ -379,6 +382,9 @@ class IssueEditView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
         guard = _check_issue_archived(issue)
         if guard:
             return guard
+
+        if has_conflict(request, issue, IssueEditForm.Meta.fields):
+            return JsonResponse({"error": CONFLICT_MESSAGE}, status=409)
 
         form = IssueEditForm(request.POST, instance=issue)
         if form.is_valid():

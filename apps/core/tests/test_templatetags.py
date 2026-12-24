@@ -4,6 +4,7 @@ import pytest
 from django.template import Context, Template
 
 from apps.core.templatetags.edito import (
+    css_string,
     date_calendar,
     date_compact,
     date_short,
@@ -168,3 +169,8 @@ class TestToJson:
     def test_empty_list(self):
         result = to_json([])
         assert str(result) == "[]"
+
+
+def test_css_string_keeps_the_text_inside_the_quotes():
+    assert css_string("L'été, n° 1") == "L\\27 été, n\\b0  1"
+    assert '"' not in css_string('a"; } b')
