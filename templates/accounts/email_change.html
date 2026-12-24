@@ -8,6 +8,11 @@
 <p>Vous vous connecterez désormais avec <strong>{{ new_email }}</strong>.</p>
 <form method="post">
   {% csrf_token %}
+  <div class="field">
+    <label for="id_password">Votre mot de passe actuel</label>
+    <input type="password" id="id_password" name="password" autocomplete="current-password" required{% if error %} aria-describedby="password-error" aria-invalid="true"{% endif %}>
+    {% if error %}<div class="form-msg err" id="password-error" role="alert">{{ error }}</div>{% endif %}
+  </div>
   <button type="submit" class="btn primary lg">Confirmer</button>
 </form>
 {% else %}

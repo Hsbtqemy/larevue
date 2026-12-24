@@ -2,10 +2,10 @@ import json
 import logging
 
 from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
@@ -30,6 +30,7 @@ from apps.accounts.tokens import (
 from apps.contacts.models import Contact
 from apps.core.mail import (
     send_email_change,
+    send_email_changed,
     send_review_received_editors,
     send_review_received_reviewer,
     send_review_resubmitted_editors,
@@ -68,9 +69,13 @@ def _ensure_contact(journal, email, first_name, last_name, user):
             journal=journal, email=email,
             first_name=first_name, last_name=last_name, user=user,
         )
-    elif contact.user_id is None:
+    elif contact.user_id != user.pk:
         contact.user = user
         contact.save(update_fields=["user"])
+
+
+def _reviews_page(user):
+    return "accounts:reviewer_dashboard" if user.is_reviewer else "accounts:mes_relectures"
 
 
 def _reviews_qs(user):
@@ -163,6 +168,9 @@ class ProfilePatchView(LoginRequiredMixin, View):
         if User.objects.filter(email__iexact=new_email).exists():
             return JsonResponse({"error": "Cette adresse est déjà utilisée par un compte."}, status=400)
 
+        if not ratelimit.consume(request, action="email_change", user=user):
+            return JsonResponse({"error": "Trop de demandes. Réessayez dans une heure."}, status=429)
+
         token = make_email_change_token(user, new_email)
         try:
             send_email_change(
@@ -189,16 +197,23 @@ class EmailChangeView(LoginRequiredMixin, View):
 
     template_name = "accounts/email_change.html"
 
+    def _render(self, request, new_email, error="", status=200):
+        context = {"new_email": new_email, "error": error}
+        return render(request, self.template_name, context, status=status)
+
     def get(self, request, token):
-        return render(request, self.template_name, {
-            "new_email": load_email_change_token(token, request.user),
-        })
+        return self._render(request, load_email_change_token(token, request.user))
 
     def post(self, request, token):
         user = request.user
         new_email = load_email_change_token(token, user)
         if new_email is None or User.objects.filter(email__iexact=new_email).exists():
-            return render(request, self.template_name, {"new_email": None})
+            return self._render(request, None)
+        if not ratelimit.consume(request, action="email_change_password", user=user):
+            return self._render(request, new_email, "Trop d'essais. Réessayez dans quelques minutes.", 429)
+        if not user.check_password(request.POST.get("password", "")):
+            return self._render(request, new_email, "Mot de passe incorrect.")
+        old_email = user.email
         user.email = new_email
         try:
             with transaction.atomic():
@@ -206,7 +221,8 @@ class EmailChangeView(LoginRequiredMixin, View):
                 EmailAddress.objects.filter(user=user).delete()
                 EmailAddress.objects.create(user=user, email=new_email, verified=True, primary=True)
         except IntegrityError:
-            return render(request, self.template_name, {"new_email": None})
+            return self._render(request, None)
+        send_email_changed(to=old_email, name=user.get_full_name(), new_email=new_email)
         messages.success(request, f"Votre adresse est maintenant {new_email}.")
         return redirect("accounts:profile")
 
@@ -230,6 +246,10 @@ class ProfilePasswordView(LoginRequiredMixin, View):
             request.user.must_change_password = False
             request.user.save()
             update_session_auth_hash(request, request.user)
+            if request.user.is_reviewer:
+                # Son compte n'a pas de page de profil.
+                messages.success(request, "Votre mot de passe est modifié.")
+                return redirect("accounts:reviewer_dashboard")
             return redirect(reverse("accounts:profile") + "?pw=ok")
         return render(request, ProfileView.template_name,
                       self._ctx(request, pw_form=form, pw_open=True))
@@ -242,6 +262,9 @@ class ReviewerArticleDownloadView(LoginRequiredMixin, View):
             pk=pk,
             state__in=[ReviewRequest.State.SENT, ReviewRequest.State.RECEIVED],
         )
+        if not (review.is_open or review.can_be_replaced):
+            messages.error(request, "Cette relecture est close, l'article n'est plus disponible.")
+            return redirect(_reviews_page(request.user))
         if review.article.issue.blind_review and review.anonymous_file:
             return file_response(review.anonymous_file)
         return file_response(review.article_version.file)
@@ -316,7 +339,7 @@ class ReviewerInviteView(JournalMemberRequiredMixin, View):
 
         _ensure_contact(request.journal, email, first_name, last_name, user)
 
-        token = make_invitation_token(user.pk)
+        token = make_invitation_token(user)
         activation_url = request.build_absolute_uri(
             reverse("accounts:reviewer_activate", kwargs={"token": token})
         )
@@ -334,10 +357,8 @@ class ReviewerActivateView(View):
     template_name = "accounts/reviewer_activate.html"
 
     def _resolve(self, token):
-        try:
-            user_pk = load_invitation_token(token)
-            user = User.objects.get(pk=user_pk)
-        except (signing.SignatureExpired, signing.BadSignature, User.DoesNotExist):
+        user = load_invitation_token(token)
+        if user is None:
             return None
         # Un compte désactivé après usage a déjà un mot de passe : l'ancien lien ne le rouvre pas.
         if not user.is_active and user.has_usable_password():

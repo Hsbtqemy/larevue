@@ -35,6 +35,11 @@ class ProfilePasswordForm(forms.Form):
             raise forms.ValidationError("Mot de passe incorrect.")
         return pw
 
+    def clean_new_password(self):
+        pw = self.cleaned_data["new_password"]
+        validate_password(pw, self._user)
+        return pw
+
     def clean(self):
         cleaned = super().clean()
         if not self._user.must_change_password and not cleaned.get("current_password"):

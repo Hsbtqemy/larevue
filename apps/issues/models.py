@@ -2,7 +2,7 @@ import os
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
@@ -282,4 +282,6 @@ class IssueDocument(models.Model):
 @receiver(post_delete, sender=IssueDocument)
 def _delete_issue_document_file(sender, instance, **kwargs):
     if instance.file:
-        instance.file.delete(save=False)
+        # Après la validation : une suppression annulée garde son fichier.
+        storage, name = instance.file.storage, instance.file.name
+        transaction.on_commit(lambda: storage.delete(name))

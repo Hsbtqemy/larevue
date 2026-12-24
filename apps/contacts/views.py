@@ -122,9 +122,27 @@ class ContactDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
         })
 
 
+def _follow_email_change(request, contact, old_email):
+    """Les relectures suivent l'adresse du contact : l'ancien compte n'y a plus accès."""
+    if contact.email.lower() == old_email.lower():
+        return
+    old_user = contact.user
+    contact.link_account()
+    contact.save(update_fields=["user"])
+    if old_user and contact.user_id != old_user.pk:
+        message = f"Le compte {old_user.email} ne voit plus les relectures de {contact.full_name}."
+        if not contact.user_id and contact.email:
+            message += f" Pour ouvrir un accès à {contact.email}, envoyez une invitation."
+        messages.warning(request, message)
+
+
 class ContactPatchView(JournalOwnedPatchView):
     model = Contact
     ALLOWED_FIELDS = {"first_name", "last_name", "email", "affiliation", "notes"}
+
+    def after_save(self, obj, field_name, old_value, new_value):
+        if field_name == "email":
+            _follow_email_change(self.request, obj, old_value)
 
 
 class ContactEditView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View):
@@ -132,9 +150,11 @@ class ContactEditView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, View)
 
     def post(self, request, **kwargs):
         contact = self.get_object_or_404()
+        old_email = contact.email
         form = ContactEditForm(request.POST, instance=contact)
         if form.is_valid():
             form.save()
+            _follow_email_change(request, contact, old_email)
             url = reverse(
                 "contacts:detail",
                 kwargs={"slug": request.journal.slug, "pk": contact.pk},

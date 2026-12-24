@@ -43,6 +43,36 @@ class TestLogin:
         assert '<input type="hidden" name="next" value="/profil/">' in response.content.decode()
 
 
+    def test_admin_login_goes_through_edito(self, client):
+        response = client.post("/admin/login/", {"username": "a@example.com", "password": "x"})
+        assert response.status_code == 302
+        assert response["Location"].startswith(reverse("account_login"))
+
+    def test_admin_opens_after_login(self, client, admin_user):
+        client.force_login(admin_user)
+        assert client.get("/admin/").status_code == 200
+
+    def test_admin_refuses_other_accounts(self, client, user):
+        client.force_login(user)
+        assert client.get("/admin/", follow=True).status_code == 403
+
+    def test_attempts_are_limited(self, client, user):
+        url = reverse("account_login")
+        for _ in range(5):
+            client.post(url, {"login": user.email, "password": "faux"})
+        response = client.post(url, {"login": user.email, "password": "testpass123"})
+        assert response.context["form"].non_field_errors()
+        assert "_auth_user_id" not in client.session
+
+    def test_too_many_attempts_page(self, client):
+        url = reverse("account_login")
+        for _ in range(30):
+            client.post(url)
+        response = client.post(url)
+        assert response.status_code == 429
+        assert "Trop d'essais" in response.content.decode()
+
+
 @pytest.mark.django_db
 class TestPasswordReset:
     def test_full_reset(self, client, user, mailoutbox):

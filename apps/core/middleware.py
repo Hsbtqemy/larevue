@@ -90,6 +90,7 @@ class MustChangePasswordMiddleware:
 
 _REVIEWER_ALLOWED_PREFIXES = (
     "/accounts/",
+    "/profil/password/",
     "/inviter/",
     "/reviewer/",
     "/relecture/",

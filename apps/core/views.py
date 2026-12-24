@@ -121,6 +121,9 @@ class JournalOwnedPatchView(JournalOwnedObjectMixin, JournalMemberRequiredMixin,
     def create_audit_note(self, obj, field_name, old_value, new_value, field_obj):
         pass
 
+    def after_save(self, obj, field_name, old_value, new_value):
+        pass
+
     def post(self, request, **kwargs):
         obj = self.get_object_or_404()
 
@@ -153,6 +156,8 @@ class JournalOwnedPatchView(JournalOwnedObjectMixin, JournalMemberRequiredMixin,
             obj.save(update_fields=[field_obj.attname])
         except ValidationError as e:
             return JsonResponse({"error": " ".join(e.messages)}, status=400)
+
+        self.after_save(obj, field_name, old_value, new_value)
 
         if field_name in self.AUDIT_FIELDS:
             self.create_audit_note(obj, field_name, old_value, new_value, field_obj)

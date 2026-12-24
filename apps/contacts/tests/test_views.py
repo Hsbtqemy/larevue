@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from apps.accounts.models import User
 from apps.contacts.models import Contact
 
 
@@ -95,3 +96,46 @@ class TestContactCreateView:
         })
         assert response.status_code == 200
         assert response.context["form"].errors
+
+
+@pytest.mark.django_db
+class TestEmailChangeMovesAccess:
+    @pytest.fixture
+    def account(self, contact):
+        account = User.objects.create_user(email=contact.email, password="x", is_reviewer=True)
+        contact.user = account
+        contact.save()
+        return account
+
+    @pytest.fixture(params=["edit", "patch"])
+    def change(self, request, client, user, membership, contact):
+        client.force_login(user)
+        url = reverse(f"contacts:{request.param}", kwargs={"slug": membership.journal.slug, "pk": contact.pk})
+
+        def change(email):
+            if request.param == "patch":
+                response = client.post(url, {"field": "email", "value": email}, content_type="application/json")
+            else:
+                response = client.post(url, {
+                    "first_name": contact.first_name, "last_name": contact.last_name, "email": email,
+                })
+            assert response.status_code == 200
+            contact.refresh_from_db()
+            return contact.user
+
+        return change
+
+    def test_old_account_loses_access(self, change, account, client, membership):
+        assert change("nouvelle@example.com") is None
+        page = client.get(reverse("contacts:list", kwargs={"slug": membership.journal.slug}))
+        assert "ne voit plus les relectures" in page.content.decode()
+
+    def test_account_of_the_new_address_gets_access(self, change, account):
+        other = User.objects.create_user(email="nouvelle@example.com", password="x")
+        assert change("Nouvelle@example.com") == other
+
+    def test_same_address_changes_nothing(self, change, account, contact):
+        assert change(contact.email.upper()) == account
+
+    def test_removed_address(self, change, account):
+        assert change("") is None

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
@@ -49,6 +50,11 @@ class Contact(BaseModel):
 
     def __str__(self):
         return self.full_name
+
+    def link_account(self):
+        """Relie la fiche au compte qui a son adresse e-mail, s'il existe."""
+        User = get_user_model()
+        self.user = User.objects.filter(email__iexact=self.email).first() if self.email else None
 
     @property
     def full_name(self) -> str:

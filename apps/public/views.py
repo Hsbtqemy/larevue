@@ -1,6 +1,7 @@
 import logging
 from datetime import timedelta
 
+from allauth.core import ratelimit
 from django.conf import settings
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -12,8 +13,9 @@ from apps.public.models import AccessRequest
 
 logger = logging.getLogger(__name__)
 
-# Au-delà, le formulaire se ferme pour l'heure : il s'agit sans doute de robots.
-MAX_REQUESTS_PER_HOUR = 20
+# Toutes adresses confondues. Au-delà, le formulaire se ferme pour l'heure : il s'agit sans
+# doute de robots. Chaque visiteur a aussi sa propre limite (ACCOUNT_RATE_LIMITS).
+MAX_REQUESTS_PER_HOUR = 100
 
 
 def landing(request):
@@ -39,6 +41,10 @@ class AccessRequestView(View):
             return render(request, self.template_name, {"form": form})
         if form.cleaned_data["website"]:
             return redirect("public:access_request_done")
+
+        if not ratelimit.consume(request, action="access_request"):
+            form.add_error(None, "Vous avez déjà envoyé plusieurs demandes. Réessayez dans une heure.")
+            return render(request, self.template_name, {"form": form}, status=429)
 
         one_hour_ago = timezone.now() - timedelta(hours=1)
         if (

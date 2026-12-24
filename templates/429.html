@@ -1,0 +1,9 @@
+{% extends "account/base_card.html" %}
+
+{% block title %}Trop d'essais — Edito{% endblock %}
+
+{% block content %}
+<h1>Trop d'essais</h1>
+<p>Attendez cinq minutes, puis réessayez. Si vous avez oublié votre mot de passe, vous pourrez alors en choisir un autre.</p>
+<a href="{% url 'home' %}" class="btn primary lg">Revenir à l'accueil</a>
+{% endblock %}

@@ -84,7 +84,7 @@ class JournalTeamView(JournalMemberRequiredMixin, View):
                     activation_url=request.build_absolute_uri(
                         reverse(
                             "accounts:reviewer_activate",
-                            kwargs={"token": make_invitation_token(user.pk)},
+                            kwargs={"token": make_invitation_token(user)},
                         )
                     ),
                 )
