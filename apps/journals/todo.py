@@ -91,9 +91,8 @@ def _prepare(issue, today):
     issue.tally = issue_tally(articles)
 
 
-def build_home(journal, my_reviews=(), hidden_articles=()) -> dict:
-    """Pour la personne connectée : `my_reviews`, les relectures qu'elle doit rendre elle-même,
-    et `hidden_articles`, les articles dont elle ne voit pas les avis."""
+def build_home(journal, my_reviews=()) -> dict:
+    """`my_reviews` : relectures que la personne connectée doit rendre elle-même."""
     today = timezone.localdate()
     issues = list(
         journal.issues.filter(state__in=Issue.ACTIVE_STATES)
@@ -106,8 +105,6 @@ def build_home(journal, my_reviews=(), hidden_articles=()) -> dict:
     for issue in issues:
         _prepare(issue, today)
         articles = list(issue.articles.all())
-        for article in articles:
-            article.reviews_hidden = article.pk in hidden_articles
         setup.extend(setup_tasks(issue, articles, journal.slug))
         if step := next_step_task(issue, articles, journal.slug, today):
             tasks.append(step)
