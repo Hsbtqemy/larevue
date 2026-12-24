@@ -50,7 +50,7 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .tasks { margin: 0; padding: 0; list-style: none; }
 .task { padding: 13px 0; border-bottom: 1px solid var(--line-strong); }
 .task .row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px 11px; min-height: 0; padding: 0; }
-.is-single .task .row { grid-template-columns: minmax(0, 1fr); }
+.is-single .task .row, .task.is-mine .row { grid-template-columns: minmax(0, 1fr); }
 .task .row.is-done { display: flex; }
 .task .row-label { flex: 1; font-weight: 500; line-height: 1.35; }
 .task .late { margin: 0; font-weight: 500; }
@@ -458,10 +458,16 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
 .password { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .password code { padding: 10px 14px; border: 1px solid var(--ink); font: 600 18px/1.3 ui-monospace, monospace; overflow-wrap: anywhere; }
 .email-frame { display: block; width: 100%; min-height: 640px; border: 0; border-bottom: 1px solid var(--line); background: #fff; }
+.review-brief { max-width: 680px; margin: 22px 0; }
+.review-brief h2 { margin: 0 0 4px; font-size: 18px; }
+.review-brief p + p { margin-top: 8px; }
 .my-reviews .row { gap: 8px 24px; padding: 13px 0; }
 .my-reviews .row-label { flex: 1; }
 .my-review-state { width: 230px; }
 .my-review-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 20px; width: 340px; }
+.profile .my-reviews .row { flex-wrap: wrap; }
+.profile .my-reviews .row-label { flex: 1 1 100%; }
+.profile .my-review-state { flex: 1; }
 .verdicts { margin: 0; padding: 0; border: 0; }
 .verdicts .check-label { padding: 7px 0; }
 .profile { max-width: 780px; }

@@ -18,6 +18,12 @@
     <div class="page-head"><h1>Mon profil</h1></div>
 
     <div class="page profile">
+      {% if open_reviews %}
+      <section aria-labelledby="reviews-title">
+        <h2 class="rule" id="reviews-title">Mes relectures en cours</h2>
+        {% include "accounts/_review_rows.html" with reviews=open_reviews show_journal=True %}
+      </section>
+      {% endif %}
       <section aria-label="Identité">
           <div class="inline-field"
                x-data="inlineEdit('{{ request.user.first_name|escapejs }}', '{{ patch_url }}', 'first_name')">
@@ -151,6 +157,7 @@
         </div>
       </section>
 
+      {% if not request.user.is_reviewer %}
       <section aria-labelledby="journals-title">
         <h2 class="rule" id="journals-title">Mes revues</h2>
         <ul class="rows">
@@ -161,6 +168,7 @@
         </ul>
         <p class="muted">Pour rejoindre ou quitter une revue, écrivez à la personne qui administre Edito.</p>
       </section>
+      {% endif %}
     </div>
   </main>
 </div>

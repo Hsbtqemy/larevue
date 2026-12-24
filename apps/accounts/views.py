@@ -98,6 +98,15 @@ def _reviews_for(user):
     )
 
 
+def reviews_to_do(user, journal):
+    """Ce que le tableau de bord d'une revue rappelle à un membre qui relit aussi.
+
+    Une relecture pour une revue dont il n'est pas membre n'a pas d'autre tableau de bord."""
+    own_journals = set(user.memberships.values_list("journal_id", flat=True)) - {journal.pk}
+    reviews = _reviews_qs(user).filter(state=ReviewRequest.State.SENT).order_by("deadline")
+    return [r for r in reviews if r.is_open and r.article.issue.journal_id not in own_journals]
+
+
 def _reviews_by_journal(user):
     all_reviews = list(
         _reviews_qs(user).order_by("article__issue__journal__name", "deadline")
@@ -123,6 +132,7 @@ class ProfileView(LoginRequiredMixin, View):
             "pw_form": ProfilePasswordForm(request.user),
             "pw_success": request.GET.get("pw") == "ok",
             "memberships": _memberships_for(request.user),
+            "open_reviews": _reviews_for(request.user)[0],
         })
 
 
@@ -220,6 +230,8 @@ class EmailChangeView(LoginRequiredMixin, View):
                 user.save(update_fields=["email"])
                 EmailAddress.objects.filter(user=user).delete()
                 EmailAddress.objects.create(user=user, email=new_email, verified=True, primary=True)
+                # Les demandes de relecture partent à l'adresse des fiches contact.
+                user.linked_contacts.filter(email__iexact=old_email).update(email=new_email)
         except IntegrityError:
             return self._render(request, None)
         send_email_changed(to=old_email, name=user.get_full_name(), new_email=new_email)
@@ -232,6 +244,7 @@ class ProfilePasswordView(LoginRequiredMixin, View):
         return {
             "patch_url": reverse("accounts:profile_patch"),
             "memberships": _memberships_for(request.user),
+            "open_reviews": _reviews_for(request.user)[0],
             **extra,
         }
 
@@ -242,12 +255,13 @@ class ProfilePasswordView(LoginRequiredMixin, View):
     def post(self, request):
         form = ProfilePasswordForm(request.user, request.POST)
         if form.is_valid():
+            was_temporary = request.user.must_change_password
             request.user.set_password(form.cleaned_data["new_password"])
             request.user.must_change_password = False
             request.user.save()
             update_session_auth_hash(request, request.user)
-            if request.user.is_reviewer:
-                # Son compte n'a pas de page de profil.
+            if request.user.is_reviewer and was_temporary:
+                # Première connexion : il venait pour ses relectures, pas pour son profil.
                 messages.success(request, "Votre mot de passe est modifié.")
                 return redirect("accounts:reviewer_dashboard")
             return redirect(reverse("accounts:profile") + "?pw=ok")
@@ -268,6 +282,16 @@ class ReviewerArticleDownloadView(LoginRequiredMixin, View):
         if review.article.issue.blind_review and review.anonymous_file:
             return file_response(review.anonymous_file)
         return file_response(review.article_version.file)
+
+
+class ReviewerOwnFileView(LoginRequiredMixin, View):
+    """Le fichier que le relecteur a déposé, qu'il peut relire même une fois la relecture close."""
+
+    def get(self, request, pk):
+        review = get_object_or_404(
+            _reviews_qs(request.user).exclude(received_file="").exclude(received_file=None), pk=pk
+        )
+        return file_response(review.received_file)
 
 
 class MesRelecturesView(LoginRequiredMixin, View):
@@ -429,7 +453,7 @@ class ReviewerDashboardView(LoginRequiredMixin, View):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and not request.user.is_reviewer:
-            return redirect("home")
+            return redirect("accounts:mes_relectures")
         return super().dispatch(request, *args, **kwargs)
 
     def get(self, request):
@@ -459,12 +483,12 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
 
     def _redirect_locked(self, request):
         messages.error(request, "Cette relecture est close, elle ne peut plus être modifiée.")
-        return redirect("accounts:reviewer_dashboard")
+        return redirect(_reviews_page(request.user))
 
     def get(self, request, pk):
         review = self._get_review(request, pk)
         if review is None:
-            return redirect("accounts:reviewer_dashboard")
+            return redirect(_reviews_page(request.user))
         if self._is_locked(review):
             return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
@@ -478,12 +502,13 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
             "review": review,
             "form": form,
             "is_resubmission": is_resubmission,
+            "back_url": reverse(_reviews_page(request.user)),
         })
 
     def post(self, request, pk):
         review = self._get_review(request, pk)
         if review is None:
-            return redirect("accounts:reviewer_dashboard")
+            return redirect(_reviews_page(request.user))
         if self._is_locked(review):
             return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
@@ -491,7 +516,7 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
         if is_resubmission:
             form.fields["received_file"].required = False
         if not form.is_valid():
-            return render(request, self.template_name, {"review": review, "form": form, "is_resubmission": is_resubmission})
+            return render(request, self.template_name, {"review": review, "form": form, "is_resubmission": is_resubmission, "back_url": reverse(_reviews_page(request.user))})
 
         update_fields = ["verdict", "reviewer_comment", "received_at"]
         review.verdict = form.cleaned_data["verdict"]
@@ -523,4 +548,4 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
             send_review_received_reviewer(review)
             send_review_received_editors(review)
             messages.success(request, "Votre relecture a bien été déposée. Merci !")
-        return redirect("accounts:reviewer_dashboard")
+        return redirect(_reviews_page(request.user))

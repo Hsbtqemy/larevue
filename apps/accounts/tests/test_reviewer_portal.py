@@ -10,8 +10,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.accounts.tokens import make_email_change_token
 from apps.articles.models import Article, ArticleVersion, InternalNote
+from apps.core.mail import send_review_assigned
 from apps.issues.models import Issue
+from apps.journals.models import Journal, Membership
 from apps.reviews.models import ReviewRequest
 
 DASHBOARD = reverse("accounts:reviewer_dashboard")
@@ -296,3 +299,140 @@ def test_temporary_password_can_be_changed(client, reviewer):
     )
     assert response.request["PATH_INFO"] == DASHBOARD
     assert "Votre mot de passe est modifié" in response.content.decode()
+
+
+MY_REVIEWS = reverse("accounts:mes_relectures")
+
+
+@pytest.mark.django_db
+class TestMemberWhoReviews:
+    """Un membre de la revue qui relit aussi un article."""
+
+    @pytest.fixture
+    def member(self, reviewer, journal):
+        Membership.objects.create(user=reviewer, journal=journal)
+        return User.objects.get(pk=reviewer.pk)
+
+    def test_membership_opens_the_journal_and_keeps_reviews(self, client, member, journal, sent_review):
+        client.force_login(member)
+        url = reverse("journal_dashboard", kwargs={"slug": journal.slug})
+        assert client.get(url).status_code == 200
+        assert sent_review.article.title in client.get(MY_REVIEWS).content.decode()
+
+    def test_profile_linked_in_emails_shows_open_reviews(self, client, member, sent_review):
+        client.force_login(member)
+        page = client.get(reverse("accounts:profile")).content.decode()
+        assert _url(sent_review) in page
+
+    def test_dashboard_lists_my_review(self, client, member, journal, sent_review):
+        client.force_login(member)
+        ReviewRequest.objects.filter(pk=sent_review.pk).update(
+            deadline=timezone.localdate() - datetime.timedelta(days=2)
+        )
+        response = client.get(reverse("journal_dashboard", kwargs={"slug": journal.slug}))
+        page = response.content.decode()
+        assert _url(sent_review) in page
+        assert "Votre relecture est attendue" in page
+        # Pas de relance à s'envoyer à soi-même.
+        assert "n'a pas rendu sa relecture" not in page
+        assert response.context["task_count"] == len(response.context["tasks"]) + 1
+
+    def test_dashboard_ignores_reviews_of_others_and_done_ones(self, client, user, membership, member, journal, received_review):
+        url = reverse("journal_dashboard", kwargs={"slug": journal.slug})
+        for account in (user, member):
+            client.force_login(account)
+            assert client.get(url).context["my_reviews"] == []
+
+    def test_dashboard_of_another_journal(self, client, member, sent_review):
+        """Une autre revue du membre a déjà son tableau de bord ; sinon la relecture apparaît ici."""
+        other = Journal.objects.create(name="Autre revue")
+        Issue.objects.create(journal=other, number="9", thematic_title="T", editor_name="E")
+        Membership.objects.create(user=member, journal=other)
+        client.force_login(member)
+        url = reverse("journal_dashboard", kwargs={"slug": other.slug})
+        assert client.get(url).context["my_reviews"] == []
+        Membership.objects.filter(user=member).exclude(journal=other).delete()
+        assert client.get(url).context["my_reviews"] == [sent_review]
+
+    def test_old_portal_address_leads_to_my_reviews(self, client, member):
+        client.force_login(member)
+        assert client.get(DASHBOARD)["Location"] == MY_REVIEWS
+
+    def test_submission_returns_to_my_reviews(self, client, member, sent_review):
+        client.force_login(member)
+        page = client.get(_url(sent_review)).content.decode()
+        assert page.count(f'href="{MY_REVIEWS}"') == 3  # menu, retour, annuler
+        response = client.post(
+            _url(sent_review), {"received_file": _pdf(), "verdict": "favorable"}, follow=True
+        )
+        assert response.request["PATH_INFO"] == MY_REVIEWS
+        assert "Votre relecture a bien été déposée" in response.content.decode()
+
+    def test_migration_frees_members_only(self, member, journal):
+        User.objects.filter(pk=member.pk).update(is_reviewer=True)
+        other = User.objects.create_user(
+            email="seul@example.com", first_name="A", last_name="B", password="x", is_reviewer=True
+        )
+        module = importlib.import_module(
+            "apps.journals.migrations.0011_members_are_not_limited_reviewers"
+        )
+        module.open_journals_to_members(django_apps, None)
+        member.refresh_from_db()
+        other.refresh_from_db()
+        assert (member.is_reviewer, other.is_reviewer) == (False, True)
+
+
+@pytest.mark.django_db
+class TestSubmissionPage:
+    def test_abstract_guidelines_and_article(self, client, reviewer, sent_review, journal):
+        Article.objects.filter(pk=sent_review.article_id).update(abstract="Un résumé <b>")
+        Journal.objects.filter(pk=journal.pk).update(reviewer_guidelines="Deux pages au plus.")
+        client.force_login(reviewer)
+        page = client.get(_url(sent_review)).content.decode()
+        assert "Un résumé &lt;b&gt;" in page
+        assert "Deux pages au plus." in page
+        assert _download_url(sent_review) in page
+
+    def test_guidelines_stay_out_of_emails(self, sent_review, journal):
+        Journal.objects.filter(pk=journal.pk).update(reviewer_guidelines="Deux pages au plus.")
+        review = ReviewRequest.objects.get(pk=sent_review.pk)
+        assert send_review_assigned(review)
+        assert "Deux pages" not in mail.outbox[-1].body
+
+    def test_own_file(self, client, reviewer, received_review):
+        url = reverse("accounts:reviewer_own_file", kwargs={"pk": received_review.pk})
+        client.force_login(reviewer)
+        assert url in client.get(_url(received_review)).content.decode()
+        assert url in client.get(DASHBOARD).content.decode()
+        assert b"".join(client.get(url).streaming_content) == b"v1"
+
+    def test_file_of_someone_else(self, client, user, received_review):
+        client.force_login(user)
+        url = reverse("accounts:reviewer_own_file", kwargs={"pk": received_review.pk})
+        assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
+class TestReviewerProfile:
+    def test_opens_without_journals(self, client, reviewer):
+        client.force_login(reviewer)
+        response = client.get(reverse("accounts:profile"))
+        assert response.status_code == 200
+        assert "Mes revues" not in response.content.decode()
+
+    def test_chosen_password_change_stays_on_profile(self, client, reviewer):
+        client.force_login(reviewer)
+        response = client.post(reverse("accounts:profile_password"), {
+            "current_password": "testpass123",
+            "new_password": "Nouveau-mdp-42", "new_password_confirm": "Nouveau-mdp-42",
+        })
+        assert response["Location"] == reverse("accounts:profile") + "?pw=ok"
+
+    def test_new_address_also_updates_contacts(self, client, reviewer, contact):
+        client.force_login(reviewer)
+        token = make_email_change_token(reviewer, "nouvelle@example.com")
+        client.post(
+            reverse("accounts:email_change", kwargs={"token": token}), {"password": "testpass123"}
+        )
+        contact.refresh_from_db()
+        assert contact.email == "nouvelle@example.com"

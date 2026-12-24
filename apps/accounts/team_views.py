@@ -62,8 +62,6 @@ class JournalTeamView(JournalMemberRequiredMixin, View):
             if not user.is_active:
                 user.first_name = form.cleaned_data["first_name"]
                 user.last_name = form.cleaned_data["last_name"]
-            # Un membre n'est pas limité au portail des relecteurs ; il garde ses relectures.
-            user.is_reviewer = False
             user.save()
             Membership.objects.get_or_create(user=user, journal=journal)
 

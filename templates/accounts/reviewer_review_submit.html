@@ -15,13 +15,26 @@
 
   <main class="main">
     <div class="page-head has-back">
-      <a class="back" href="{% url 'accounts:reviewer_dashboard' %}">{% icon "arrowL" 18 %} Mes relectures</a>
+      <a class="back" href="{{ back_url }}">{% icon "arrowL" 18 %} Mes relectures</a>
       <h1>{{ review.article.title }}</h1>
     </div>
 
     <div class="page form-page">
       <p class="muted">{{ review.article.issue.journal.name }}{% if review.article.issue.journal.kind != "standalone" %}, numéro {{ review.article.issue.number }}{% endif %}. Relecture attendue pour le {{ review.deadline|date_words }}.</p>
-      {% if is_resubmission %}<p>Vous modifiez une relecture déjà déposée. Sans nouveau fichier, le fichier actuel est gardé. La rédaction sera prévenue.</p>{% endif %}
+      <p><a href="{% url 'accounts:reviewer_article_download' pk=review.pk %}" download>Télécharger l'article</a></p>
+      {% if review.article.abstract %}
+      <section class="review-brief">
+        <h2>Résumé de l'article</h2>
+        {{ review.article.abstract|linebreaks }}
+      </section>
+      {% endif %}
+      {% if review.article.issue.journal.reviewer_guidelines %}
+      <section class="review-brief">
+        <h2>Consignes de relecture</h2>
+        {{ review.article.issue.journal.reviewer_guidelines|linebreaks }}
+      </section>
+      {% endif %}
+      {% if is_resubmission %}<p>Vous modifiez une relecture déjà déposée. Sans nouveau fichier, le fichier actuel est gardé. La rédaction sera prévenue.{% if review.received_file %} <a href="{% url 'accounts:reviewer_own_file' pk=review.pk %}" download>Relire mon fichier</a>{% endif %}</p>{% endif %}
 
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
@@ -45,7 +58,7 @@
         </div>
         <div class="form-actions">
           <button type="submit" class="btn primary">{% if is_resubmission %}Mettre à jour{% else %}Déposer ma relecture{% endif %}</button>
-          <a href="{% url 'accounts:reviewer_dashboard' %}" class="link">Annuler</a>
+          <a href="{{ back_url }}" class="link">Annuler</a>
         </div>
       </form>
     </div>

@@ -1,0 +1,11 @@
+{% load edito %}
+{# Une relecture que la personne connectée doit rendre. Contexte : review, journal #}
+{% with issue=review.article.issue %}
+<li class="task is-mine">
+  <div class="row">
+    <span class="row-label">Votre relecture est attendue{% if review.is_overdue %}, <span class="late">{{ review.days_late|duration }} de retard</span>{% else %} pour le {{ review.deadline|date_words }}{% endif %}
+      <span class="row-note muted">{{ review.article.title }}{% if issue.journal_id != journal.pk %}, {{ issue.journal.name }}{% endif %}</span></span>
+    <a class="btn" href="{% url 'accounts:reviewer_review_submit' pk=review.pk %}">Déposer ma relecture</a>
+  </div>
+</li>
+{% endwith %}
