@@ -1,0 +1,5 @@
+      <nav class="subnav" aria-label="Réglages">
+        <a href="{% url 'journal_team' slug=journal.slug %}"{% if current == "team" %} aria-current="page"{% endif %}>Équipe</a>
+        <a href="{% url 'journal_edit' slug=journal.slug %}"{% if current == "edit" %} aria-current="page"{% endif %}>Modifier {{ journal.noun_the }}</a>
+        <a href="{% url 'journal_trash' slug=journal.slug %}"{% if current == "trash" %} aria-current="page"{% endif %}>Corbeille</a>
+      </nav>

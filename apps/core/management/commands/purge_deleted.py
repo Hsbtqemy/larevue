@@ -10,14 +10,13 @@ from django.utils import timezone
 
 from apps.articles.models import Article
 from apps.contacts.models import Contact
-from apps.core.models import UnusedFile
+from apps.core.models import DELETED_DAYS, UnusedFile
 from apps.issues.models import Issue
 from apps.journals.models import Journal
 from apps.public.models import AccessRequest
 from apps.reviews.models import ReviewRequest
 
-# Durées annoncées dans la page « Données personnelles » : modifier les deux ensemble.
-DELETED_DAYS = 30
+# Durée annoncée dans la page « Données personnelles » : modifier les deux ensemble.
 ACCESS_REQUEST_DAYS = 365
 
 # Les seuls dossiers que la commande nettoie.

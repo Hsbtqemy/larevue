@@ -1,6 +1,10 @@
 from django.db import models
 from django.utils import timezone
 
+# Durée pendant laquelle ce qui est supprimé peut être restauré, annoncée dans la page
+# « Données personnelles » : modifier les deux ensemble.
+DELETED_DAYS = 30
+
 
 class SoftDeleteManager(models.Manager):
     """Manager par défaut : exclut les enregistrements soft-deletés."""

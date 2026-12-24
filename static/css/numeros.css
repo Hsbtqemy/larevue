@@ -486,6 +486,7 @@ input.section-title-input { width: 280px; max-width: 100%; padding: 3px 8px; }
   .table.stack tr:first-child { border-top: 1px solid var(--ink); }
   .table.stack td { padding: 2px 0; border: 0; text-align: left; }
   .table.stack td:empty { display: none; }
+  .table.stack td[data-label]::before { content: attr(data-label) " "; }
   .cell { min-height: 0; padding-bottom: 4px; }
   .table.stack .table-end { padding-top: 6px; text-align: left; }
   .my-reviews .row { flex-wrap: wrap; }
