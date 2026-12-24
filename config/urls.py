@@ -2,7 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 from apps.accounts.team_views import JournalTeamView
 from apps.accounts.views import ReviewerInviteView
@@ -23,6 +23,8 @@ urlpatterns = [
     path("sw.js", ServiceWorkerView.as_view(), name="sw"),
     path("offline/", TemplateView.as_view(template_name="offline.html"), name="offline"),
     path("admin/", admin.site.urls),
+    # L'adresse se change depuis le profil, avec confirmation : la page d'allauth ne sert pas.
+    path("accounts/email/", RedirectView.as_view(pattern_name="home")),
     path("accounts/", include("allauth.urls")),
     path("", include("apps.public.urls")),
     path("", include("apps.accounts.urls")),

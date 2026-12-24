@@ -1,5 +1,6 @@
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from apps.articles.models import Article, ArticleVersion, InternalNote
@@ -164,3 +165,13 @@ class TestArticleFileUploadView:
             kwargs={"slug": journal.slug, "issue_id": issue.pk, "article_id": article.pk},
         )
         assert res["Location"] == expected
+
+    def test_other_file_types_are_refused(self, client, user, membership, journal, issue, article):
+        client.force_login(user)
+        url = reverse(
+            "articles:file_upload",
+            kwargs={"slug": journal.slug, "issue_id": issue.pk, "article_id": article.pk},
+        )
+        page = client.post(url, {"file": SimpleUploadedFile("texte.html", b"x")}, follow=True)
+        assert "Ce type de fichier" in page.content.decode()
+        assert not article.versions.exists()

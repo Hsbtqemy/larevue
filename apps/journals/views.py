@@ -47,7 +47,11 @@ def _build_calendar_events(journal, active_issues=None):
 
     for rr in (
         ReviewRequest.objects
-        .filter(state=ReviewRequest.State.SENT, article__issue__in=active_issues)
+        .filter(
+                state=ReviewRequest.State.SENT,
+                locked_at__isnull=True,
+                article__issue__in=active_issues,
+            )
         .select_related("article__issue")
     ):
         url = issue_url(rr.article.issue, journal.slug)
@@ -179,7 +183,11 @@ class JournalCalendarView(JournalMemberRequiredMixin, TemplateView):
         active_issues = list(journal.issues.filter(state__in=Issue.ACTIVE_STATES))
         sent_reviews = list(
             ReviewRequest.objects
-            .filter(state=ReviewRequest.State.SENT, article__issue__in=active_issues)
+            .filter(
+                state=ReviewRequest.State.SENT,
+                locked_at__isnull=True,
+                article__issue__in=active_issues,
+            )
             .select_related("article", "article__issue", "reviewer")
             .order_by("deadline")
         )

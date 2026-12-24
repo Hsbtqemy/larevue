@@ -15,9 +15,11 @@ from django.views import View
 from django.views.generic import DetailView
 
 from apps.articles.forms import (
+    AnonymousFileForm,
     ArticleCreateForm,
     ArticleCreateWithIssueForm,
     ArticleEditForm,
+    ArticleVersionUploadForm,
     ReviewRequestCreateForm,
     ReviewRequestReceiveForm,
 )
@@ -179,7 +181,7 @@ _ARTICLE_TRANSITIONS = {
     },
     "mark_reviews_received": {
         "label": "Clore la relecture",
-        "description": "Vous n'attendez plus d'avis. Vous pourrez ensuite valider l'article ou transmettre les avis.",
+        "description": "Vous n'attendez plus d'avis : les relectures non rendues sont closes. Vous pourrez ensuite valider l'article ou transmettre les avis.",
         "audit_verb": "a clos la phase de relecture",
         "ui_group": "primary",
         "ui_variant": "primary",
@@ -581,9 +583,17 @@ class ArticleFileUploadView(_ArticleJournalMixin, JournalMemberRequiredMixin, Vi
         if article.state in _UPLOAD_BLOCKED_STATES:
             return JsonResponse({"error": "Le dépôt n'est pas autorisé dans cet état."}, status=403)
 
-        file = request.FILES.get("file")
-        if not file:
+        detail_url = reverse(
+            "articles:detail",
+            kwargs={"slug": request.journal.slug, "issue_id": issue_id, "article_id": article_id},
+        )
+        if "file" not in request.FILES:
             return JsonResponse({"error": "Un fichier est requis."}, status=400)
+        form = ArticleVersionUploadForm(request.POST, request.FILES)
+        if not form.is_valid():
+            messages.error(request, "Le fichier n'est pas déposé. " + " ".join(form.errors["file"]))
+            return redirect(detail_url)
+        file = form.cleaned_data["file"]
 
         is_first = article.state == Article.State.PENDING
         description = request.POST.get("comment", "").strip()
@@ -608,10 +618,7 @@ class ArticleFileUploadView(_ArticleJournalMixin, JournalMemberRequiredMixin, Vi
             msg += f" — {description}"
         create_audit_note(article=article, author=request.user, message=msg)
 
-        return redirect(reverse(
-            "articles:detail",
-            kwargs={"slug": request.journal.slug, "issue_id": issue_id, "article_id": article_id},
-        ))
+        return redirect(detail_url)
 
 
 
@@ -630,6 +637,10 @@ class ArticleVersionDownloadView(_ArticleJournalMixin, JournalMemberRequiredMixi
 
 
 # ──────────────────────────── Relectures ────────────────────────────
+
+def _latest_version(article):
+    return article.versions.order_by("-version_number").first()
+
 
 def _review_card_ctx(review, request, *, is_archived=False):
     return {
@@ -682,7 +693,7 @@ class ReviewRequestCreateView(_ArticleJournalMixin, JournalMemberRequiredMixin, 
 
         review = ReviewRequest.objects.create(
             article=article,
-            article_version=article.versions.order_by("-version_number").first(),
+            article_version=_latest_version(article),
             reviewer=reviewer,
             reviewer_name_snapshot=reviewer_name_snapshot,
             deadline=form.cleaned_data["deadline"],
@@ -707,13 +718,33 @@ class ReviewRequestSendView(_ReviewRequestMixin, JournalMemberRequiredMixin, Vie
         guard = self._check_archived(article)
         if guard:
             return guard
-        if review.state != ReviewRequest.State.ASSIGNED:
-            return JsonResponse({"error": "Cette demande ne peut pas être envoyée."}, status=400)
 
-        review.state = ReviewRequest.State.SENT
-        review.sent_at = timezone.now()
-        review.save(update_fields=["state", "sent_at"])
-        send_review_assigned(review)
+        name = review.reviewer_name_snapshot
+        if not review.reviewer:
+            error = f"{name} n'est pas dans vos contacts, donc Edito ne peut pas lui écrire. Retirez cette demande, puis choisissez un contact."
+            return JsonResponse({"error": error}, status=400)
+        if not review.reviewer.email:
+            error = f"{name} n'a pas d'adresse e-mail. Ajoutez-la dans sa fiche de contact, puis réessayez."
+            return JsonResponse({"error": error}, status=400)
+
+        with transaction.atomic():
+            # Verrou : un double-clic n'envoie pas deux e-mails.
+            locked = ReviewRequest.objects.select_for_update().get(pk=review.pk)
+            if locked.state != ReviewRequest.State.ASSIGNED:
+                return JsonResponse({"error": "Cette demande ne peut pas être envoyée."}, status=400)
+
+            latest = _latest_version(article)
+            if locked.anonymous_file and article.issue.blind_review and latest.pk != locked.article_version_id:
+                error = f"Le fichier anonymisé date d'avant la V{latest.version_number}. Remplacez-le, puis réessayez."
+                return JsonResponse({"error": error}, status=400)
+
+            review.article_version = latest
+            review.state = ReviewRequest.State.SENT
+            review.sent_at = timezone.now()
+            if not send_review_assigned(review):
+                error = f"L'e-mail n'est pas parti : {name} n'a rien reçu. Vérifiez son adresse, puis réessayez."
+                return JsonResponse({"error": error}, status=502)
+            review.save(update_fields=["article_version", "state", "sent_at"])
 
         create_audit_note(
             article=article, author=request.user,
@@ -851,7 +882,7 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
         guard = self._check_archived(review.article)
         if guard:
             return guard
-        if review.state != ReviewRequest.State.SENT:
+        if review.state != ReviewRequest.State.SENT or review.locked_at:
             return JsonResponse({"error": "Seule une relecture en cours peut être relancée."}, status=400)
 
         # Un objet tient sur une ligne ; vidé, on reprend celui d'Edito.
@@ -903,16 +934,27 @@ class ReviewRequestReminderView(_ReviewRequestMixin, JournalMemberRequiredMixin,
 
 
 class ReviewRequestAnonymousFileView(_ReviewRequestMixin, JournalMemberRequiredMixin, View):
+    def get(self, request, issue_id, article_id, review_id, **kwargs):
+        review = self.get_object_or_404()
+        if not review.anonymous_file:
+            raise Http404
+        return file_response(review.anonymous_file)
+
     def post(self, request, issue_id, article_id, review_id, **kwargs):
         review = self.get_object_or_404()
         guard = self._check_archived(review.article)
         if guard:
             return guard
-        f = request.FILES.get("anonymous_file")
-        if not f:
-            return JsonResponse({"error": "Aucun fichier fourni."}, status=400)
-        review.anonymous_file = f
-        review.save(update_fields=["anonymous_file"])
+        form = AnonymousFileForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return JsonResponse({"error": " ".join(form.errors["anonymous_file"])}, status=400)
+        review.anonymous_file = form.cleaned_data["anonymous_file"]
+        update_fields = ["anonymous_file"]
+        if review.state == ReviewRequest.State.ASSIGNED:
+            # Le fichier anonymisé correspond au texte du moment.
+            review.article_version = _latest_version(review.article)
+            update_fields.append("article_version")
+        review.save(update_fields=update_fields)
         fragment = render_to_string("articles/_review_item_expected.html", _review_card_ctx(review, request), request=request)
         return HttpResponse(fragment)
 
@@ -923,6 +965,8 @@ class ReviewRequestAnonymousFileView(_ReviewRequestMixin, JournalMemberRequiredM
             return guard
         if not review.anonymous_file:
             return JsonResponse({"error": "Aucun fichier à supprimer."}, status=404)
+        if review.state != ReviewRequest.State.ASSIGNED:
+            return JsonResponse({"error": "L'article est déjà envoyé : remplacez le fichier au lieu de le retirer."}, status=400)
         review.anonymous_file.delete(save=True)
         fragment = render_to_string("articles/_review_item_expected.html", _review_card_ctx(review, request), request=request)
         return HttpResponse(fragment)

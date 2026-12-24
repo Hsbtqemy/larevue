@@ -112,3 +112,16 @@ class TestIssueFilesExport:
         Issue.objects.filter(pk=issue.pk).update(journal=other)
         client.force_login(user)
         assert client.get(files_url).status_code == 404
+
+    def test_missing_files_are_reported_and_skipped(self, client, user, issue, files_url):
+        _article(issue, "Présent")
+        lost = _article(issue, "Perdu").versions.get()
+        lost.file.storage.delete(lost.file.name)
+        issue.final_pdf.save("final.pdf", ContentFile(b"%PDF-"))
+        issue.final_pdf.storage.delete(issue.final_pdf.name)
+        client.force_login(user)
+
+        assert _zip(client.get(files_url)).namelist() == ["revue-de-test-1/01-present-v1.docx"]
+        page = client.get(files_url.removesuffix("fichiers/"))
+        assert page.context["files"].missing == ["Perdu", "le PDF final"]
+        assert "introuvables sur le serveur" in page.content.decode()

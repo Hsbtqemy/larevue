@@ -11,8 +11,8 @@
   <div class="line">
     <strong class="line-name">{% if review.reviewer %}<a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">{{ review.reviewer_name_snapshot }}</a>{% else %}{{ review.reviewer_name_snapshot }}{% endif %}</strong>
     <span class="line-text">
-      {% if review.state == review.State.ASSIGNED %}à envoyer, réponse pour le{% else %}attendue le{% endif %}
-      {% if not is_archived %}{% inline_editable "deadline" review review_patch_url %}{% else %}{{ review.deadline|date_tiny }}{% endif %}
+      {% if review.locked_at %}close sans avis, était attendue le{% elif review.state == review.State.ASSIGNED %}à envoyer, réponse pour le{% else %}attendue le{% endif %}
+      {% if not is_archived and not review.locked_at %}{% inline_editable "deadline" review review_patch_url %}{% else %}{{ review.deadline|date_tiny }}{% endif %}
       {% if review.is_overdue %}<span class="late">{{ review.days_late|duration }} de retard</span>{% endif %}
       {% if review.reminder_sent_at %}<span class="muted line-note">relance envoyée le {{ review.reminder_sent_at|date_tiny }}</span>{% endif %}
     </span>
@@ -23,7 +23,7 @@
               hx-confirm="{% if article.issue.blind_review and not review.anonymous_file %}Aucun fichier anonymisé n'est déposé. Envoyer quand même le fichier original à {{ review.reviewer_name_snapshot }} ?{% else %}Envoyer l'article par e-mail à {{ review.reviewer_name_snapshot }} ?{% endif %}">Envoyer</button>
       <button type="button" class="link" @click="removing = true">Retirer</button>
       {% else %}
-      {% if review not in due_reviews %}<button type="button" class="link remind" hx-get="{{ review_reminder_url }}" hx-target="next .reminder-slot">Relancer</button>{% endif %}
+      {% if review not in due_reviews and not review.locked_at %}<button type="button" class="link remind" hx-get="{{ review_reminder_url }}" hx-target="next .reminder-slot">Relancer</button>{% endif %}
       <button type="button" class="link" @click="removing = true">A refusé</button>
       {% endif %}
       <button type="button" class="link" @click="receiveOpen = true">Saisir l'avis</button>
@@ -46,8 +46,8 @@
   <div class="review-blind-row">
     {% if review.anonymous_file %}
       <span>Fichier anonymisé déposé</span>
-      <a href="{{ review.anonymous_file.url }}" download class="link">Télécharger</a>
-      {% if not is_archived %}
+      <a href="{{ review_anon_url }}" download class="link">Télécharger</a>
+      {% if not is_archived and review.state == review.State.ASSIGNED %}
       <button hx-delete="{{ review_anon_url }}"
               hx-target="#review-active-{{ review.pk }}"
               hx-swap="outerHTML"
@@ -56,19 +56,19 @@
       {% endif %}
     {% else %}
       <span>À l'aveugle&nbsp;: déposez une version sans le nom de l'auteur·ice.</span>
-      {% if not is_archived %}
+    {% endif %}
+      {% if not is_archived and not review.locked_at %}
       <form hx-post="{{ review_anon_url }}"
             hx-target="#review-active-{{ review.pk }}"
             hx-swap="outerHTML"
             hx-encoding="multipart/form-data"
            >
         {% csrf_token %}
-        <input type="file" name="anonymous_file" accept=".pdf,.doc,.docx" required aria-label="Fichier anonymisé"
+        <input type="file" name="anonymous_file" accept=".pdf,.doc,.docx,.odt,.rtf,.tex,.txt,.md" required aria-label="Fichier anonymisé"
               >
-        <button type="submit" class="btn sm">Déposer</button>
+        <button type="submit" class="btn sm">{% if review.anonymous_file %}Remplacer{% else %}Déposer{% endif %}</button>
       </form>
       {% endif %}
-    {% endif %}
   </div>
   {% endif %}
 
@@ -104,7 +104,7 @@
               </div>
               <div class="field full">
                 <label for="review-file-{{ review.pk }}">Fichier annoté, facultatif</label>
-                {% with pk=review.pk|stringformat:"s" %}{% include "partials/_file_input.html" with name="received_file" input_id="review-file-"|add:pk %}{% endwith %}
+                {% with pk=review.pk|stringformat:"s" %}{% include "partials/_file_input.html" with name="received_file" input_id="review-file-"|add:pk accept=".pdf,.doc,.docx,.odt,.rtf,.tex,.txt,.md" %}{% endwith %}
               </div>
               <div class="field full">
                 <label for="review-notes-{{ review.pk }}">Note pour l'équipe, facultative</label>

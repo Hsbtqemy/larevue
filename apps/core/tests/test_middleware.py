@@ -47,3 +47,19 @@ class TestCurrentJournalMiddleware:
         request = factory.get(f"/revues/{journal.slug}/articles/")
         middleware(request)
         assert request.journal == journal
+
+
+@pytest.mark.django_db
+class TestSessionExpired:
+    @pytest.mark.parametrize(
+        "headers",
+        [{"HX-Request": "true"}, {"Sec-Fetch-Dest": "empty", "Sec-Fetch-Mode": "cors"}],
+    )
+    def test_background_request_gets_401(self, client, journal, headers):
+        response = client.post(f"/revues/{journal.slug}/contacts/create/", headers=headers)
+        assert response.status_code == 401
+        assert "session a expiré" in response.json()["error"]
+
+    def test_page_still_redirects_to_login(self, client, journal):
+        headers = {"Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate"}
+        assert client.get(f"/revues/{journal.slug}/", headers=headers).status_code == 302

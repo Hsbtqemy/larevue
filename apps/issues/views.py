@@ -1,6 +1,7 @@
 import json
 from collections import Counter
 
+from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import F, Prefetch
@@ -343,6 +344,11 @@ class IssueImageUploadView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, 
         file = request.FILES.get("cover_image")
         if not file:
             return JsonResponse({"error": "Aucun fichier reçu."}, status=400)
+
+        try:
+            forms.ImageField().clean(file)
+        except ValidationError as e:
+            return JsonResponse({"error": " ".join(e.messages)}, status=400)
 
         issue.cover_image = file
         try:

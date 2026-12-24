@@ -107,11 +107,15 @@ class Journal(BaseModel):
         super().save(*args, **kwargs)
 
     def _generate_unique_slug(self):
-        base = slugify(self.name)
+        max_length = self._meta.get_field("slug").max_length
+        # Un titre sans lettre latine (cyrillique, grec…) ne donne rien : l'adresse ne peut pas être vide.
+        base = slugify(self.name)[:max_length].strip("-_") or (
+            "projet" if self.kind == self.Kind.STANDALONE else "revue"
+        )
         slug = base
         suffix = 2
-        while Journal.objects.exclude(pk=self.pk).filter(slug=slug).exists():
-            slug = f"{base}-{suffix}"
+        while Journal.all_objects.exclude(pk=self.pk).filter(slug=slug).exists():
+            slug = f"{base[: max_length - len(str(suffix)) - 1].rstrip('-')}-{suffix}"
             suffix += 1
         return slug
 

@@ -1,6 +1,9 @@
 import json
+import re
 
 import pytest
+from allauth.account.models import EmailAddress
+from django.core import mail
 from django.urls import reverse
 
 from apps.accounts.models import User
@@ -8,6 +11,10 @@ from apps.accounts.models import User
 PROFILE_URL = reverse("accounts:profile")
 PATCH_URL = reverse("accounts:profile_patch")
 PASSWORD_URL = reverse("accounts:profile_password")
+
+
+def _confirm_path():
+    return re.search(r"/profil/adresse/\S+", mail.outbox[-1].body)[0]
 
 
 def _patch(client, field, value):
@@ -123,8 +130,56 @@ class TestProfilePatchView:
         client.force_login(user)
         res = _patch(client, "email", "nouveau@example.com")
         assert res.status_code == 200
+        assert "nouveau@example.com" in res.json()["notice"]
+        user.refresh_from_db()
+        assert user.email != "nouveau@example.com"
+
+        path = _confirm_path()
+        assert mail.outbox[-1].to == ["nouveau@example.com"]
+        assert client.get(path).context["new_email"] == "nouveau@example.com"
+        client.post(path)
         user.refresh_from_db()
         assert user.email == "nouveau@example.com"
+        assert client.post(path).context["new_email"] is None
+
+    def test_email_link_only_works_for_the_account_that_asked(self, client, user):
+        client.force_login(user)
+        _patch(client, "email", "nouveau@example.com")
+        other = User.objects.create_user(
+            email="other@test.com", password="pass", first_name="O", last_name="U"
+        )
+        client.force_login(other)
+        assert client.post(_confirm_path()).context["new_email"] is None
+        other.refresh_from_db()
+        assert other.email == "other@test.com"
+
+    def test_email_taken_before_confirmation(self, client, user):
+        client.force_login(user)
+        _patch(client, "email", "nouveau@example.com")
+        User.objects.create_user(
+            email="Nouveau@example.com", password="pass", first_name="O", last_name="U"
+        )
+        assert client.post(_confirm_path()).context["new_email"] is None
+
+    def test_old_email_no_longer_opens_the_account(self, client, user):
+        EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
+        client.force_login(user)
+        _patch(client, "email", "nouveau@example.com")
+        client.post(_confirm_path())
+        assert list(EmailAddress.objects.values_list("email", flat=True)) == ["nouveau@example.com"]
+
+    def test_email_failure_is_shown(self, client, user, monkeypatch):
+        def fail(**kwargs):
+            raise OSError
+
+        monkeypatch.setattr("apps.accounts.views.send_email_change", fail)
+        client.force_login(user)
+        assert _patch(client, "email", "nouveau@example.com").status_code == 502
+
+    def test_allauth_email_page_is_not_available(self, client, user):
+        client.force_login(user)
+        assert client.post("/accounts/email/", {"email": "x@example.com", "action_add": ""}).status_code == 302
+        assert not EmailAddress.objects.exists()
 
     def test_duplicate_email_returns_error(self, client, user):
         other = User.objects.create_user(
@@ -194,6 +249,7 @@ class TestProfilePatchView:
         client.force_login(u)
         res = _patch(client, "email", "updated@example.com")
         assert res.status_code == 200
+        client.post(_confirm_path())
         u.refresh_from_db()
         assert u.email == "updated@example.com"
 

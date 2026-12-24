@@ -254,6 +254,20 @@ class TestContactDeleteView:
             "contacts:list", kwargs={"slug": membership.journal.slug}
         )
 
+    def test_refused_while_a_review_is_open(self, client, user, membership, contact, review_request):
+        client.force_login(user)
+        response = self._delete(client, membership.journal, contact)
+        assert response.status_code == 409
+        assert "une relecture en cours" in response.json()["error"]
+
+        type(review_request).objects.update(state="received")
+        assert self._delete(client, membership.journal, contact).status_code == 200
+
+    def test_author_of_a_deleted_article(self, client, user, membership, contact, article):
+        article.delete()
+        client.force_login(user)
+        assert self._delete(client, membership.journal, contact).status_code == 200
+
     def test_prefills_author_name_override(self, client, user, membership, contact, article):
         client.force_login(user)
         assert article.author == contact

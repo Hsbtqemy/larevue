@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.core.files import validate_document
 from apps.core.utils import MAX_UPLOAD_MB
 from apps.issues.models import Issue, IssueDocument
 
@@ -63,8 +64,6 @@ class IssueDocumentForm(forms.ModelForm):
 
     def clean_file(self):
         f = self.cleaned_data.get("file")
-        if f and f.size > MAX_UPLOAD_MB * 1024 * 1024:
-            raise forms.ValidationError(
-                f"Le fichier dépasse la taille maximale autorisée ({MAX_UPLOAD_MB} Mo)."
-            )
+        if f:
+            validate_document(f)
         return f

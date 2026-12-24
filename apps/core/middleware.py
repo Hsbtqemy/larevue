@@ -1,6 +1,8 @@
 import re
 
-from django.shortcuts import redirect
+from django.conf import settings
+from django.http import JsonResponse
+from django.shortcuts import redirect, resolve_url
 from django.urls import reverse
 from django.utils.functional import SimpleLazyObject
 
@@ -15,6 +17,40 @@ def _get_journal_by_slug(slug):
         return Journal.objects.get(slug=slug)
     except Journal.DoesNotExist:
         return None
+
+
+class SessionExpiredMiddleware:
+    """Répond 401 aux requêtes en arrière-plan d'une page dont la session a expiré.
+
+    fetch et HTMX suivent sinon la redirection, et reçoivent la page de connexion comme
+    si l'action avait réussi.
+    """
+
+    MESSAGE = (
+        "Votre session a expiré, rien n'a été enregistré. "
+        "Reconnectez-vous dans un autre onglet, puis réessayez ici."
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if (
+            response.status_code == 302
+            and not request.user.is_authenticated
+            and self._is_background(request)
+            and response["Location"].startswith(resolve_url(settings.LOGIN_URL))
+        ):
+            return JsonResponse({"error": self.MESSAGE}, status=401)
+        return response
+
+    @staticmethod
+    def _is_background(request):
+        return bool(request.htmx) or (
+            request.headers.get("Sec-Fetch-Dest") == "empty"
+            and request.headers.get("Sec-Fetch-Mode") != "navigate"
+        )
 
 
 _MUST_CHANGE_EXEMPT_PREFIXES = ("/accounts/", "/admin/", "/static/", "/media/")

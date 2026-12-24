@@ -218,8 +218,18 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
+    # Seules les images sont servies directement. Les autres fichiers passent par
+    # Edito, qui vérifie qui les demande.
+    location /media/issues/covers/ {
+        alias /home/edito/edito/media/issues/covers/;
+    }
+
+    location /media/journals/logos/ {
+        alias /home/edito/edito/media/journals/logos/;
+    }
+
     location /media/ {
-        alias /home/edito/edito/media/;
+        return 404;
     }
 
     location / {

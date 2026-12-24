@@ -2,13 +2,13 @@ import datetime
 
 import pytest
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from apps.articles.models import Article, ArticleVersion, InternalNote
 from apps.contacts.models import Contact
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
-
 
 # ──────────────────────────── URL helpers ────────────────────────────
 
@@ -569,6 +569,82 @@ class TestReviewRequestSendView:
         assert b"review-item" in res.content
 
 
+    def test_sends_latest_version(self, client, user, membership, journal, issue, article, review_request):
+        latest = ArticleVersion.objects.create(article=article, file=ContentFile(b"v2", name="v2.pdf"))
+        client.force_login(user)
+        client.post(_review_send_url(journal, issue, article, review_request))
+        review_request.refresh_from_db()
+        assert review_request.article_version == latest
+
+    @pytest.mark.parametrize("reviewer", ["none", "no_address"])
+    def test_refused_without_address(self, client, user, membership, journal, issue, article, review_request, contact, reviewer):
+        if reviewer == "none":
+            ReviewRequest.objects.filter(pk=review_request.pk).update(reviewer=None)
+        else:
+            type(contact).objects.filter(pk=contact.pk).update(email="")
+        client.force_login(user)
+        res = client.post(_review_send_url(journal, issue, article, review_request))
+        assert res.status_code == 400
+        assert contact.full_name in res.json()["error"]
+        review_request.refresh_from_db()
+        assert review_request.state == ReviewRequest.State.ASSIGNED
+
+    def test_failed_email_changes_nothing(self, client, user, membership, journal, issue, article, review_request, monkeypatch):
+        monkeypatch.setattr("apps.articles.views.send_review_assigned", lambda review: False)
+        client.force_login(user)
+        res = client.post(_review_send_url(journal, issue, article, review_request))
+        assert res.status_code == 502
+        review_request.refresh_from_db()
+        assert (review_request.state, review_request.sent_at) == (ReviewRequest.State.ASSIGNED, None)
+        assert not InternalNote.objects.filter(article=article).exists()
+
+
+# ──────────────────────────── TestReviewRequestAnonymousFileView ────────────────────────────
+
+@pytest.mark.django_db
+class TestReviewRequestAnonymousFileView:
+    @pytest.fixture(autouse=True)
+    def blind(self, issue, user, membership, client, settings, tmp_path):
+        settings.MEDIA_ROOT = str(tmp_path)
+        Issue.objects.filter(pk=issue.pk).update(blind_review=True)
+        client.force_login(user)
+
+    @pytest.fixture
+    def url(self, journal, issue, article, review_request):
+        return reverse("articles:review_anonymous_file", kwargs={
+            "slug": journal.slug, "issue_id": issue.pk, "article_id": article.pk, "review_id": review_request.pk,
+        })
+
+    def _post(self, client, url, name="texte.docx"):
+        return client.post(url, {"anonymous_file": SimpleUploadedFile(name, b"anonyme")})
+
+    def test_upload_then_download(self, client, url):
+        assert url.encode() in self._post(client, url).content
+        assert b"".join(client.get(url).streaming_content) == b"anonyme"
+
+    def test_other_file_types_are_refused(self, client, url, review_request):
+        assert self._post(client, url, "texte.html").status_code == 400
+        review_request.refresh_from_db()
+        assert not review_request.anonymous_file
+
+    def test_must_be_replaced_when_a_new_version_arrives(self, client, url, journal, issue, article, review_request):
+        self._post(client, url)
+        latest = ArticleVersion.objects.create(article=article, file=ContentFile(b"v2", name="v2.pdf"))
+        send_url = _review_send_url(journal, issue, article, review_request)
+        assert "V2" in client.post(send_url).json()["error"]
+
+        self._post(client, url)
+        assert client.post(send_url).status_code == 200
+        review_request.refresh_from_db()
+        assert review_request.article_version == latest
+
+    def test_cannot_be_removed_once_sent(self, client, url, review_request):
+        self._post(client, url)
+        ReviewRequest.objects.filter(pk=review_request.pk).update(state=ReviewRequest.State.SENT)
+        assert client.delete(url).status_code == 400
+        assert self._post(client, url).status_code == 200
+
+
 # ──────────────────────────── TestReviewRequestDeclineView ────────────────────────────
 
 @pytest.mark.django_db
@@ -877,6 +953,7 @@ class TestArticleCreateView:
 
     def test_file_upload_creates_version(self, client, user, membership, journal, issue):
         from django.core.files.base import ContentFile
+
         from apps.articles.models import ArticleVersion
 
         client.force_login(user)

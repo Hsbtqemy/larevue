@@ -13,11 +13,15 @@
           <p>Le ZIP contient :</p>
           <ul>
             {% if files.included %}<li>{{ files.included|length }} article{{ files.included|length|pluralize }} validé{{ files.included|length|pluralize }}, dans {{ files.included|length|pluralize:"sa,leur" }} dernière version{% if sections %}, avec un dossier par section{% endif %}</li>{% endif %}
-            {% if issue.final_pdf %}<li>le PDF final</li>{% endif %}
-            {% if issue.cover_image %}<li>l'image du numéro</li>{% endif %}
+            {% if files.has_final_pdf %}<li>le PDF final</li>{% endif %}
+            {% if files.has_cover %}<li>l'image du numéro</li>{% endif %}
           </ul>
           {% else %}
           <p>Rien à exporter pour l'instant. Un article entre dans le ZIP une fois validé.</p>
+          {% endif %}
+          {% if files.missing %}
+          <p>Fichier{{ files.missing|length|pluralize }} introuvable{{ files.missing|length|pluralize }} sur le serveur, à déposer de nouveau :</p>
+          <ul>{% for name in files.missing %}<li>{{ name }}</li>{% endfor %}</ul>
           {% endif %}
           {% if files.left_out %}
           <p>{{ files.left_out|length|pluralize:"Pas encore prêt,Pas encore prêts" }} :</p>

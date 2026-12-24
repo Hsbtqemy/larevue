@@ -22,6 +22,10 @@ class IssueFiles:
     included: list[Article] = field(default_factory=list)
     # Articles pas encore validés, ou validés sans fichier déposé.
     left_out: list[Article] = field(default_factory=list)
+    has_final_pdf: bool = False
+    has_cover: bool = False
+    # Ce qui devrait être dans le ZIP, mais dont le fichier n'est plus sur le serveur.
+    missing: list[str] = field(default_factory=list)
 
 
 def issue_file_stem(issue) -> str:
@@ -32,6 +36,10 @@ def _folder_name(title) -> str:
     """Titre de section utilisable comme nom de dossier, y compris sous Windows."""
     name = re.sub(r'[\x00-\x1f<>:"/\\|?*]+', " ", title)
     return " ".join(name.split())[:60].strip(" .") or "Section"
+
+
+def _is_stored(field_file) -> bool:
+    return field_file.storage.exists(field_file.name)
 
 
 def issue_files(issue, articles, sections) -> IssueFiles:
@@ -51,14 +59,23 @@ def issue_files(issue, articles, sections) -> IssueFiles:
             if article.state != Article.State.VALIDATED or not version:
                 files.left_out.append(article)
                 continue
+            if not _is_stored(version.file):
+                files.missing.append(article.title)
+                continue
             files.included.append(article)
             files.entries.append((f"{folder}{position:02d}-{version.download_name}", version.file))
 
-    if issue.final_pdf:
+    files.has_final_pdf = bool(issue.final_pdf) and _is_stored(issue.final_pdf)
+    if files.has_final_pdf:
         files.entries.append((f"{issue_file_stem(issue)}.pdf", issue.final_pdf))
-    if issue.cover_image:
+    elif issue.final_pdf:
+        files.missing.append("le PDF final")
+    files.has_cover = bool(issue.cover_image) and _is_stored(issue.cover_image)
+    if files.has_cover:
         extension = os.path.splitext(issue.cover_image.name)[1].lower()
         files.entries.append((f"image-du-numero{extension}", issue.cover_image))
+    elif issue.cover_image:
+        files.missing.append("l'image du numéro")
     return files
 
 

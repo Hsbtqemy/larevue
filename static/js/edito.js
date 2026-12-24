@@ -57,6 +57,9 @@ document.addEventListener("htmx:sendError", () => showRequestError(NETWORK_ERROR
 document.addEventListener("htmx:configRequest", (e) => {
   if (e.detail.verb === "get") return;
   e.detail.headers["X-CSRFToken"] = getCsrfToken();
+  // Après une reconnexion dans un autre onglet, le jeton écrit dans la page n'est plus valable.
+  // `in` ne marche pas ici : htmx donne un proxy de FormData.
+  if (e.detail.parameters.csrfmiddlewaretoken) e.detail.parameters.csrfmiddlewaretoken = getCsrfToken();
 });
 
 // Page d'un article : après un envoi, un avis saisi ou un relecteur ajouté, le bandeau
@@ -144,6 +147,7 @@ document.addEventListener("alpine:init", () => {
     saving: false,
     justSaved: false,
     error: null,
+    notice: "",
 
     get displayDraft() {
       if (options.length) {
@@ -192,16 +196,21 @@ document.addEventListener("alpine:init", () => {
     async _save() {
       this.saving = true;
       this.error = null;
+      this.notice = "";
       try {
         const res = await fetch(patchUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
           body: JSON.stringify({ field: fieldName, value: this.draft }),
         });
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
           this.error = data.error || "Erreur lors de l'enregistrement.";
           this.confirming = false;
+        } else if (data.notice) {
+          // Rien n'est encore changé : le serveur attend une confirmation.
+          this.cancel();
+          this.notice = data.notice;
         } else {
           value = this.draft;
           this.justSaved = true;
@@ -346,10 +355,12 @@ document.addEventListener("alpine:init", () => {
       this.saving = true;
       this.errors = {};
       try {
+        const body = new FormData(form);
+        body.set("csrfmiddlewaretoken", getCsrfToken());
         const res = await fetch(editUrl, {
           method: "POST",
           headers: { "X-CSRFToken": getCsrfToken() },
-          body: new FormData(form),
+          body,
         });
         let data;
         try {

@@ -20,7 +20,7 @@
             <div class="edit-meta-form">
               <div class="field full">
                 <label for="version-file">Fichier</label>
-                {% include "partials/_file_input.html" with name="file" input_id="version-file" required=True %}
+                {% include "partials/_file_input.html" with name="file" input_id="version-file" required=True accept=".pdf,.doc,.docx,.odt,.rtf,.tex,.txt,.md" %}
               </div>
               <div class="field full">
                 <label for="version-comment">Commentaire, facultatif</label>
