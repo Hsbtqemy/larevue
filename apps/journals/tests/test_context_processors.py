@@ -86,3 +86,29 @@ class TestTopbarSwitcher:
             reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
         )
         assert response.content.decode().count('aria-current="true"') == 1
+
+    def test_popover_links_to_all_journals(self, client, user, membership, db):
+        second = Journal.objects.create(name="Autre revue", slug="autre-toutes")
+        Membership.objects.create(user=user, journal=second)
+        client.force_login(user)
+        response = client.get(
+            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
+        )
+        assert f'<a href="{reverse("home")}">Toutes mes revues</a>' in response.content.decode()
+
+    def test_logo_leads_home_from_a_journal(self, client, user, membership):
+        client.force_login(user)
+        response = client.get(
+            reverse("journal_dashboard", kwargs={"slug": membership.journal.slug})
+        )
+        content = response.content.decode()
+        assert f'<a class="brand-mark" href="{reverse("home")}"' in content
+        assert "Toutes mes revues" not in content
+
+    def test_admin_popover_with_single_journal_has_no_all_link(self, client, user, membership):
+        user.is_superuser = True
+        user.save()
+        client.force_login(user)
+        content = client.get(reverse("administration:index")).content.decode()
+        assert 'class="top-drop top-journal"' in content
+        assert "Toutes mes revues" not in content

@@ -2,17 +2,18 @@
 {# Barre du haut. tab : "dashboard" | "issues" | "calendar" | "contacts" | "archives" | "settings" | "admin" | "mes_relectures". Dans un numéro ou un article, le soulignement prend la couleur du numéro (issue.color). #}
 <header class="topbar{% if issue.color %} tint-{{ issue.color }}{% endif %}" x-data :class="{ 'is-open': $store.nav.open }" @keydown.escape.window="$store.nav.close()">
   <div class="topbar-in">
-    <a class="brand-mark" href="{% if journal and tab != 'admin' %}{% url 'journal_dashboard' slug=journal.slug %}{% else %}{% url 'home' %}{% endif %}" aria-label="Edito, accueil">É</a>
+    <a class="brand-mark" href="{% url 'home' %}" aria-label="Edito, accueil">É</a>
 
     {% if user_journals|length > 1 and journal or tab == "admin" and user_journals %}
     <div class="top-drop top-journal" x-data="dropdown()" @click.outside="open = false" @keydown.escape="close($refs.button)">
       <button type="button" x-ref="button" @click="open = !open" :aria-expanded="open.toString()">
-        <span class="top-journal-name">{% if tab == "admin" %}Toutes les revues{% else %}{{ journal.name }}{% endif %}</span>{% icon "chevron" 18 %}
+        <span class="top-journal-name">{% if tab == "admin" %}Mes revues{% else %}{{ journal.name }}{% endif %}</span>{% icon "chevron" 18 %}
       </button>
       <ul x-show="open" x-cloak>
         {% for j in user_journals %}
         <li><a href="{% url 'journal_dashboard' slug=j.slug %}"{% if j.pk == journal.pk and tab != "admin" %} aria-current="true"{% endif %}>{{ j.name }}{% if j.pk == journal.pk and tab != "admin" %}{% icon "check" 16 %}{% endif %}</a></li>
         {% endfor %}
+        {% if user_journals|length > 1 %}<li class="top-all"><a href="{% url 'home' %}">Toutes mes revues</a></li>{% endif %}
       </ul>
     </div>
     {% elif journal %}
