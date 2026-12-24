@@ -25,6 +25,7 @@ class TestReviewerFreetext:
     def test_create_with_contact_reviewer(
         self, client, user, membership, journal, issue, article, article_version, contact
     ):
+        type(article).objects.filter(pk=article.pk).update(author=None)
         client.force_login(user)
         res = client.post(_review_create_url(journal, issue, article), _base_data(
             article_version,

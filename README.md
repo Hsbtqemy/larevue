@@ -7,7 +7,7 @@ du projet de numéro jusqu'à la publication.
 ## Stack technique
 
 - **Backend** : Python 3.13, Django 6.0, PostgreSQL
-- **Frontend** : HTMX, Alpine.js, Tailwind CSS (CDN pour l'instant — TODO: migrer vers django-tailwind)
+- **Frontend** : HTMX, Alpine.js, Tailwind CSS
 - **Workflow** : django-fsm-2
 - **Auth** : django-allauth (email comme identifiant)
 
@@ -15,6 +15,7 @@ du projet de numéro jusqu'à la publication.
 
 - Python 3.12+
 - PostgreSQL 14+
+- Node.js 18+, pour fabriquer `static/css/tailwind.css`
 - `make`
 
 ## Installation
@@ -26,6 +27,8 @@ cd editorial-tool
 
 # 2. Créer l'environnement et installer les dépendances
 make install
+npm ci
+npm run build:css   # à relancer après un changement de classes Tailwind
 
 # 3. Configurer les variables d'environnement
 cp .env.example .env
@@ -58,8 +61,4 @@ make run
 | `make shell`        | Lance le shell Django enrichi           |
 | `make superuser`    | Crée un superutilisateur                |
 
-## TODO
-
-- [ ] Migrer Tailwind CSS du CDN vers `django-tailwind` (nécessite Node.js)
-- [ ] Coder les vues utilisateur et templates
-- [ ] Configurer Sentry en production (`requirements/production.txt`)
+La mise en ligne, les sauvegardes et les tâches planifiées sont décrites dans `DEPLOYMENT.md`.

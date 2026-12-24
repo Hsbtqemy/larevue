@@ -76,6 +76,7 @@
             <div class="modal-body">
               <form x-ref="editForm" @submit.prevent="submit($refs.editForm)">
                 {% csrf_token %}
+                <input type="hidden" name="seen" value="{{ seen }}" autocomplete="off">
 
                 <div class="edit-meta-form">
                   <div class="field">

@@ -63,7 +63,7 @@ def _memberships_for(user):
 
 
 def _ensure_contact(journal, email, first_name, last_name, user):
-    contact = Contact.objects.filter(email=email, journal=journal).first()
+    contact = Contact.objects.filter(email__iexact=email, journal=journal).first()
     if not contact:
         Contact.objects.create(
             journal=journal, email=email,
@@ -307,8 +307,8 @@ class ReviewerInviteView(JournalMemberRequiredMixin, View):
         existing = User.objects.filter(email=email).first()
 
         if existing and existing.is_active:
-            if existing.is_reviewer:
-                form.add_error("email", "Ce relecteur possède déjà un compte actif.")
+            if request.journal.contacts.filter(user=existing).exists():
+                form.add_error("email", "Cette personne est déjà dans vos contacts et a déjà un compte.")
                 return render(request, self.template_name, {"form": form, "contact_search_url": contact_search_url})
             _ensure_contact(request.journal, email, first_name, last_name, existing)
             send_reviewer_added(

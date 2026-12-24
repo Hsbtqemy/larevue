@@ -39,6 +39,10 @@
               {% elif rr.verdict == rr.Verdict.NEEDS_REVISION %}<strong>Révision requise</strong>
               {% elif rr.verdict == rr.Verdict.UNFAVORABLE %}<strong>Défavorable</strong>
               {% endif %}
+            {% elif rr.state == rr.State.DECLINED %}
+              <span class="muted">— a refusé de relire</span>
+            {% elif rr.locked_at %}
+              <span class="muted">— close sans avis</span>
             {% else %}
               <span class="muted">(attendue)</span>
             {% endif %}

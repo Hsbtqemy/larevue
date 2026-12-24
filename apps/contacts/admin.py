@@ -6,6 +6,7 @@ from .models import Contact
 @admin.register(Contact)
 class ContactAdmin(admin.ModelAdmin):
     list_display = ("full_name", "email", "affiliation", "journal", "get_roles")
+    list_select_related = ("journal",)
     list_filter = ("journal",)
     search_fields = ("first_name", "last_name", "email", "affiliation")
     readonly_fields = ("created_at", "updated_at")

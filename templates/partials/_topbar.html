@@ -51,6 +51,7 @@
         <ul x-show="open" x-cloak>
           <li><a href="{% url 'accounts:mes_relectures' %}"{% if tab == "mes_relectures" %} aria-current="page"{% endif %}>Mes relectures</a></li>
           <li><a href="{% url 'accounts:profile' %}">Mon profil</a></li>
+          {% if user_journals %}<li><a href="{% url 'personal_project_create' %}">Créer un projet</a></li>{% endif %}
           <li><button type="button" @click="open = false; $store.nav.close(); setTimeout(() => $dispatch('open-prefs'))">Affichage</button></li>
           <li><a href="{% url 'public:presentation' %}">Page publique</a></li>
           <li class="top-logout">

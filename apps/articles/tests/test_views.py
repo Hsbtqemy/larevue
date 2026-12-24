@@ -445,6 +445,11 @@ class TestArticleVersionDownloadView:
 
 @pytest.mark.django_db
 class TestReviewRequestCreateView:
+    @pytest.fixture(autouse=True)
+    def other_author(self, article):
+        """« contact » relit ici : il ne peut pas être aussi l'auteur."""
+        Article.objects.filter(pk=article.pk).update(author=None)
+
     def _post(self, client, journal, issue, article, version, contact, deadline=None):
         if deadline is None:
             deadline = (datetime.date.today() + datetime.timedelta(days=28)).isoformat()
@@ -461,6 +466,31 @@ class TestReviewRequestCreateView:
     def test_requires_login(self, client, journal, issue, article, article_version, contact):
         res = self._post(client, journal, issue, article, article_version, contact)
         assert res.status_code == 302
+
+    @pytest.mark.parametrize("same_email", [False, True])
+    def test_refuses_the_author(
+        self, client, user, membership, journal, issue, article, article_version, contact, same_email
+    ):
+        author = contact
+        if same_email:
+            author = Contact.objects.create(journal=journal, last_name="Autre fiche", email=contact.email.upper())
+        Article.objects.filter(pk=article.pk).update(author=author)
+        client.force_login(user)
+        res = self._post(client, journal, issue, article, article_version, contact)
+        assert "a écrit cet article" in res.json()["error"]
+        assert not ReviewRequest.objects.exists()
+
+    def test_same_person_once_per_version(
+        self, client, user, membership, journal, issue, article, article_version, contact
+    ):
+        client.force_login(user)
+        post = lambda: self._post(client, journal, issue, article, article_version, contact)  # noqa: E731
+        post()
+        assert "relit déjà" in post().json()["error"]
+        ReviewRequest.objects.update(state=ReviewRequest.State.RECEIVED)
+        assert "déjà rendu" in post().json()["error"]
+        ArticleVersion.objects.create(article=article, file=ContentFile(b"x", name="v2.pdf"))
+        assert post().status_code == 200
 
     def test_creates_review_request(self, client, user, membership, journal, issue, article, article_version, contact):
         client.force_login(user)

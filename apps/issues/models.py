@@ -154,11 +154,8 @@ class Issue(BaseModel):
 
     @property
     def progress(self) -> int:
-        total = self.articles.count()
-        if total == 0:
-            return 0
-        validated = self.articles.filter(state="validated").count()
-        return int((validated / total) * 100)
+        states = [article.state for article in self.articles.all()]
+        return int(states.count("validated") / len(states) * 100) if states else 0
 
     # ------------------------------------------------------------------ #
     # Transitions FSM — flux normal                                        #

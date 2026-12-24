@@ -233,6 +233,7 @@ server {
 
     location /static/ {
         alias /home/edito/edito/staticfiles/;
+        gzip_static on;   # collectstatic fabrique une version compressée de chaque fichier
         expires 30d;
         add_header Cache-Control "public, immutable";
     }
@@ -551,5 +552,6 @@ sudo -u postgres dropdb edito_avant
 sudo rm -rf /home/edito/edito/media.avant ~/restauration
 ```
 
-Procédure essayée le 24 décembre 2026 sur une copie locale (PostgreSQL 16) : restauration, retour en arrière,
-ménage et sauvegarde chiffrée. Backblaze et l'arrêt du service y étaient simulés. **Elle reste à essayer sur le serveur.**
+Essais du 24 décembre 2026 : procédure complète sur une copie locale, retour en arrière et sauvegarde chiffrée compris ;
+sur le serveur, étapes 1 et 2 depuis Backblaze (27 tables et 13 fichiers identiques au site). **L'échange de l'étape 3
+n'a pas été essayé sur le serveur.**

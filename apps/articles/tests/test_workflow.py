@@ -4,6 +4,7 @@ from django.utils import timezone
 from django_fsm import TransitionNotAllowed
 
 from apps.articles.models import Article, ArticleVersion
+from apps.issues.progress import article_status
 from apps.reviews.models import ReviewRequest
 
 
@@ -103,3 +104,22 @@ class TestArticleWorkflow:
         received_article.send_to_review()
         with pytest.raises(TransitionNotAllowed):
             received_article.validate()
+
+
+@pytest.mark.django_db
+def test_more_corrections_wait_for_the_next_version(received_article):
+    def add_version():
+        ArticleVersion.objects.create(article=received_article, file=ContentFile(b"x", name="v.pdf"))
+
+    add_version()
+    received_article.send_to_review()
+    received_article.mark_reviews_received()
+    received_article.send_to_author()
+    add_version()
+    assert article_status(received_article) == "V2 reçue"
+    received_article.mark_as_revised()
+    received_article.request_more_revision()
+    received_article.save()
+    assert article_status(received_article) == "V3 attendue"
+    add_version()
+    assert article_status(received_article) == "V3 reçue"
