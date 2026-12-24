@@ -215,11 +215,16 @@ def _decision(article, issue, today):
             return None
         # Un avis verrouillé appartient à un tour précédent.
         if any(r.state == _R.RECEIVED and r.locked_at is None for r in reviews):
-            return "Lire les avis", reviews_late, "Tous les avis sont arrivés", "Lire les avis"
+            action = "Ouvrir l'article" if article.reviews_hidden else "Lire les avis"
+            return action, reviews_late, "Tous les avis sont arrivés", action
         reason = "Aucun relecteur n'est choisi"
         return "Choisir un relecteur", reviews_late, reason, "Choisir un relecteur"
 
     elif article.state == _A.REVIEWS_RECEIVED:
+        if article.reviews_hidden:
+            # Proposer « Valider » ou « Transmettre » dirait ce que valent les avis.
+            reason = "La suite de l'article est à décider"
+            return "Ouvrir l'article", reviews_late, reason, "Ouvrir l'article"
         verdicts = {r.verdict for r in reviews if r.state == _R.RECEIVED and r.locked_at is None}
         if verdicts == {ReviewRequest.Verdict.FAVORABLE}:
             reason = "Tous les avis sont favorables"
@@ -280,7 +285,9 @@ def article_band(article, issue, today) -> dict:
         else:
             band |= {"sentence": "Aucun relecteur n'est choisi", "action": "reviewer"}
     elif article.state == _A.REVIEWS_RECEIVED:
-        if decision[0].startswith("Valider"):
+        if article.reviews_hidden:
+            band["sentence"] = "La suite de l'article est à décider"
+        elif decision[0].startswith("Valider"):
             band |= {"sentence": "Tous les avis sont favorables", "transition": "validate"}
         else:
             band |= {

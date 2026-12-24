@@ -35,7 +35,8 @@
             <span class="muted">pour le {{ rr.deadline|date:"d/m/Y" }}</span>
             {% if rr.state == rr.State.RECEIVED %}
               <span class="muted">— reçue{% if rr.received_at %} le {{ rr.received_at|date:"d/m/Y" }}{% endif %}</span>
-              {% if rr.verdict == rr.Verdict.FAVORABLE %}<strong>Favorable</strong>
+              {% if rr.is_hidden %}<span class="muted">(avis caché, vous relisez cet article)</span>
+              {% elif rr.verdict == rr.Verdict.FAVORABLE %}<strong>Favorable</strong>
               {% elif rr.verdict == rr.Verdict.NEEDS_REVISION %}<strong>Révision requise</strong>
               {% elif rr.verdict == rr.Verdict.UNFAVORABLE %}<strong>Défavorable</strong>
               {% endif %}

@@ -23,6 +23,7 @@ from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, 
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
 from apps.journals.models import Journal, JournalDocument, Membership
 from apps.journals.todo import build_home
+from apps.reviews.visibility import articles_with_hidden_reviews
 from apps.public.views import landing
 from apps.reviews.models import ReviewRequest
 
@@ -166,7 +167,11 @@ class JournalDashboardView(JournalMemberRequiredMixin, TemplateView):
         journal = self.request.journal
         ctx.update({
             "journal": journal,
-            **build_home(journal, reviews_to_do(self.request.user, journal)),
+            **build_home(
+                journal,
+                reviews_to_do(self.request.user, journal),
+                articles_with_hidden_reviews(self.request.user, journal),
+            ),
         })
         if not ctx["running_issues"]:
             ctx.update({
