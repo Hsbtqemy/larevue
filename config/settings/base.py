@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "apps.core.middleware.SessionExpiredMiddleware",
     "apps.core.middleware.MustChangePasswordMiddleware",
     "apps.core.middleware.ReviewerRedirectMiddleware",
     "apps.core.middleware.CurrentJournalMiddleware",

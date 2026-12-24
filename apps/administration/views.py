@@ -1,3 +1,4 @@
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -232,6 +233,8 @@ class UserEditView(SuperuserRequiredMixin, View):
 
         form.save(commit=False)
         user.save(update_fields=["first_name", "last_name", "email", "is_superuser"])
+        # allauth garde sa propre liste d'adresses : on la remet à jour.
+        EmailAddress.objects.filter(user=user).exclude(email__iexact=user.email).delete()
         return JsonResponse({"ok": True})
 
 

@@ -1,4 +1,6 @@
 import logging
+from email.headerregistry import Address
+from email.utils import parseaddr
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -8,6 +10,12 @@ from django.urls import reverse
 logger = logging.getLogger(__name__)
 
 
+def _sender(name: str) -> str:
+    """« De : » au nom de la revue, quelle que soit sa ponctuation."""
+    address = parseaddr(settings.DEFAULT_FROM_EMAIL)[1]
+    return str(Address(display_name=" ".join(name.split()), addr_spec=address))
+
+
 def send_template_email(
     to: str, subject: str, template_base: str, context: dict, *, journal=None, reply_to=None
 ) -> None:
@@ -15,8 +23,7 @@ def send_template_email(
     context.setdefault("site_url", settings.SITE_URL)
     context.setdefault("email_intro", journal.email_intro if journal else "")
     if journal:
-        sender_name = journal.email_sender_name or journal.name
-        from_email = f"{sender_name} <{settings.DEFAULT_FROM_EMAIL}>"
+        from_email = _sender(journal.email_sender_name or journal.name)
     else:
         from_email = settings.DEFAULT_FROM_EMAIL
     txt = render_to_string(f"emails/{template_base}.txt", context)
@@ -125,10 +132,21 @@ def _article_url(review) -> str:
     )
 
 
-def send_review_assigned(review) -> None:
+def send_email_change(*, to: str, name: str, confirm_url: str) -> None:
+    """Le changement d'adresse n'a lieu qu'une fois ce lien ouvert."""
+    send_template_email(
+        to=to,
+        subject="Confirmez votre nouvelle adresse e-mail — Edito",
+        template_base="email_change",
+        context={"journal_name": "Edito", "name": name, "confirm_url": confirm_url},
+    )
+
+
+def send_review_assigned(review) -> bool:
+    """Envoie la demande de relecture et indique si l'e-mail est bien parti."""
     reviewer = review.reviewer
     if not reviewer or not reviewer.email:
-        return
+        return False
     journal = review.article.issue.journal
     try:
         send_template_email(
@@ -146,6 +164,8 @@ def send_review_assigned(review) -> None:
         )
     except Exception:
         logger.exception("send_review_assigned failed for review %s", review.pk)
+        return False
+    return True
 
 
 def send_review_received_reviewer(review) -> None:

@@ -91,6 +91,12 @@ class TestSendRemindersCommand:
         _run()
         assert mail.outbox == []
 
+    def test_ignores_closed_review(self, due_review):
+        due_review.locked_at = timezone.now()
+        due_review.save()
+        _run()
+        assert mail.outbox == []
+
     @pytest.mark.parametrize("dry_run", [True, False])
     def test_ignores_review_without_reviewer(self, due_review, dry_run):
         due_review.reviewer = None

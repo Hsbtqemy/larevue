@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password
 
+from apps.core.files import validate_text_file
 from apps.reviews.models import ReviewRequest
 
 
@@ -85,6 +86,7 @@ class ReviewerSubmitForm(forms.Form):
     received_file = forms.FileField(
         label="Fichier de relecture",
         help_text="Format PDF ou Word accepté.",
+        validators=[validate_text_file],
     )
     verdict = forms.ChoiceField(
         label="Verdict",

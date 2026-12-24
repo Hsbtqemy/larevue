@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block subject %}Confirmez votre nouvelle adresse e-mail{% endblock %}
+{% block body %}
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#1f272b;">Confirmez votre nouvelle adresse</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f272b;">Bonjour{% if name %} {{ name }}{% endif %},</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#1f272b;">
+  Vous avez demandé à utiliser cette adresse pour vous connecter à Edito. Le lien dure 24 heures.
+  Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+</p>
+{% include "emails/_cta_button.html" with cta_url=confirm_url cta_label="Confirmer cette adresse →" %}
+{% endblock %}

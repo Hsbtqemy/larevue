@@ -2,6 +2,7 @@ import datetime
 import json
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
 
@@ -503,3 +504,12 @@ class TestIssueListView:
         client.force_login(user)
         response = client.get(_list_url(membership.journal))
         assert all(i.journal_id == membership.journal.pk for i in response.context["active_issues"])
+
+
+@pytest.mark.django_db
+def test_cover_must_be_an_image(client, user, membership, journal, issue):
+    client.force_login(user)
+    url = reverse("issues:cover", kwargs={"slug": journal.slug, "issue_id": issue.pk})
+    response = client.post(url, {"cover_image": SimpleUploadedFile("image.html", b"x")})
+    assert response.status_code == 400
+    assert not Issue.objects.get(pk=issue.pk).cover_image

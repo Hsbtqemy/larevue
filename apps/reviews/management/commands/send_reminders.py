@@ -52,6 +52,7 @@ class Command(BaseCommand):
         candidates = (
             ReviewRequest.objects.filter(
                 state=ReviewRequest.State.SENT,
+                locked_at__isnull=True,
                 deadline__gte=today,
                 reviewer__isnull=False,
                 article__deleted_at__isnull=True,

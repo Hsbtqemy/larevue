@@ -186,3 +186,81 @@ def test_migration_locks_only_reviews_of_older_versions(received_review, user):
     migration.lock_previous_rounds(django_apps, None)
     received_review.refresh_from_db()
     assert received_review.locked_at is not None
+
+
+def _download_url(review):
+    return reverse("accounts:reviewer_article_download", kwargs={"pk": review.pk})
+
+
+@pytest.mark.django_db
+class TestDownload:
+    @pytest.mark.parametrize(
+        ("state", "status"), [("assigned", 404), ("sent", 200), ("received", 200), ("declined", 404)]
+    )
+    def test_depends_on_state(self, client, reviewer, sent_review, state, status):
+        ReviewRequest.objects.filter(pk=sent_review.pk).update(state=state)
+        client.force_login(reviewer)
+        assert client.get(_download_url(sent_review)).status_code == status
+
+    def test_deleted_article(self, client, reviewer, sent_review):
+        sent_review.article.delete()
+        client.force_login(reviewer)
+        assert client.get(_download_url(sent_review)).status_code == 404
+        assert client.get(DASHBOARD).context["active_reviews"] == []
+
+
+@pytest.mark.django_db
+class TestClosedReview:
+    def _is_closed(self, client, reviewer, review):
+        client.force_login(reviewer)
+        client.post(_url(review), {"received_file": _pdf(), "verdict": "favorable"})
+        review.refresh_from_db()
+        page = client.get(DASHBOARD)
+        return (
+            review.state == ReviewRequest.State.SENT
+            and page.context["active_reviews"] == []
+            and "Close par la rédaction" in page.content.decode()
+        )
+
+    def test_closing_the_phase_closes_awaited_reviews(self, client, reviewer, sent_review):
+        article = Article.objects.get(pk=sent_review.article_id)
+        article.mark_reviews_received()
+        article.save()
+        assert self._is_closed(client, reviewer, sent_review)
+
+    def test_published_issue(self, client, reviewer, sent_review):
+        Issue.objects.filter(pk=sent_review.article.issue_id).update(state=Issue.State.PUBLISHED)
+        assert self._is_closed(client, reviewer, sent_review)
+
+    def test_new_round_keeps_requests_on_the_latest_version(self, sent_review):
+        article = sent_review.article
+        latest = ArticleVersion.objects.create(article=article, file=ContentFile(b"v2", name="v2.pdf"))
+        current = ReviewRequest.objects.create(
+            article=article, article_version=latest, reviewer_name_snapshot="Ana",
+            deadline=sent_review.deadline, state=ReviewRequest.State.SENT,
+        )
+        _set_article_state(sent_review, Article.State.REVISED)
+        article = Article.objects.get(pk=article.pk)
+        article.send_to_review()
+        sent_review.refresh_from_db()
+        current.refresh_from_db()
+        assert sent_review.locked_at
+        assert current.locked_at is None
+
+    @pytest.mark.parametrize(
+        ("state", "closed"), [("in_review", False), ("received", False), ("validated", True), ("revised", False)]
+    )
+    def test_migration(self, sent_review, state, closed):
+        _set_article_state(sent_review, state)
+        migration = importlib.import_module("apps.reviews.migrations.0008_close_awaited_reviews")
+        migration.close_awaited_reviews(django_apps, None)
+        sent_review.refresh_from_db()
+        assert bool(sent_review.locked_at) is closed
+
+    def test_file_type(self, client, reviewer, sent_review):
+        client.force_login(reviewer)
+        response = client.post(
+            _url(sent_review),
+            {"received_file": SimpleUploadedFile("avis.html", b"x"), "verdict": "favorable"},
+        )
+        assert response.context["form"].errors["received_file"]

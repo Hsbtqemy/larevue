@@ -189,7 +189,7 @@ def article_status(article) -> str:
 
 
 def is_reminder_due(review, today) -> bool:
-    if review.state != _R.SENT or not days_past(review.deadline, today):
+    if review.state != _R.SENT or review.locked_at or not days_past(review.deadline, today):
         return False
     reminded_on = review.reminder_sent_at and timezone.localdate(review.reminder_sent_at)
     return not reminded_on or today - reminded_on >= REMINDER_PAUSE
@@ -210,7 +210,7 @@ def _decision(article, issue, today):
             name = to_send.reviewer_name_snapshot
             reason = f"{name} n'a pas encore reçu l'article"
             return f"Envoyer l'article à {name}", reviews_late, reason, "Envoyer l'article"
-        if any(r.state == _R.SENT for r in reviews):
+        if any(r.state == _R.SENT and r.locked_at is None for r in reviews):
             return None
         # Un avis verrouillé appartient à un tour précédent.
         if any(r.state == _R.RECEIVED and r.locked_at is None for r in reviews):
@@ -467,7 +467,7 @@ def contacts_now(journal, slug, today) -> dict[int, list[Now]]:
                 text = "Article en relecture"
             now.setdefault(article.author_id, []).append(Now(issue, text, url, is_late))
         for review in article.review_requests.all():
-            if not review.reviewer_id or review.state not in (_R.ASSIGNED, _R.SENT):
+            if not review.reviewer_id or not review.is_open:
                 continue
             who = _family_name(article) or f"« {article.title} »"
             if review.state == _R.ASSIGNED:

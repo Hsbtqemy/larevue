@@ -157,7 +157,7 @@
         </div>
       </template>
 
-    {% include "partials/_confirm_delete.html" with delete_url=delete_url title="Supprimer ce contact ?" require_typing=contact.full_name message="Ses articles gardent son nom, mais ne seront plus liés au contact." listen=True confirm_label="Supprimer le contact" %}
+    {% include "partials/_confirm_delete.html" with delete_url=delete_url title="Supprimer ce contact ?" require_typing=contact.full_name message=delete_message listen=True confirm_label="Supprimer le contact" %}
     </div>
   </main>
 </div>

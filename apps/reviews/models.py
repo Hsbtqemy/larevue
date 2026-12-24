@@ -71,7 +71,8 @@ class ReviewRequest(BaseModel):
     )
     reviewer_comment = models.TextField(blank=True, verbose_name="Commentaire pour la rédaction")
     internal_notes = models.TextField(blank=True, verbose_name="Notes internes")
-    # Posé au lancement d'un nouveau tour : les avis du tour précédent ne changent plus.
+    # Posé à la clôture sur les demandes restées sans réponse, et au lancement d'un nouveau
+    # tour sur les avis du tour précédent : plus rien n'est attendu ni modifiable.
     locked_at = models.DateTimeField(blank=True, null=True, verbose_name="Verrouillée le")
 
     class Meta:
@@ -87,8 +88,21 @@ class ReviewRequest(BaseModel):
         return REVIEW_STATE_TONES.get(self.state, "neutral")
 
     @property
+    def is_open(self) -> bool:
+        """On attend encore quelque chose : l'envoi de l'article, ou l'avis."""
+        return (
+            self.state in self.ACTIVE_STATES
+            and self.locked_at is None
+            and self.article.issue.state not in self.article.issue.ARCHIVED_STATES
+        )
+
+    @property
     def is_overdue(self) -> bool:
-        return self.state == self.State.SENT and self.deadline < timezone.localdate()
+        return (
+            self.state == self.State.SENT
+            and self.locked_at is None
+            and self.deadline < timezone.localdate()
+        )
 
     @property
     def days_late(self) -> int:

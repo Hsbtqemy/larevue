@@ -5,13 +5,14 @@
   <li class="row">
     <span class="row-label"><strong>{{ r.article.title }}</strong><span class="muted row-note">{% if show_journal %}{{ r.article.issue.journal.name }}{% if r.article.issue.journal.kind != "standalone" %}, numéro {{ r.article.issue.number }}{% endif %}{% elif r.article.issue.journal.kind != "standalone" %}Numéro {{ r.article.issue.number }}{% endif %}</span></span>
     <span class="my-review-state">
-      {% if r.state == r.State.SENT %}Pour le {{ r.deadline|date_words }}{% if r.is_overdue %}, <span class="late">en retard</span>{% elif r.due_soon_label %}, {{ r.due_soon_label|lower }}{% endif %}
+      {% if not r.is_open and r.state in r.ACTIVE_STATES %}<span class="muted">Close par la rédaction</span>
+      {% elif r.state == r.State.SENT %}Pour le {{ r.deadline|date_words }}{% if r.is_overdue %}, <span class="late">en retard</span>{% elif r.due_soon_label %}, {{ r.due_soon_label|lower }}{% endif %}
       {% elif r.state == r.State.ASSIGNED %}<span class="muted">La rédaction va vous envoyer l'article</span>
       {% elif r.state == r.State.RECEIVED %}<span class="muted">Déposée{% if r.received_at %} le {{ r.received_at|date_words }}{% endif %}</span>
       {% else %}<span class="muted">{{ r.get_state_display }}</span>{% endif %}
     </span>
     <span class="row-end my-review-actions">
-      {% if r.state == r.State.SENT %}
+      {% if r.state == r.State.SENT and r.is_open %}
       <a href="{% url 'accounts:reviewer_article_download' pk=r.pk %}" download>Télécharger l'article</a>
       <a class="btn primary" href="{% url 'accounts:reviewer_review_submit' pk=r.pk %}">Déposer ma relecture</a>
       {% elif r.can_be_replaced %}

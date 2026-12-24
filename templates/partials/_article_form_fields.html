@@ -34,7 +34,7 @@
 
 <div class="field">
   <label for="id_file">{{ form.file.label }}, facultatif</label>
-  {% include "partials/_file_input.html" with name="file" input_id="id_file" help_text="Vous pourrez aussi le déposer plus tard." %}
+  {% include "partials/_file_input.html" with name="file" input_id="id_file" accept=".pdf,.doc,.docx,.odt,.rtf,.tex,.txt,.md" help_text="Vous pourrez aussi le déposer plus tard." %}
   {% if form.file.errors %}
     <div class="form-msg err">{{ form.file.errors|join:" " }}</div>
   {% endif %}

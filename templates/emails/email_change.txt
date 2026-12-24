@@ -1,0 +1,11 @@
+{% extends "emails/base.txt" %}
+{% block body %}{% autoescape off %}
+Bonjour{% if name %} {{ name }}{% endif %},
+
+Vous avez demandé à utiliser cette adresse pour vous connecter à Edito.
+Pour confirmer, ouvrez ce lien, qui dure 24 heures :
+
+{{ confirm_url }}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.
+{% endautoescape %}{% endblock %}

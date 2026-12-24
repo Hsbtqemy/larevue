@@ -1,10 +1,13 @@
 import json
+import logging
 
+from allauth.account.models import EmailAddress
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core import signing
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,9 +21,15 @@ from apps.accounts.forms import (
     ReviewerInviteForm,
     ReviewerSubmitForm,
 )
-from apps.accounts.tokens import load_invitation_token, make_invitation_token
+from apps.accounts.tokens import (
+    load_email_change_token,
+    load_invitation_token,
+    make_email_change_token,
+    make_invitation_token,
+)
 from apps.contacts.models import Contact
 from apps.core.mail import (
+    send_email_change,
     send_review_received_editors,
     send_review_received_reviewer,
     send_review_resubmitted_editors,
@@ -31,6 +40,8 @@ from apps.core.mixins import JournalMemberRequiredMixin
 from apps.core.utils import actor_name, create_audit_note, file_response
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -64,7 +75,12 @@ def _ensure_contact(journal, email, first_name, last_name, user):
 
 def _reviews_qs(user):
     return (
-        ReviewRequest.objects.filter(reviewer__user=user)
+        ReviewRequest.objects.filter(
+            reviewer__user=user,
+            article__deleted_at__isnull=True,
+            article__issue__deleted_at__isnull=True,
+            article__issue__journal__deleted_at__isnull=True,
+        )
         .select_related("article", "article__issue", "article__issue__journal")
     )
 
@@ -72,8 +88,8 @@ def _reviews_qs(user):
 def _reviews_for(user):
     all_reviews = list(_reviews_qs(user).select_related("article_version").order_by("deadline"))
     return (
-        [r for r in all_reviews if r.state in ReviewRequest.ACTIVE_STATES],
-        [r for r in all_reviews if r.state not in ReviewRequest.ACTIVE_STATES],
+        [r for r in all_reviews if r.is_open],
+        [r for r in all_reviews if not r.is_open],
     )
 
 
@@ -86,7 +102,7 @@ def _reviews_by_journal(user):
         j = r.article.issue.journal
         if j.pk not in journals:
             journals[j.pk] = {"journal": j, "active": [], "done": []}
-        if r.state in ReviewRequest.ACTIVE_STATES:
+        if r.is_open:
             journals[j.pk]["active"].append(r)
         else:
             journals[j.pk]["done"].append(r)
@@ -120,6 +136,9 @@ class ProfilePatchView(LoginRequiredMixin, View):
             return JsonResponse({"error": "Champ non modifiable."}, status=400)
 
         user = request.user
+        if field == "email":
+            return self._request_email_change(request, value.lower())
+
         setattr(user, field, value)
         try:
             # Validate only the field being patched; skip the other allowed fields
@@ -130,6 +149,66 @@ class ProfilePatchView(LoginRequiredMixin, View):
             return JsonResponse({"error": " ".join(e.messages)}, status=400)
 
         return JsonResponse({"ok": True})
+
+    def _request_email_change(self, request, new_email):
+        """L'adresse ne change qu'une fois confirmée depuis la nouvelle boîte."""
+        user = request.user
+        if new_email == user.email.lower():
+            return JsonResponse({"ok": True})
+        candidate = User(email=new_email)
+        try:
+            candidate.clean_fields(exclude=["password", "first_name", "last_name"])
+        except ValidationError as e:
+            return JsonResponse({"error": " ".join(e.messages)}, status=400)
+        if User.objects.filter(email__iexact=new_email).exists():
+            return JsonResponse({"error": "Cette adresse est déjà utilisée par un compte."}, status=400)
+
+        token = make_email_change_token(user, new_email)
+        try:
+            send_email_change(
+                to=new_email,
+                name=user.get_full_name(),
+                confirm_url=request.build_absolute_uri(
+                    reverse("accounts:email_change", kwargs={"token": token})
+                ),
+            )
+        except Exception:
+            logger.exception("send_email_change failed for user %s", user.pk)
+            return JsonResponse(
+                {"error": "L'e-mail de confirmation n'est pas parti. Vérifiez l'adresse, puis réessayez."},
+                status=502,
+            )
+        return JsonResponse({
+            "ok": True,
+            "notice": f"Ouvrez le lien envoyé à {new_email} pour confirmer. D'ici là, votre adresse ne change pas.",
+        })
+
+
+class EmailChangeView(LoginRequiredMixin, View):
+    """Lien reçu à la nouvelle adresse. Il faut être connecté au compte qui a fait la demande."""
+
+    template_name = "accounts/email_change.html"
+
+    def get(self, request, token):
+        return render(request, self.template_name, {
+            "new_email": load_email_change_token(token, request.user),
+        })
+
+    def post(self, request, token):
+        user = request.user
+        new_email = load_email_change_token(token, user)
+        if new_email is None or User.objects.filter(email__iexact=new_email).exists():
+            return render(request, self.template_name, {"new_email": None})
+        user.email = new_email
+        try:
+            with transaction.atomic():
+                user.save(update_fields=["email"])
+                EmailAddress.objects.filter(user=user).delete()
+                EmailAddress.objects.create(user=user, email=new_email, verified=True, primary=True)
+        except IntegrityError:
+            return render(request, self.template_name, {"new_email": None})
+        messages.success(request, f"Votre adresse est maintenant {new_email}.")
+        return redirect("accounts:profile")
 
 
 class ProfilePasswordView(LoginRequiredMixin, View):
@@ -159,9 +238,9 @@ class ProfilePasswordView(LoginRequiredMixin, View):
 class ReviewerArticleDownloadView(LoginRequiredMixin, View):
     def get(self, request, pk):
         review = get_object_or_404(
-            ReviewRequest.objects.select_related("article__issue", "article_version"),
+            _reviews_qs(request.user).select_related("article_version"),
             pk=pk,
-            reviewer__user=request.user,
+            state__in=[ReviewRequest.State.SENT, ReviewRequest.State.RECEIVED],
         )
         if review.article.issue.blind_review and review.anonymous_file:
             return file_response(review.anonymous_file)
@@ -310,18 +389,18 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
     template_name = "accounts/reviewer_review_submit.html"
 
     def _get_review(self, request, pk):
-        try:
-            review = ReviewRequest.objects.select_related(
-                "article", "article__issue", "article__issue__journal",
-                "article_version", "reviewer",
-            ).get(pk=pk)
-        except ReviewRequest.DoesNotExist:
-            return None
-        if review.reviewer_id is None or review.reviewer.user_id != request.user.pk:
-            return None
-        if review.state not in (ReviewRequest.State.SENT, ReviewRequest.State.RECEIVED):
-            return None
-        return review
+        return (
+            _reviews_qs(request.user)
+            .select_related("article_version", "reviewer")
+            .filter(pk=pk, state__in=[ReviewRequest.State.SENT, ReviewRequest.State.RECEIVED])
+            .first()
+        )
+
+    @staticmethod
+    def _is_locked(review):
+        if review.state == ReviewRequest.State.RECEIVED:
+            return not review.can_be_replaced
+        return not review.is_open
 
     def _redirect_locked(self, request):
         messages.error(request, "Cette relecture est close, elle ne peut plus être modifiée.")
@@ -331,7 +410,7 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
         review = self._get_review(request, pk)
         if review is None:
             return redirect("accounts:reviewer_dashboard")
-        if review.state == ReviewRequest.State.RECEIVED and not review.can_be_replaced:
+        if self._is_locked(review):
             return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
         form = ReviewerSubmitForm(
@@ -350,7 +429,7 @@ class ReviewerReviewSubmitView(LoginRequiredMixin, View):
         review = self._get_review(request, pk)
         if review is None:
             return redirect("accounts:reviewer_dashboard")
-        if review.state == ReviewRequest.State.RECEIVED and not review.can_be_replaced:
+        if self._is_locked(review):
             return self._redirect_locked(request)
         is_resubmission = review.state == ReviewRequest.State.RECEIVED
         form = ReviewerSubmitForm(request.POST, request.FILES)

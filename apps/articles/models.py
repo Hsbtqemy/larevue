@@ -115,15 +115,24 @@ class Article(BaseModel):
             self.review_requests.filter(state="received", locked_at__isnull=True).update(
                 locked_at=timezone.now()
             )
+            # Une demande déjà partie sur la dernière version appartient au nouveau tour.
+            latest = self.versions.aggregate(Max("version_number"))["version_number__max"] or 0
+            self._close_awaited_reviews(article_version__version_number__lt=latest)
 
     @transition(field=state, source=State.IN_REVIEW, target=State.RECEIVED)
     def cancel_review(self):
         """Annule l'envoi en relecture en cas d'erreur de saisie."""
         pass
 
+    def _close_awaited_reviews(self, **filters):
+        """Les relecteurs qui n'ont pas répondu ne sont plus attendus ni relancés."""
+        self.review_requests.filter(state="sent", locked_at__isnull=True, **filters).update(
+            locked_at=timezone.now()
+        )
+
     @transition(field=state, source=State.IN_REVIEW, target=State.REVIEWS_RECEIVED)
     def mark_reviews_received(self):
-        pass
+        self._close_awaited_reviews()
 
     @transition(field=state, source=State.REVIEWS_RECEIVED, target=State.IN_AUTHOR_REVISION)
     def send_to_author(self):
@@ -136,7 +145,7 @@ class Article(BaseModel):
         target=State.VALIDATED,
     )
     def validate(self):
-        pass
+        self._close_awaited_reviews()
 
     @transition(field=state, source=State.IN_AUTHOR_REVISION, target=State.REVISED)
     def mark_as_revised(self):

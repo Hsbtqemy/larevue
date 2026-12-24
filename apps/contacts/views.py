@@ -42,6 +42,23 @@ class ContactCreateView(JournalOwnedCreateView):
         return reverse("contacts:list", kwargs={"slug": self.request.journal.slug})
 
 
+def _open_reviews(contact):
+    """Les relectures que ce contact doit encore rendre, ou recevoir."""
+    reviews = ReviewRequest.objects.filter(
+        reviewer=contact,
+        article__deleted_at__isnull=True,
+        article__issue__deleted_at__isnull=True,
+    ).select_related("article__issue")
+    return [review for review in reviews if review.is_open]
+
+
+def _delete_message(contact, reviews):
+    message = "Ses articles gardent son nom, mais ne seront plus liés au contact."
+    if contact.user_id and reviews:
+        message += " Ses relectures restent dans les articles, mais disparaîtront de son espace relecteur."
+    return message
+
+
 class ContactListView(JournalMemberRequiredMixin, View):
     def get(self, request, **kwargs):
         contacts = list(Contact.objects.filter(journal=request.journal))
@@ -88,6 +105,7 @@ class ContactDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
             "articles": articles,
             "reviews": reviews,
             "form": form,
+            "delete_message": _delete_message(contact, reviews),
             "patch_url": reverse(
                 "contacts:patch",
                 kwargs={"slug": request.journal.slug, "pk": contact.pk},
@@ -157,11 +175,17 @@ class ContactDeleteView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
 
     def delete(self, request, **kwargs):
         contact = self.get_object_or_404()
+        if count := len(_open_reviews(contact)):
+            what = "une relecture en cours" if count == 1 else f"{count} relectures en cours"
+            error = f"{contact.full_name} a {what}. Terminez-la ou retirez-la avant de supprimer ce contact."
+            if count > 1:
+                error = error.replace("Terminez-la ou retirez-la", "Terminez-les ou retirez-les")
+            return JsonResponse({"error": error}, status=409)
         with transaction.atomic():
-            Article.objects.filter(
+            Article.all_objects.filter(
                 author=contact, author_name_override=""
             ).update(author_name_override=contact.full_name)
-            Article.objects.filter(author=contact).update(author=None)
+            Article.all_objects.filter(author=contact).update(author=None)
             contact.hard_delete()
         url = reverse("contacts:list", kwargs={"slug": request.journal.slug})
         return JsonResponse({"redirect_url": url})

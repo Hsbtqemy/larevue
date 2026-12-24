@@ -86,3 +86,20 @@ class TestMembership:
     def test_unique_constraint(self, membership):
         with pytest.raises(IntegrityError):
             Membership.objects.create(user=membership.user, journal=membership.journal)
+
+
+@pytest.mark.django_db
+class TestSlug:
+    def test_long_names(self):
+        name = "Actes du colloque international sur la traduction littéraire en Europe"
+        slugs = [Journal.objects.create(name=f"{name} {n}").slug for n in range(3)]
+        assert len(set(slugs)) == 3
+        assert all(len(slug) <= 50 for slug in slugs)
+
+    def test_name_without_latin_letters(self):
+        assert Journal.objects.create(name="Сборник").slug == "revue"
+        assert Journal.objects.create(name="Статьи", kind=Journal.Kind.STANDALONE).slug == "projet"
+
+    def test_slug_of_a_deleted_journal_is_not_reused(self):
+        Journal.objects.create(name="Écho").delete()
+        assert Journal.objects.create(name="Echo").slug == "echo-2"

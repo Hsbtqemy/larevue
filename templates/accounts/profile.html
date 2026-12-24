@@ -95,7 +95,7 @@
                   <span x-text="draft"></span>
                 </div>
                 <div class="confirm-change">
-                  <p>Confirmer le changement d'e-mail&nbsp;? Cela modifiera votre identifiant de connexion.</p>
+                  <p>Changer d'adresse&nbsp;? Vous recevrez un lien de confirmation à cette adresse. Elle deviendra votre identifiant de connexion.</p>
                   <div>
                     <button type="button" class="btn primary" :disabled="saving" @click="confirmAndSave()">Confirmer</button>
                     <button type="button" class="btn ghost" @click="cancel()">Annuler</button>
@@ -103,6 +103,7 @@
                 </div>
               </div>
             </template>
+            <p x-show="notice" x-cloak role="status" x-text="notice"></p>
             <span x-show="error" id="erreur-email" role="alert" class="form-msg err" x-text="error"></span>
           </div>
 

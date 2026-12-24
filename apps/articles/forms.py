@@ -3,6 +3,7 @@ import datetime
 from django import forms
 
 from apps.articles.models import Article
+from apps.core.files import validate_text_file
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
 
@@ -22,7 +23,7 @@ class ArticleEditForm(forms.ModelForm):
 
 
 class ArticleCreateForm(forms.ModelForm):
-    file = forms.FileField(label="Fichier", required=False)
+    file = forms.FileField(label="Fichier", required=False, validators=[validate_text_file])
 
     def __init__(self, *args, journal=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -55,7 +56,11 @@ class ArticleCreateWithIssueForm(ArticleCreateForm):
 
 
 class ArticleVersionUploadForm(forms.Form):
-    file = forms.FileField(label="Fichier")
+    file = forms.FileField(
+        label="Fichier",
+        validators=[validate_text_file],
+        error_messages={"empty": "Le fichier est vide."},
+    )
     comment = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3}),
         required=False,
@@ -79,9 +84,17 @@ class ReviewRequestReceiveForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["verdict"].required = True
         self.fields["received_file"].required = False
+        self.fields["received_file"].validators.append(validate_text_file)
         self.fields["internal_notes"].required = False
 
     class Meta:
         model = ReviewRequest
         fields = ["verdict", "received_file", "internal_notes"]
         widgets = {"internal_notes": forms.Textarea(attrs={"rows": 3})}
+
+
+class AnonymousFileForm(forms.Form):
+    anonymous_file = forms.FileField(
+        validators=[validate_text_file],
+        error_messages={"required": "Aucun fichier fourni.", "empty": "Le fichier est vide."},
+    )
