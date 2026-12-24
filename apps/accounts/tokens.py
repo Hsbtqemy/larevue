@@ -13,10 +13,10 @@ def make_invitation_token(user) -> str:
     return signing.dumps([user.pk, user.email], salt=_SALT)
 
 
-def load_invitation_token(token: str):
+def load_invitation_token(token: str, *, accept_expired=False):
     """Le compte invité, ou None si le lien n'est plus valable pour son adresse actuelle."""
     try:
-        pk, email = signing.loads(token, salt=_SALT, max_age=_MAX_AGE)
+        pk, email = signing.loads(token, salt=_SALT, max_age=None if accept_expired else _MAX_AGE)
     except signing.BadSignature:
         return None
     return get_user_model().objects.filter(pk=pk, email=email).first()

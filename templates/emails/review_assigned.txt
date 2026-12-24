@@ -14,4 +14,6 @@ Instructions : {{ instructions }}
 Vous trouverez la version à relire dans votre espace relecteur.
 
 Accéder à ma relecture : {{ dashboard_url }}
-{% endblock %}
+{% if needs_activation %}
+Vous choisirez d'abord votre mot de passe. Ce lien est valable 7 jours ; ensuite, il permet d'en recevoir un nouveau.
+{% endif %}{% endblock %}

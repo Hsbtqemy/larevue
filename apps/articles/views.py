@@ -742,6 +742,7 @@ class ReviewRequestSendView(_ReviewRequestMixin, JournalMemberRequiredMixin, Vie
             review.state = ReviewRequest.State.SENT
             review.sent_at = timezone.now()
             if not send_review_assigned(review):
+                transaction.set_rollback(True)
                 error = f"L'e-mail n'est pas parti : {name} n'a rien reçu. Vérifiez son adresse, puis réessayez."
                 return JsonResponse({"error": error}, status=502)
             review.save(update_fields=["article_version", "state", "sent_at"])
@@ -967,7 +968,9 @@ class ReviewRequestAnonymousFileView(_ReviewRequestMixin, JournalMemberRequiredM
             return JsonResponse({"error": "Aucun fichier à supprimer."}, status=404)
         if review.state != ReviewRequest.State.ASSIGNED:
             return JsonResponse({"error": "L'article est déjà envoyé : remplacez le fichier au lieu de le retirer."}, status=400)
-        review.anonymous_file.delete(save=True)
+        # Le fichier reste 30 jours sur le disque : purge_deleted l'effacera.
+        review.anonymous_file = None
+        review.save(update_fields=["anonymous_file"])
         fragment = render_to_string("articles/_review_item_expected.html", _review_card_ctx(review, request), request=request)
         return HttpResponse(fragment)
 

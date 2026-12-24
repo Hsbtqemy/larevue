@@ -29,7 +29,7 @@ class JournalTeamView(JournalMemberRequiredMixin, View):
             )
         )
         for membership in memberships:
-            membership.is_pending = _is_pending(membership.user)
+            membership.is_pending = membership.user.is_pending
         return render(request, self.template_name, {
             "journal": request.journal,
             "memberships": memberships,
@@ -48,7 +48,7 @@ class JournalTeamView(JournalMemberRequiredMixin, View):
         email = form.cleaned_data["email"]
         user = User.objects.filter(email__iexact=email).first()
 
-        if user and not user.is_active and not _is_pending(user):
+        if user and not user.is_active and not user.is_pending:
             form.add_error("email", "Ce compte est désactivé. Contactez l'administrateur·ice.")
             return self._render(request, form)
         if user and user.is_active and journal.memberships.filter(user=user).exists():
@@ -95,8 +95,3 @@ class JournalTeamView(JournalMemberRequiredMixin, View):
                 request, f"{name} a été ajouté·e, mais l'e-mail n'a pas pu être envoyé."
             )
         return redirect("journal_team", slug=journal.slug)
-
-
-def _is_pending(user) -> bool:
-    """Invité, mais n'a pas encore choisi son mot de passe."""
-    return not user.is_active and not user.has_usable_password()

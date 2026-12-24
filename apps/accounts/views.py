@@ -365,10 +365,42 @@ class ReviewerActivateView(View):
             return None
         return user
 
+    def _expired(self, request, token, **context):
+        """Un relecteur garde son e-mail plus de sept jours : on lui propose un nouveau lien."""
+        user = load_invitation_token(token, accept_expired=True)
+        if user and user.is_active:
+            return redirect("account_login")
+        can_renew = bool(user and user.is_pending and user.linked_contacts.exists())
+        return render(
+            request, self.template_name, {"expired": True, "can_renew": can_renew, **context}
+        )
+
+    def _renew(self, request, token):
+        """Le nouveau lien part à l'adresse invitée, jamais à celle de qui le demande."""
+        user = load_invitation_token(token, accept_expired=True)
+        contact = user.linked_contacts.select_related("journal").first() if user else None
+        if not contact or not user.is_pending:
+            return self._expired(request, token)
+        if not ratelimit.consume(request, action="invitation_renewal", user=user):
+            return self._expired(request, token, error="Trop de demandes. Réessayez dans une heure.")
+        try:
+            send_reviewer_invitation(
+                email=user.email,
+                reviewer_name=user.get_full_name() or user.email,
+                journal_name=contact.journal.name,
+                activation_url=request.build_absolute_uri(
+                    reverse("accounts:reviewer_activate", kwargs={"token": make_invitation_token(user)})
+                ),
+            )
+        except Exception:
+            logger.exception("invitation renewal failed for user %s", user.pk)
+            return self._expired(request, token, error="L'e-mail n'est pas parti. Réessayez plus tard.")
+        return render(request, self.template_name, {"expired": True, "renewed": True})
+
     def get(self, request, token):
         user = self._resolve(token)
         if user is None:
-            return render(request, self.template_name, {"expired": True})
+            return self._expired(request, token)
         if user.is_active:
             return redirect("account_login")
         return render(request, self.template_name, {"form": ReviewerActivateForm(), "token": token})
@@ -376,7 +408,9 @@ class ReviewerActivateView(View):
     def post(self, request, token):
         user = self._resolve(token)
         if user is None:
-            return render(request, self.template_name, {"expired": True})
+            if "renew" in request.POST:
+                return self._renew(request, token)
+            return self._expired(request, token)
         if user.is_active:
             return redirect("account_login")
         form = ReviewerActivateForm(request.POST)

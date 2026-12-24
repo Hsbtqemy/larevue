@@ -3,4 +3,6 @@
 {% if message %}{{ message }}{% else %}{% include "emails/_review_reminder_message.txt" %}{% endif %}
 
 Déposer ma relecture : {{ dashboard_url }}
-{% endblock %}
+{% if needs_activation %}
+Vous choisirez d'abord votre mot de passe. Ce lien est valable 7 jours ; ensuite, il permet d'en recevoir un nouveau.
+{% endif %}{% endblock %}

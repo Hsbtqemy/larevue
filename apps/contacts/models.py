@@ -56,6 +56,31 @@ class Contact(BaseModel):
         User = get_user_model()
         self.user = User.objects.filter(email__iexact=self.email).first() if self.email else None
 
+    def ensure_account(self):
+        """Avant de lui écrire : sans compte, le relecteur ne pourrait pas ouvrir son espace.
+
+        Le compte créé reste fermé jusqu'à ce que le relecteur choisisse son mot de passe."""
+        if self.user_id or not self.email:
+            return
+        self.link_account()
+        if self.user is None:
+            user = get_user_model()(
+                email=self.email.lower(),
+                first_name=self.first_name,
+                last_name=self.last_name,
+                is_reviewer=True,
+                is_active=False,
+            )
+            user.set_unusable_password()
+            user.save()
+            self.user = user
+        self.save(update_fields=["user"])
+
+    @property
+    def needs_activation(self) -> bool:
+        """Le relecteur devra d'abord choisir son mot de passe."""
+        return self.user is None or self.user.is_pending
+
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
