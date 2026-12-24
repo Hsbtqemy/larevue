@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Corbeille — {{ journal.name }}{% endblock %}
+
+{% block body_class %}{% endblock %}
+
+{% block extra_head %}
+{% include "partials/_styles.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  {% include "partials/_topbar.html" with tab="settings" %}
+
+  <main class="main">
+    <div class="page-head">
+      <h1>Réglages</h1>
+{% include "partials/_settings_nav.html" with current="trash" %}
+    </div>
+
+    <div class="page">
+      <p>Les numéros et les articles supprimés restent ici {{ deleted_days }} jours, avec leurs versions et leurs relectures. Ils sont ensuite effacés pour de bon.</p>
+      {% if items %}
+      <table class="table stack">
+        <thead><tr><th scope="col">Élément</th><th scope="col">Supprimé le</th><th scope="col">Effacé le</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td class="table-main">{{ item.title }}
+              <div class="muted row-note">{% if item.kind == "issue" %}Numéro, {% if item.article_count %}{{ item.article_count }} article{{ item.article_count|pluralize }}{% else %}sans article{% endif %}{% else %}Article du numéro {{ item.issue.number }}{% endif %}</div>
+            </td>
+            <td class="muted table-date" data-label="Supprimé le">{{ item.object.deleted_at|date:"j F Y" }}</td>
+            <td class="muted table-date" data-label="Effacé le">{{ item.erased_on|date:"j F Y" }}</td>
+            <td class="table-end">
+              {% if item.is_blocked %}<span class="muted">Numéro archivé</span>
+              {% else %}
+              <form method="post" action="{% url 'journal_trash_restore' slug=journal.slug kind=item.kind pk=item.object.pk %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn sm" aria-label="Restaurer : {{ item.title }}">Restaurer</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty"><h4>La corbeille est vide</h4></div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

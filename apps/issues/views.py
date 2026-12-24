@@ -16,6 +16,7 @@ from django.views.generic import TemplateView
 from apps.articles.models import Article, InternalNote
 from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.display import DEADLINE_LABELS
+from apps.core.models import DELETED_DAYS
 from apps.core.mixins import JournalMemberRequiredMixin, JournalOwnedObjectMixin
 from apps.core.utils import actor_name, create_audit_note, file_response, html_or_pdf_response
 from apps.core.views import (
@@ -160,10 +161,12 @@ _ISSUE_TRANSITIONS = {
 
 def _delete_message(count):
     if not count:
-        return "Le numéro sera supprimé."
-    if count == 1:
-        return "Son article, ses versions et ses relectures seront supprimés."
-    return f"Ses {count} articles, leurs versions et leurs relectures seront supprimés."
+        text = "Le numéro sera supprimé."
+    elif count == 1:
+        text = "Son article, ses versions et ses relectures seront supprimés."
+    else:
+        text = f"Ses {count} articles, leurs versions et leurs relectures seront supprimés."
+    return f"{text} Vous pourrez le restaurer pendant {DELETED_DAYS} jours, depuis la corbeille des réglages."
 
 
 class IssueListView(JournalMemberRequiredMixin, TemplateView):

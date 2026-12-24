@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import trash_views, views
 
 urlpatterns = [
     path("", views.HomeView.as_view(), name="home"),
@@ -15,6 +15,12 @@ urlpatterns = [
     path("revues/<slug:slug>/archives/export.csv", views.JournalArchivesExportView.as_view(), name="journal_archives_export"),
     path("revues/<slug:slug>/archives/bilan.pdf", views.JournalBilanReportView.as_view(), name="journal_archives_bilan"),
     path("revues/<slug:slug>/modifier/", views.JournalEditView.as_view(), name="journal_edit"),
+    path("revues/<slug:slug>/corbeille/", trash_views.JournalTrashView.as_view(), name="journal_trash"),
+    path(
+        "revues/<slug:slug>/corbeille/<str:kind>/<int:pk>/restaurer/",
+        trash_views.JournalTrashRestoreView.as_view(),
+        name="journal_trash_restore",
+    ),
     path("revues/<slug:slug>/documents/create/", views.JournalDocumentCreateView.as_view(), name="journal_document_create"),
     path("revues/<slug:slug>/documents/<int:doc_id>/delete/", views.JournalDocumentDeleteView.as_view(), name="journal_document_delete"),
     path("revues/<slug:slug>/documents/<int:doc_id>/download/", views.JournalDocumentDownloadView.as_view(), name="journal_document_download"),

@@ -16,10 +16,7 @@
   <main class="main">
     <div class="page-head">
       <h1>Réglages</h1>
-      <nav class="subnav" aria-label="Réglages">
-        <a href="{% url 'journal_team' slug=journal.slug %}">Équipe</a>
-        <a href="{% url 'journal_edit' slug=journal.slug %}" aria-current="page">Modifier {{ journal.noun_the }}</a>
-      </nav>
+{% include "partials/_settings_nav.html" with current="edit" %}
     </div>
 
     <div class="page form-page">

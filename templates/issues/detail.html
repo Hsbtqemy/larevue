@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', function () {
       </div>
     </div>
   </div>
-  {% include "partials/_confirm_delete.html" with delete_url=delete_url title=delete_title require_typing=delete_word message=delete_message listen=True confirm_label="Supprimer le numéro" %}
+  {% include "partials/_confirm_delete.html" with delete_url=delete_url title=delete_title require_typing=delete_word message=delete_message undoable=True listen=True confirm_label="Supprimer le numéro" %}
   {% endif %}
   </main>
 </div>
