@@ -23,7 +23,7 @@ def member_client(client, user, membership):
 
 
 def _activation_url(user):
-    return reverse("accounts:reviewer_activate", kwargs={"token": make_invitation_token(user.pk)})
+    return reverse("accounts:reviewer_activate", kwargs={"token": make_invitation_token(user)})
 
 
 @pytest.mark.django_db
@@ -112,3 +112,17 @@ class TestJournalTeam:
         with patch("apps.accounts.team_views.send_member_invitation", side_effect=OSError):
             response = member_client.post(url, PAYLOAD, follow=True)
         assert "pas pu être envoyé" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_link_stops_working_once_the_address_is_corrected(client):
+    invited = User(email="faute@example.com", first_name="Ana", last_name="Ruiz", is_active=False)
+    invited.set_unusable_password()
+    invited.save()
+    old_link = _activation_url(invited)
+    assert "form" in client.get(old_link).context
+
+    invited.email = "correcte@example.com"
+    invited.save()
+    assert client.get(old_link).context["expired"]
+    assert "form" in client.get(_activation_url(invited)).context

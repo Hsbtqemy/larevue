@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block subject %}Votre adresse de connexion a changé{% endblock %}
+{% block body %}
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:600;color:#1f272b;">Votre adresse de connexion a changé</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1f272b;">Bonjour{% if name %} {{ name }}{% endif %},</p>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#1f272b;">
+  Votre compte Edito utilise maintenant l'adresse {{ new_email }}. Si vous n'avez pas fait ce changement,
+  écrivez tout de suite à {{ contact_email }}.
+</p>
+{% endblock %}

@@ -88,6 +88,11 @@ class TestAccessRequest:
         assert not AccessRequest.objects.exists()
         assert not mail.outbox
 
+    def test_each_visitor_has_their_own_limit(self, client, payload):
+        codes = [client.post(URL, payload, HTTP_X_REAL_IP="192.0.2.1").status_code for _ in range(6)]
+        assert codes == [302] * 5 + [429]
+        assert client.post(URL, payload, HTTP_X_REAL_IP="192.0.2.2").status_code == 302
+
     def test_hourly_limit(self, client, payload):
         AccessRequest.objects.bulk_create(
             [AccessRequest(name="x", email="x@example.com", project_name="x", message="x")

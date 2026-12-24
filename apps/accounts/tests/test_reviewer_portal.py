@@ -202,6 +202,21 @@ class TestDownload:
         client.force_login(reviewer)
         assert client.get(_download_url(sent_review)).status_code == status
 
+    def test_closed_review(self, client, reviewer, sent_review):
+        ReviewRequest.objects.filter(pk=sent_review.pk).update(locked_at=timezone.now())
+        client.force_login(reviewer)
+        assert client.get(_download_url(sent_review))["Location"] == DASHBOARD
+
+        reviewer.is_reviewer = False
+        reviewer.save()
+        client.force_login(reviewer)
+        assert client.get(_download_url(sent_review))["Location"] == reverse("accounts:mes_relectures")
+
+    def test_published_issue(self, client, reviewer, received_review):
+        Issue.objects.filter(pk=received_review.article.issue_id).update(state=Issue.State.PUBLISHED)
+        client.force_login(reviewer)
+        assert client.get(_download_url(received_review)).status_code == 302
+
     def test_deleted_article(self, client, reviewer, sent_review):
         sent_review.article.delete()
         client.force_login(reviewer)
@@ -264,3 +279,20 @@ class TestClosedReview:
             {"received_file": SimpleUploadedFile("avis.html", b"x"), "verdict": "favorable"},
         )
         assert response.context["form"].errors["received_file"]
+
+
+@pytest.mark.django_db
+def test_temporary_password_can_be_changed(client, reviewer):
+    reviewer.must_change_password = True
+    reviewer.save()
+    client.force_login(reviewer)
+    page = client.get(DASHBOARD, follow=True)
+    assert page.request["PATH_INFO"] == reverse("accounts:profile_password")
+
+    response = client.post(
+        reverse("accounts:profile_password"),
+        {"new_password": "Nouveau-mdp-42", "new_password_confirm": "Nouveau-mdp-42"},
+        follow=True,
+    )
+    assert response.request["PATH_INFO"] == DASHBOARD
+    assert "Votre mot de passe est modifié" in response.content.decode()

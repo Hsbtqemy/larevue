@@ -91,6 +91,15 @@ DATABASES = {
     }
 }
 
+# Partagé entre les processus du serveur : les limites d'essais y sont comptées.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
+}
+
 AUTH_USER_MODEL = "accounts.User"
 
 AUTHENTICATION_BACKENDS = [
@@ -110,6 +119,12 @@ ACCOUNT_ADAPTER = "apps.accounts.adapters.NoSignupAccountAdapter"
 # saisie sur le formulaire de reset (bots), d'où des bounces vers l'expéditeur.
 # Désactivé pour ne plus rien envoyer aux adresses sans compte.
 ACCOUNT_PREVENT_ENUMERATION = False
+# S'ajoutent aux limites d'allauth (connexion, mot de passe oublié).
+ACCOUNT_RATE_LIMITS = {
+    "access_request": "5/h/ip",
+    "email_change": "5/h/user",
+    "email_change_password": "5/5m/user",
+}
 LOGIN_REDIRECT_URL = "home"
 ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
 

@@ -1,3 +1,4 @@
+from allauth.account.decorators import secure_admin_login
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
@@ -18,6 +19,9 @@ class ServiceWorkerView(TemplateView):
         response["Service-Worker-Allowed"] = "/"
         return response
 
+
+# L'administration passe par la page de connexion d'Edito, qui limite les essais.
+admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("sw.js", ServiceWorkerView.as_view(), name="sw"),

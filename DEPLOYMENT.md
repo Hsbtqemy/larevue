@@ -47,8 +47,9 @@ réseau Infomaniak (Manager → VPS → Régler le Firewall). UFW seul ne suffit
 sudo adduser --disabled-password --gecos "" edito
 sudo usermod -aG www-data edito
 
-# Donner accès à nginx au répertoire home (traverse le socket)
-sudo chmod o+x /home/edito
+# Donner accès à nginx au répertoire home (traverse le socket), et à personne d'autre
+sudo chgrp www-data /home/edito
+sudo chmod 750 /home/edito
 ```
 
 ## Base de données
@@ -137,8 +138,9 @@ pip install -r requirements/production.txt
 # Créer les dossiers
 mkdir -p staticfiles media
 
-# Créer le .env (voir section Variables d'environnement)
+# Créer le .env (voir section Variables d'environnement), lisible par edito seulement
 nano .env
+chmod 600 .env
 
 # Exporter le settings module pour les commandes manage.py
 export DJANGO_SETTINGS_MODULE=config.settings.production
@@ -158,6 +160,23 @@ exit  # retour à ubuntu
 ```bash
 sudo mkdir -p /var/log/edito
 sudo chown edito:www-data /var/log/edito
+sudo chmod 750 /var/log/edito
+```
+
+Django limite la taille de `edito.log`. Pour les journaux de gunicorn, `/etc/logrotate.d/edito`
+garde six mois :
+
+```
+/var/log/edito/access.log /var/log/edito/error.log {
+    su edito www-data
+    weekly
+    rotate 26
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
 ```
 
 ## Configuration gunicorn (systemd)
@@ -266,14 +285,14 @@ sudo systemctl restart edito
 **Important** : ouvrir le port 443 dans le firewall réseau Infomaniak
 (Manager → VPS → Régler le Firewall) — distinct d'UFW.
 
-Le renouvellement automatique est configuré par certbot via un timer systemd :
+Le renouvellement automatique passe par un timer systemd. Sur le serveur actuel, certbot vient de snap :
 
 ```bash
 sudo certbot renew --dry-run   # tester le renouvellement
-sudo systemctl status certbot.timer
+systemctl list-timers snap.certbot.renew.timer
 ```
 
-Certificat actuel : `/etc/letsencrypt/live/edito-revue.fr/` — expire le 2026-07-26.
+Certificat actuel : `/etc/letsencrypt/live/edito-revue.fr/`. `sudo certbot certificates` donne sa date d'expiration.
 
 ## Commandes Django utiles (depuis ubuntu)
 
@@ -325,6 +344,30 @@ Les délais se règlent par revue, dans « Modifier la revue » → « Emails & 
 
 ```bash
 python manage.py send_reminders --dry-run
+```
+
+## Effacement des données supprimées
+
+Ce qu'on supprime dans Edito (revue, numéro, article, relecture) disparaît aussitôt de l'interface, mais reste
+30 jours sur le serveur. La commande `purge_deleted` efface ensuite, **sans retour possible** :
+
+- ce qui a été supprimé il y a plus de 30 jours, avec tout son contenu ;
+- les fichiers déposés il y a plus de 30 jours qu'aucune fiche ne cite, comme une ancienne version remplacée ;
+- les demandes d'accès de plus d'un an.
+
+Ces durées sont annoncées dans la page « Données personnelles » : modifier les deux ensemble.
+
+**Voir ce qui serait effacé, sans rien effacer** (`-v 2` ajoute la liste des fichiers) :
+
+```bash
+python manage.py purge_deleted --dry-run -v 2
+```
+
+**Configurer le cron** (à ajouter avec `sudo -u edito crontab -e`), après la sauvegarde de 2h30 :
+
+```
+# Effacement des données supprimées — tous les jours à 4h
+0 4 * * * cd /home/edito/edito && DJANGO_SETTINGS_MODULE=config.settings.production venv/bin/python manage.py purge_deleted >> /home/edito/logs/purge.log 2>&1
 ```
 
 ## Sauvegarde automatique (Backblaze B2)

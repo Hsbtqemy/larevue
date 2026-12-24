@@ -1,0 +1,8 @@
+{% extends "emails/base.txt" %}
+{% block body %}{% autoescape off %}
+Bonjour{% if name %} {{ name }}{% endif %},
+
+Votre compte Edito utilise maintenant l'adresse {{ new_email }}.
+
+Si vous n'avez pas fait ce changement, écrivez tout de suite à {{ contact_email }}.
+{% endautoescape %}{% endblock %}

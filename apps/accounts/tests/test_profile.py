@@ -137,9 +137,16 @@ class TestProfilePatchView:
         path = _confirm_path()
         assert mail.outbox[-1].to == ["nouveau@example.com"]
         assert client.get(path).context["new_email"] == "nouveau@example.com"
-        client.post(path)
+        old_email = user.email
+        assert client.post(path, {"password": "faux"}).context["error"] == "Mot de passe incorrect."
+        user.refresh_from_db()
+        assert user.email == old_email
+
+        client.post(path, {"password": "testpass123"})
         user.refresh_from_db()
         assert user.email == "nouveau@example.com"
+        assert mail.outbox[-1].to == [old_email]
+        assert "nouveau@example.com" in mail.outbox[-1].body
         assert client.post(path).context["new_email"] is None
 
     def test_email_link_only_works_for_the_account_that_asked(self, client, user):
@@ -165,8 +172,21 @@ class TestProfilePatchView:
         EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         client.force_login(user)
         _patch(client, "email", "nouveau@example.com")
-        client.post(_confirm_path())
+        client.post(_confirm_path(), {"password": "testpass123"})
         assert list(EmailAddress.objects.values_list("email", flat=True)) == ["nouveau@example.com"]
+
+    def test_email_requests_are_limited(self, client, user):
+        client.force_login(user)
+        codes = [_patch(client, "email", f"n{i}@example.com").status_code for i in range(6)]
+        assert codes == [200] * 5 + [429]
+
+    def test_password_attempts_are_limited_on_confirmation(self, client, user):
+        client.force_login(user)
+        _patch(client, "email", "nouveau@example.com")
+        path = _confirm_path()
+        for _ in range(5):
+            client.post(path, {"password": "faux"})
+        assert client.post(path, {"password": "testpass123"}).status_code == 429
 
     def test_email_failure_is_shown(self, client, user, monkeypatch):
         def fail(**kwargs):
@@ -249,7 +269,7 @@ class TestProfilePatchView:
         client.force_login(u)
         res = _patch(client, "email", "updated@example.com")
         assert res.status_code == 200
-        client.post(_confirm_path())
+        client.post(_confirm_path(), {"password": "pass"})
         u.refresh_from_db()
         assert u.email == "updated@example.com"
 
@@ -347,5 +367,13 @@ class TestProfilePasswordView:
         client.force_login(user)
         res = _change_password(client, "", "newpass456", "newpass456")
         assert res.status_code == 200
+        user.refresh_from_db()
+        assert user.check_password("testpass123")
+
+    @pytest.mark.parametrize("weak", ["12345678", "password", "test@example"])
+    def test_weak_password_is_refused(self, client, user, weak):
+        client.force_login(user)
+        res = _change_password(client, "testpass123", weak, weak)
+        assert res.context["pw_form"].errors["new_password"]
         user.refresh_from_db()
         assert user.check_password("testpass123")

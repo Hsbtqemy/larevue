@@ -142,6 +142,24 @@ def send_email_change(*, to: str, name: str, confirm_url: str) -> None:
     )
 
 
+def send_email_changed(*, to: str, name: str, new_email: str) -> None:
+    """Prévient l'ancienne adresse. Le changement est déjà fait : un échec ne l'annule pas."""
+    try:
+        send_template_email(
+            to=to,
+            subject="Votre adresse de connexion a changé — Edito",
+            template_base="email_changed",
+            context={
+                "journal_name": "Edito",
+                "name": name,
+                "new_email": new_email,
+                "contact_email": settings.SITE_CONTACT_EMAIL,
+            },
+        )
+    except Exception:
+        logger.exception("send_email_changed failed for %s", to)
+
+
 def send_review_assigned(review) -> bool:
     """Envoie la demande de relecture et indique si l'e-mail est bien parti."""
     reviewer = review.reviewer
