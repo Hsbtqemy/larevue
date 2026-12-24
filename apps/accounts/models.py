@@ -31,6 +31,11 @@ class User(AbstractUser):
         verbose_name = "Utilisateur·ice"
         verbose_name_plural = "Utilisateur·ices"
 
+    @property
+    def is_pending(self) -> bool:
+        """Invité, mais n'a pas encore choisi son mot de passe."""
+        return not self.is_active and not self.has_usable_password()
+
     def __str__(self):
         full = self.get_full_name()
         return f"{full} <{self.email}>" if full else self.email

@@ -123,6 +123,7 @@ ACCOUNT_PREVENT_ENUMERATION = False
 ACCOUNT_RATE_LIMITS = {
     "access_request": "5/h/ip",
     "email_change": "5/h/user",
+    "invitation_renewal": "3/h/user",
     "email_change_password": "5/5m/user",
 }
 LOGIN_REDIRECT_URL = "home"
@@ -156,3 +157,6 @@ SITE_CONTACT_EMAIL = config("SITE_CONTACT_EMAIL", default="edito.info@edito-revu
 
 # Destinataire des demandes d'accès, indépendant de l'adresse d'envoi du site.
 ACCESS_REQUEST_EMAIL = config("ACCESS_REQUEST_EMAIL", default=SITE_CONTACT_EMAIL)
+
+# Destinataire des alertes : erreurs du site et tâches de nuit en échec.
+ALERT_EMAIL = config("ALERT_EMAIL", default=SITE_CONTACT_EMAIL)

@@ -327,6 +327,22 @@ sudo tail -f /var/log/nginx/error.log      # erreurs nginx
 sudo journalctl -u edito -f                # journal systemd
 ```
 
+## Alertes par e-mail
+
+Edito écrit à `ALERT_EMAIL` (dans `.env` ; par défaut, l'adresse de contact du site) :
+
+- quand une page tombe en erreur, au plus une fois par heure pour la même erreur ;
+- quand une tâche planifiée échoue. Pour cela, le cron la lance avec `scripts/serveur/edito-tache.sh`, qui garde
+  aussi sa sortie dans un journal.
+
+Aucune alerte ne part si le serveur est éteint, si cron est arrêté ou si l'envoi d'e-mails est lui-même en panne.
+
+**Essayer l'alerte** (un e-mail doit arriver) :
+
+```bash
+sudo -u edito /home/edito/edito/scripts/serveur/edito-tache.sh "Essai" /home/edito/logs/essai.log false
+```
+
 ## Rappels automatiques relecteurs
 
 La commande `send_reminders` envoie un rappel email aux relecteurs dont la deadline approche et qui n'ont pas encore déposé leur relecture. Chaque relecture reçoit un ou deux rappels automatiques, selon le réglage de la revue. Un envoi manqué ou en échec est retenté au passage suivant, jusqu'à la deadline.
@@ -337,7 +353,7 @@ Les délais se règlent par revue, dans « Modifier la revue » → « Emails & 
 
 ```
 # Rappels relecteurs — tous les jours à 8h
-0 8 * * * cd /home/edito/edito && DJANGO_SETTINGS_MODULE=config.settings.production venv/bin/python manage.py send_reminders >> /home/edito/reminders.log 2>&1
+0 8 * * * /home/edito/edito/scripts/serveur/edito-tache.sh "Rappels" /home/edito/logs/reminders.log venv/bin/python manage.py send_reminders
 ```
 
 **Tester sans envoyer :**
@@ -368,12 +384,17 @@ python manage.py purge_deleted --dry-run -v 2
 
 ```
 # Effacement des données supprimées — tous les jours à 4h
-0 4 * * * cd /home/edito/edito && DJANGO_SETTINGS_MODULE=config.settings.production venv/bin/python manage.py purge_deleted >> /home/edito/logs/purge.log 2>&1
+0 4 * * * /home/edito/edito/scripts/serveur/edito-tache.sh "Effacement" /home/edito/logs/purge.log venv/bin/python manage.py purge_deleted
 ```
 
 ## Sauvegarde automatique (Backblaze B2)
 
-Backup quotidien à 2h30 via cron, configuré sur l'utilisateur `edito`.
+Backup quotidien à 2h30 via cron, configuré sur l'utilisateur `edito`. `-o pipefail` fait échouer la tâche si
+l'export de la base échoue, même avec un script de sauvegarde qui ne le prévoit pas :
+
+```
+30 2 * * * /home/edito/edito/scripts/serveur/edito-tache.sh "Sauvegarde" /home/edito/backups/backup.log bash -o pipefail /home/edito/scripts/backup.sh
+```
 
 **Composants :**
 - rclone configuré avec le remote `b2-edito` → bucket `edito-backups-828`
@@ -421,80 +442,114 @@ sudo python3 -I edito-secrets.py retour cle|base|mail   # remet la valeur d'avan
 sudo python3 -I edito-secrets.py fin    # efface la copie des anciens secrets
 ```
 
-## Restauration depuis Backblaze B2
+## Restaurer une sauvegarde
 
-### Étape 1 — Lister et télécharger les sauvegardes
+La sauvegarde est chargée dans une base à part, puis échangée avec celle du site. L'ancienne base et les anciens
+fichiers restent en place jusqu'à l'étape 5 : on peut revenir en arrière. **Ne jamais importer une sauvegarde dans
+une base qui contient déjà Edito** : rien n'est remis, et `psql` ne signale pas l'échec à la fin.
+
+Lancer les étapes dans le même terminal, depuis `ubuntu`. S'arrêter si le résultat attendu ne s'affiche pas.
+
+### Étape 1 — Récupérer la sauvegarde
+
+```bash
+umask 077
+set -o pipefail
+mkdir -p ~/restauration && cd ~/restauration
+D=YYYYMMDD_HHMMSS   # la date de la sauvegarde voulue, d'après l'une des listes ci-dessous
+```
+
+Copie du serveur (7 derniers jours) :
+
+```bash
+sudo ls /home/edito/backups
+sudo cat /home/edito/backups/edito_db_$D.sql.gz > base.sql.gz
+sudo cat /home/edito/backups/edito_files_$D.tar.gz > fichiers.tar.gz
+```
+
+Ou copie de Backblaze (90 jours) :
 
 ```bash
 sudo -u edito rclone ls b2-edito:edito-backups-828
-
-# Télécharger les fichiers voulus (remplacer YYYYMMDD_HHMMSS)
-sudo -u edito rclone cat b2-edito:edito-backups-828/edito_db_YYYYMMDD_HHMMSS.sql.gz.age > edito_db.age
-sudo -u edito rclone cat b2-edito:edito-backups-828/edito_files_YYYYMMDD_HHMMSS.tar.gz.age > edito_files.age
-
-# Déchiffrer avec la clé privée (demande la phrase secrète ; sudo apt install age si besoin)
-age -d -i edito-cle.age edito_db.age > /tmp/edito_db_YYYYMMDD_HHMMSS.sql.gz
-age -d -i edito-cle.age edito_files.age > /tmp/edito_files_YYYYMMDD_HHMMSS.tar.gz
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_db_$D.sql.gz > base.sql.gz
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_files_$D.tar.gz > fichiers.tar.gz
 ```
 
-Les sauvegardes antérieures au chiffrement n'ont pas l'extension `.age` et se téléchargent directement dans `/tmp`.
-Effacer les copies de `/tmp` une fois la restauration vérifiée.
-
-### Étape 2 — Restaurer la base de données
+Si les fichiers de Backblaze finissent par `.age`, ils sont chiffrés. Copier `edito-cle.age` dans
+`~/restauration`, puis (la phrase secrète est demandée deux fois) :
 
 ```bash
-# Arrêter l'app pour éviter les écritures concurrentes
-sudo systemctl stop edito
-
-# Décompresser et importer
-gunzip /tmp/edito_db_YYYYMMDD_HHMMSS.sql.gz
-sudo -u postgres psql -d edito_prod -f /tmp/edito_db_YYYYMMDD_HHMMSS.sql
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_db_$D.sql.gz.age > base.age
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_files_$D.tar.gz.age > fichiers.age
+age -d -i edito-cle.age base.age > base.sql.gz
+age -d -i edito-cle.age fichiers.age > fichiers.tar.gz
 ```
 
-### Étape 3 — Restaurer les fichiers uploadés
+Vérifier que les deux fichiers sont entiers :
 
 ```bash
-# Sauvegarder le media actuel
-sudo mv /home/edito/edito/media /home/edito/edito/media.bak
-
-# Extraire l'archive
-sudo -u edito tar xzf /tmp/edito_files_YYYYMMDD_HHMMSS.tar.gz -C /home/edito/edito/
+gunzip -c base.sql.gz | tail -n 10 | grep "dump complete" && gzip -t fichiers.tar.gz && echo "SAUVEGARDE ENTIÈRE"
 ```
 
-### Étape 4 — Redémarrer et vérifier
+### Étape 2 — Charger la base à part
+
+Le site continue de fonctionner. Sur un serveur neuf, faire d'abord les sections « Base de données » et
+« Setup initial ».
 
 ```bash
+sudo -u postgres createdb -O edito_user edito_restauree && \
+gunzip -c base.sql.gz | sudo -u postgres psql -q -v ON_ERROR_STOP=1 --single-transaction -d edito_restauree > /dev/null && \
+echo "BASE CHARGÉE"
+```
+
+En cas d'erreur, le site n'a pas changé : `sudo -u postgres dropdb edito_restauree`, puis recommencer.
+Comparer ensuite le contenu avec celui du site :
+
+```bash
+for base in edito_prod edito_restauree; do
+  sudo -u postgres psql -At -d $base -c "select '$base : ' || (select count(*) from accounts_user) || ' comptes, ' || (select count(*) from issues_issue) || ' numéros, ' || (select count(*) from articles_article) || ' articles'"
+done
+```
+
+### Étape 3 — Échanger les bases et les fichiers
+
+Le site est coupé pendant cette étape. Ce qui a été saisi depuis la sauvegarde disparaît du site.
+
+```bash
+sudo systemctl stop edito && \
+sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE edito_prod RENAME TO edito_avant" \
+  -c "ALTER DATABASE edito_restauree RENAME TO edito_prod" && \
+sudo mv /home/edito/edito/media /home/edito/edito/media.avant && \
+sudo -u edito tar xzpf - -C /home/edito/edito < fichiers.tar.gz && \
+sudo -u edito bash -c "cd /home/edito/edito && source venv/bin/activate && DJANGO_SETTINGS_MODULE=config.settings.production python manage.py migrate" && \
+sudo systemctl start edito && echo "SITE RESTAURÉ"
+```
+
+### Étape 4 — Vérifier
+
+Ouvrir https://edito-revue.fr, se connecter, ouvrir un numéro récent et télécharger un article.
+
+Pour revenir à l'état d'avant la restauration :
+
+```bash
+sudo systemctl stop edito && \
+sudo -u postgres psql -v ON_ERROR_STOP=1 --single-transaction \
+  -c "ALTER DATABASE edito_prod RENAME TO edito_restauree" \
+  -c "ALTER DATABASE edito_avant RENAME TO edito_prod" && \
+sudo mv /home/edito/edito/media /home/edito/edito/media.restaure && \
+sudo mv /home/edito/edito/media.avant /home/edito/edito/media && \
 sudo systemctl start edito
-sudo systemctl status edito
 ```
 
-Tester que l'app répond sur https://edito-revue.fr et que les données sont bien là.
+### Étape 5 — Faire le ménage
 
-> **Note sur les erreurs `ALTER TABLE … OWNER TO edito_user`** : ces lignes
-> échouent si le rôle `edito_user` n'existe pas encore (ex. restauration sur
-> une machine fraîche). Elles sont non bloquantes — les données sont importées
-> normalement. Relancer les `CREATE USER` / `GRANT` de la section "Base de
-> données" si nécessaire, puis vérifier que les sequences et FK sont intactes.
+Une fois sûr du résultat. **Après cela, le retour en arrière n'est plus possible.**
 
----
+```bash
+sudo -u postgres dropdb edito_avant
+sudo rm -rf /home/edito/edito/media.avant ~/restauration
+```
 
-## Test de restauration — 2026-04-28
-
-Test complet réalisé en local (macOS, PostgreSQL 17 Homebrew) à partir du
-backup du 28 avril 2026 (`edito_db_20260428_023002.sql.gz` +
-`edito_files_20260428_023002.tar.gz`).
-
-**Résultats :**
-
-| Vérification | Résultat |
-|---|---|
-| 23 tables créées | ✓ |
-| 4 utilisateurs, 2 revues, 4 membres | ✓ |
-| 3 numéros, 3 articles | ✓ |
-| 1 document (issue_documents) | ✓ |
-| Fichier media extrait et cohérent avec la DB | ✓ |
-| Séquences (`setval`) restaurées | ✓ |
-| Erreurs `ALTER OWNER TO edito_user` | non bloquant (rôle absent en local) |
-
-**Conclusion** : les backups B2 sont restaurables et intègres. Procédure
-validée — aucune modification de la procédure nécessaire.
+Procédure essayée le 24 décembre 2026 sur une copie locale (PostgreSQL 16) : restauration, retour en arrière,
+ménage et sauvegarde chiffrée. Backblaze et l'arrêt du service y étaient simulés. **Elle reste à essayer sur le serveur.**

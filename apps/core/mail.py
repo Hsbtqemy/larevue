@@ -7,6 +7,8 @@ from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from apps.accounts.tokens import make_invitation_token
+
 logger = logging.getLogger(__name__)
 
 
@@ -123,6 +125,19 @@ def _reviewer_url(reviewer) -> str:
     return reviewer_dashboard_url()
 
 
+def _reviewer_access(reviewer) -> dict:
+    """Le lien de l'e-mail. Sans compte ouvert, il mène au choix du mot de passe.
+
+    Ce lien ouvre le compte : il ne va que dans l'e-mail, jamais à l'écran de la rédaction."""
+    reviewer.ensure_account()
+    if not reviewer.needs_activation:
+        return {"dashboard_url": _reviewer_url(reviewer)}
+    path = reverse(
+        "accounts:reviewer_activate", kwargs={"token": make_invitation_token(reviewer.user)}
+    )
+    return {"dashboard_url": settings.SITE_URL + path, "needs_activation": True}
+
+
 def _article_url(review) -> str:
     article = review.article
     issue = article.issue
@@ -166,6 +181,7 @@ def send_review_assigned(review) -> bool:
     if not reviewer or not reviewer.email:
         return False
     journal = review.article.issue.journal
+    access = _reviewer_access(reviewer)
     try:
         send_template_email(
             to=reviewer.email,
@@ -176,7 +192,7 @@ def send_review_assigned(review) -> bool:
                 "journal_name": journal.name,
                 "article_title": review.article.title,
                 "deadline": review.deadline.strftime("%d/%m/%Y"),
-                "dashboard_url": _reviewer_url(reviewer),
+                **access,
             },
             journal=journal,
         )
@@ -238,7 +254,7 @@ def send_review_reminder(review, *, subject="", message="") -> bool:
     if not reviewer or not reviewer.email:
         return False
     mail = review_reminder_mail(review)
-    mail["context"]["message"] = message
+    mail["context"] |= {"message": message, **_reviewer_access(reviewer)}
     if subject:
         mail["subject"] = subject
     try:

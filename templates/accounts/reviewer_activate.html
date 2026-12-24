@@ -5,7 +5,18 @@
 {% block content %}
 {% if expired %}
 <h1>Lien expiré</h1>
+{% if renewed %}
+<p role="status">Un nouveau lien vient de partir à l'adresse où vous avez reçu le premier. Il est valable sept jours.</p>
+{% elif can_renew %}
+<p>Ce lien n'est plus valable : il dure sept jours.</p>
+{% if error %}<div class="form-msg err" role="alert">{{ error }}</div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <button type="submit" name="renew" value="1" class="btn primary lg">Recevoir un nouveau lien</button>
+</form>
+{% else %}
 <p>Ce lien n'est plus valable : il dure sept jours. Demandez à la rédaction de vous renvoyer une invitation.</p>
+{% endif %}
 <p class="login-links"><a href="{% url 'account_login' %}">J'ai déjà un mot de passe</a></p>
 {% else %}
 <h1>Activer mon compte</h1>

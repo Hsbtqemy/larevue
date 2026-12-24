@@ -22,4 +22,9 @@
 </p>
 {% endif %}
 {% include "emails/_cta_button.html" with cta_url=dashboard_url cta_label="Déposer ma relecture →" %}
+{% if needs_activation %}
+<p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:#55616a;">
+  Vous choisirez d'abord votre mot de passe. Ce lien est valable 7 jours ; ensuite, il permet d'en recevoir un nouveau.
+</p>
+{% endif %}
 {% endblock %}

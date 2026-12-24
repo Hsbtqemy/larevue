@@ -365,8 +365,6 @@ class IssueImageUploadView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, 
         if guard:
             return guard
 
-        if issue.cover_image:
-            issue.cover_image.delete(save=False)
         issue.cover_image = None
         issue.save(update_fields=["cover_image"])
         return JsonResponse({"ok": True})
@@ -480,11 +478,10 @@ class IssueFinalPdfView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Vie
             messages.error(request, " ".join(form.errors["final_pdf"]))
             return _detail_redirect(request, issue_id)
 
+        # L'ancien fichier reste 30 jours sur le disque : purge_deleted l'effacera.
         old = issue.final_pdf.name
         issue.final_pdf = form.cleaned_data["final_pdf"]
         issue.save(update_fields=["final_pdf"])
-        if old:
-            issue.final_pdf.storage.delete(old)
 
         verb = "remplacé" if old else "déposé"
         create_audit_note(issue=issue, author=request.user, message=f"{actor_name(request.user)} a {verb} le PDF final")
@@ -499,7 +496,7 @@ class IssueFinalPdfDeleteView(JournalOwnedObjectMixin, JournalMemberRequiredMixi
     def post(self, request, issue_id, **kwargs):
         issue = self.get_object_or_404()
         if issue.final_pdf and issue.state in _FINAL_PDF_STATES:
-            issue.final_pdf.delete(save=False)
+            issue.final_pdf = None
             issue.save(update_fields=["final_pdf"])
             create_audit_note(issue=issue, author=request.user, message=f"{actor_name(request.user)} a supprimé le PDF final")
             messages.success(request, "Le PDF final est supprimé.")

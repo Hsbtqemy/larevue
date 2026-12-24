@@ -130,7 +130,18 @@ class Article(BaseModel):
             locked_at=timezone.now()
         )
 
-    @transition(field=state, source=State.IN_REVIEW, target=State.REVIEWS_RECEIVED)
+    def _has_review_to_read(self):
+        """L'envoi aux relecteurs ne passe pas l'article en relecture : un avis reçu suffit."""
+        return self.state == self.State.IN_REVIEW or any(
+            r.state == "received" and r.locked_at is None for r in self.review_requests.all()
+        )
+
+    @transition(
+        field=state,
+        source=[State.RECEIVED, State.IN_REVIEW],
+        target=State.REVIEWS_RECEIVED,
+        conditions=[_has_review_to_read],
+    )
     def mark_reviews_received(self):
         self._close_awaited_reviews()
 

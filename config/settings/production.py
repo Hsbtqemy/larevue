@@ -65,10 +65,20 @@ LOGGING = {
             "formatter": "verbose",
             "delay": True,
         },
+        "alert": {
+            "level": "ERROR",
+            "class": "apps.core.alerts.AlertHandler",
+        },
     },
     "loggers": {
         "django": {
             "handlers": ["file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        # Seulement les pages en erreur : les robots déclenchent les autres alertes de Django.
+        "django.request": {
+            "handlers": ["file", "alert"],
             "level": "INFO",
             "propagate": False,
         },

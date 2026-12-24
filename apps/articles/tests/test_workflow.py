@@ -1,7 +1,10 @@
 import pytest
+from django.core.files.base import ContentFile
+from django.utils import timezone
 from django_fsm import TransitionNotAllowed
 
-from apps.articles.models import Article
+from apps.articles.models import Article, ArticleVersion
+from apps.reviews.models import ReviewRequest
 
 
 @pytest.mark.django_db
@@ -32,6 +35,20 @@ class TestArticleWorkflow:
 
     def test_mark_reviews_received(self, received_article):
         received_article.send_to_review()
+        received_article.mark_reviews_received()
+        assert received_article.state == Article.State.REVIEWS_RECEIVED
+
+    def test_reviews_can_be_closed_without_send_to_review(self, received_article, contact):
+        """Les relecteurs s'ajoutent sans « Envoyer en relecture »."""
+        with pytest.raises(TransitionNotAllowed):
+            received_article.mark_reviews_received()
+        version = ArticleVersion.objects.create(
+            article=received_article, file=ContentFile(b"x", name="v1.pdf")
+        )
+        ReviewRequest.objects.create(
+            article=received_article, article_version=version, reviewer=contact,
+            reviewer_name_snapshot="x", deadline=timezone.localdate(), state="received",
+        )
         received_article.mark_reviews_received()
         assert received_article.state == Article.State.REVIEWS_RECEIVED
 
