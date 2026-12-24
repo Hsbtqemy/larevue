@@ -12,9 +12,6 @@ class ReviewRequest(BaseModel):
         RECEIVED = "received", "Reçue"
         DECLINED = "declined", "Refusée"
 
-    # Posé par apps.reviews.visibility pour la personne connectée, jamais enregistré.
-    is_hidden = False
-
     ACTIVE_STATES = {State.ASSIGNED, State.SENT}
     DUE_SOON_DAYS = 7
 

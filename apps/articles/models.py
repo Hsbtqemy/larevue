@@ -59,9 +59,6 @@ class Article(BaseModel):
         default=Type.ARTICLE,
         verbose_name="Type",
     )
-    # Les avis sont cachés à la personne connectée (apps.reviews.visibility), jamais enregistré.
-    reviews_hidden = False
-
     abstract = models.TextField(blank=True, verbose_name="Résumé")
     section = models.ForeignKey(
         "issues.Section",

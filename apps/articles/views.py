@@ -45,12 +45,6 @@ from apps.core.views import (
 )
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
-from apps.reviews.visibility import (
-    articles_with_hidden_reviews,
-    is_hidden_from,
-    mark_hidden_reviews,
-    without_verdict,
-)
 
 User = get_user_model()
 
@@ -324,15 +318,7 @@ class ArticleDetailView(JournalMemberRequiredMixin, DetailView):
         declined_reviews = [r for r in review_requests if r.state == ReviewRequest.State.DECLINED]
         reviews_received_count = len(received_reviews)
 
-        hidden_articles = articles_with_hidden_reviews(self.request.user, journal)
-        article.reviews_hidden = article.pk in hidden_articles
-        mark_hidden_reviews(review_requests, self.request.user, hidden_articles)
-
         internal_notes = list(article.internal_notes.all())
-        if article.reviews_hidden:
-            for note in internal_notes:
-                if note.is_automatic:
-                    note.content = without_verdict(note.content)
 
         author_search_url = (
             reverse("contacts:search", kwargs={"slug": journal.slug}) + "?role=author"
@@ -851,7 +837,6 @@ class ReviewRequestReceiveView(_ReviewRequestMixin, JournalMemberRequiredMixin, 
             message=f"Relecture de {review.reviewer_name_snapshot} reçue — verdict : {verdict_label}",
         )
 
-        is_hidden_from(review, request.user, request.journal)
         received_html = render_to_string("articles/_review_item_received.html", _review_card_ctx(review, request, is_archived=is_archived), request=request)
         oob_received = (
             f'<div hx-swap-oob="afterbegin:#reviews-received-list">{received_html}</div>'
@@ -884,8 +869,6 @@ class ReviewRequestFileDownloadView(_ReviewRequestMixin, JournalMemberRequiredMi
 
         if not review.received_file:
             raise Http404
-        if is_hidden_from(review, request.user, request.journal):
-            raise PermissionDenied
 
         return file_response(review.received_file)
 
@@ -1025,10 +1008,6 @@ class ReviewRequestPatchView(_ReviewRequestMixin, JournalOwnedPatchView):
     FULL_CLEAN_EXCLUDE = []
 
     def check_editable(self, obj):
-        if obj.state == ReviewRequest.State.RECEIVED and is_hidden_from(
-            obj, self.request.user, self.request.journal
-        ):
-            raise PermissionDenied
         return self._check_archived(obj.article)
 
     def get_allowed_fields(self, obj):
