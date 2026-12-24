@@ -5,11 +5,13 @@
 <div class="review-item" id="review-received-{{ review.pk }}">
   <div class="line">
     <strong class="line-name">{% if review.reviewer %}<a href="{% url 'contacts:detail' slug=journal.slug pk=review.reviewer_id %}">{{ review.reviewer_name_snapshot }}</a>{% else %}{{ review.reviewer_name_snapshot }}{% endif %}</strong>
-    <span class="line-text">{% verdict_badge review.verdict %} <span class="muted">reçu le {{ review.received_at|date_tiny }}, sur la V{{ review.article_version.version_number }}</span></span>
-    {% if review.received_file %}<span class="line-actions"><a href="{{ review_dl_url }}" class="link" download>Fichier annoté</a></span>{% endif %}
+    <span class="line-text">{% if not review.is_hidden %}{% verdict_badge review.verdict %} {% endif %}<span class="muted">reçu le {{ review.received_at|date_tiny }}, sur la V{{ review.article_version.version_number }}</span></span>
+    {% if review.received_file and not review.is_hidden %}<span class="line-actions"><a href="{{ review_dl_url }}" class="link" download>Fichier annoté</a></span>{% endif %}
   </div>
+  {% if not review.is_hidden %}
   {% if review.reviewer_comment %}<p class="review-comment">{{ review.reviewer_comment }}</p>{% endif %}
   {% if not is_archived %}
   <div class="review-note">{% inline_editable "internal_notes" review review_patch_url input_type="textarea" placeholder="Ajouter une note sur cet avis" %}</div>
   {% elif review.internal_notes %}<div class="review-note">{{ review.internal_notes }}</div>{% endif %}
+  {% endif %}
 </div>

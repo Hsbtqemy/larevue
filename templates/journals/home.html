@@ -28,9 +28,12 @@
     <aside class="todo{% if issue_count == 1 %} is-single{% endif %}" aria-labelledby="todo-title">
       <div class="todo-in">
         <h2 id="todo-title">À faire{% if task_count %} <span class="split-count">{{ task_count }}</span>{% endif %}</h2>
+        {% if my_reviews %}
+        <ul class="tasks">{% for review in my_reviews %}{% include "journals/_my_review_task.html" %}{% endfor %}</ul>
+        {% endif %}
         {% if tasks %}
         <ul class="tasks">{% for task in tasks %}{% include "journals/_task.html" with issue=task.issue is_first=forloop.first %}{% endfor %}</ul>
-        {% else %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
+        {% elif not my_reviews %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
         {% if more_tasks %}
         <details>
           <summary class="link">{{ more_tasks|length }} autre{{ more_tasks|length|pluralize }}</summary>

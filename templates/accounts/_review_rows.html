@@ -15,9 +15,9 @@
       {% if r.state == r.State.SENT and r.is_open %}
       <a href="{% url 'accounts:reviewer_article_download' pk=r.pk %}" download>Télécharger l'article</a>
       <a class="btn primary" href="{% url 'accounts:reviewer_review_submit' pk=r.pk %}">Déposer ma relecture</a>
-      {% elif r.can_be_replaced %}
-      <a href="{% url 'accounts:reviewer_review_submit' pk=r.pk %}">Modifier</a>
       {% endif %}
+      {% if r.received_file %}<a href="{% url 'accounts:reviewer_own_file' pk=r.pk %}" download>Mon fichier</a>{% endif %}
+      {% if r.can_be_replaced %}<a href="{% url 'accounts:reviewer_review_submit' pk=r.pk %}">Modifier</a>{% endif %}
     </span>
   </li>
   {% endfor %}

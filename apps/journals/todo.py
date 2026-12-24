@@ -91,7 +91,9 @@ def _prepare(issue, today):
     issue.tally = issue_tally(articles)
 
 
-def build_home(journal) -> dict:
+def build_home(journal, my_reviews=(), hidden_articles=()) -> dict:
+    """Pour la personne connectée : `my_reviews`, les relectures qu'elle doit rendre elle-même,
+    et `hidden_articles`, les articles dont elle ne voit pas les avis."""
     today = timezone.localdate()
     issues = list(
         journal.issues.filter(state__in=Issue.ACTIVE_STATES)
@@ -104,6 +106,8 @@ def build_home(journal) -> dict:
     for issue in issues:
         _prepare(issue, today)
         articles = list(issue.articles.all())
+        for article in articles:
+            article.reviews_hidden = article.pk in hidden_articles
         setup.extend(setup_tasks(issue, articles, journal.slug))
         if step := next_step_task(issue, articles, journal.slug, today):
             tasks.append(step)
@@ -115,6 +119,10 @@ def build_home(journal) -> dict:
     if not running:
         running, projects = projects, []
 
+    # Une relecture à rendre soi-même n'est pas à relancer.
+    mine = {review.pk for review in my_reviews}
+    tasks = [t for t in tasks if not (t.review and t.review.pk in mine)]
+
     # Les retards d'abord, puis les numéros à compléter, puis le reste.
     late = sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late)
     tasks = late + setup + [t for t in tasks if not t.days_late]
@@ -122,7 +130,8 @@ def build_home(journal) -> dict:
         "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
-        "task_count": len(tasks),
+        "task_count": len(tasks) + len(mine),
+        "my_reviews": my_reviews,
         # Un numéro peut dépasser sa date sans qu'aucune action ne soit en retard.
         "late_count": len(late) or sum(1 for i in issues if i.days_late),
         "tasks": tasks[:VISIBLE_TASKS],

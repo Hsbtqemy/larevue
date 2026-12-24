@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.accounts.views import reviews_to_do
 from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.display import DEADLINE_LABELS, DEADLINE_TYPES
 from apps.core.mixins import JournalMemberRequiredMixin
@@ -22,6 +23,7 @@ from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, 
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
 from apps.journals.models import Journal, JournalDocument, Membership
 from apps.journals.todo import build_home
+from apps.reviews.visibility import articles_with_hidden_reviews
 from apps.public.views import landing
 from apps.reviews.models import ReviewRequest
 
@@ -163,7 +165,14 @@ class JournalDashboardView(JournalMemberRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         journal = self.request.journal
-        ctx.update({"journal": journal, **build_home(journal)})
+        ctx.update({
+            "journal": journal,
+            **build_home(
+                journal,
+                reviews_to_do(self.request.user, journal),
+                articles_with_hidden_reviews(self.request.user, journal),
+            ),
+        })
         if not ctx["running_issues"]:
             ctx.update({
                 "has_past_issues": journal.issues.exists(),

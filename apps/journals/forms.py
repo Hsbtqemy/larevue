@@ -12,10 +12,12 @@ class JournalEditForm(forms.ModelForm):
             "directors", "publisher", "issn_print", "issn_online",
             "periodicity", "founded_year", "website",
             "email_sender_name", "email_intro",
+            "reviewer_guidelines",
             "auto_reminder_days", "second_reminder_days",
         ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
+            "reviewer_guidelines": forms.Textarea(attrs={"rows": 6}),
             "email_intro": forms.Textarea(attrs={"rows": 3}),
         }
 

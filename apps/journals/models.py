@@ -79,6 +79,11 @@ class Journal(BaseModel):
         verbose_name="Introduction email",
         help_text="Paragraphe personnalisé inséré en tête de chaque email envoyé aux relecteurs.",
     )
+    reviewer_guidelines = models.TextField(
+        blank=True,
+        verbose_name="Consignes de relecture",
+        help_text="Affichées au relecteur sur la page où il dépose sa relecture.",
+    )
     auto_reminder_days = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
@@ -219,3 +224,10 @@ class Membership(TimestampedModel):
 
     def __str__(self):
         return f"{self.user} — {self.journal}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Un membre n'est pas limité au portail des relecteurs ; il garde ses relectures.
+        if self.user.is_reviewer:
+            self.user.is_reviewer = False
+            self.user.save(update_fields=["is_reviewer"])

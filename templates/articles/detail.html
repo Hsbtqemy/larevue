@@ -47,6 +47,7 @@
       <div class="article-main">
         <section id="relectures" aria-labelledby="reviews-title">
           <h2 id="reviews-title">Relectures</h2>
+          {% if article.reviews_hidden %}<p class="muted">Vous relisez cet article : les avis des autres vous sont cachés.</p>{% endif %}
           <div class="review-list">
             <div id="reviews-active-list">{% for review in active_reviews %}{% include "articles/_review_item_expected.html" %}{% endfor %}</div>
             <div id="reviews-received-list">{% for review in received_reviews %}{% include "articles/_review_item_received.html" %}{% endfor %}</div>

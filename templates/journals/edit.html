@@ -134,6 +134,17 @@
       </section>
       {% endif %}
 
+      {# ===== Relecture ===== #}
+      <section>
+          <h2>Relecture</h2>
+          <div class="field">
+            <label for="id_reviewer_guidelines">Consignes aux relecteurs, facultatif</label>
+            <textarea id="id_reviewer_guidelines" name="reviewer_guidelines" class="text-input" rows="6" aria-describedby="guidelines-hint">{{ form.reviewer_guidelines.value|default:'' }}</textarea>
+            <div class="field-hint" id="guidelines-hint">Affichées sur la page où le relecteur dépose sa relecture. Elles ne figurent pas dans les e-mails.</div>
+            {% if form.reviewer_guidelines.errors %}<div class="form-msg err">{{ form.reviewer_guidelines.errors|join:" " }}</div>{% endif %}
+          </div>
+      </section>
+
       {# ===== Emails & relances ===== #}
       <section id="emails">
           <h2>E-mails et relances</h2>

@@ -45,6 +45,7 @@ from apps.issues.progress import (
 )
 from apps.journals.models import Journal
 from apps.reviews.models import ReviewRequest
+from apps.reviews.visibility import articles_with_hidden_reviews, mark_hidden_reviews
 
 
 def _check_has_articles(issue):
@@ -226,7 +227,9 @@ class IssueDetailView(JournalOwnedObjectMixin, JournalMemberRequiredMixin, Templ
 
         today = timezone.localdate()
         articles = list(articles_with_reviews().filter(issue=issue))
+        hidden = articles_with_hidden_reviews(self.request.user, journal)
         for article in articles:
+            article.reviews_hidden = article.pk in hidden
             article.outlook = article_outlook(article, issue, today)
             article.overdue = article_overdue(article, issue, today)
             article.icon = article_icon(article)
@@ -585,6 +588,8 @@ def _build_report_context(request, issue, options):
         .prefetch_related(*prefetch)
         .order_by("order", "created_at")
     )
+    hidden = articles_with_hidden_reviews(request.user, request.journal)
+    mark_hidden_reviews([r for a in articles for r in a.review_requests.all()], request.user, hidden)
     for a in articles:
         rrs = list(a.review_requests.all())
         a.reviews = rrs
