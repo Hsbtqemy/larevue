@@ -352,7 +352,8 @@ Ce qu'on supprime dans Edito (revue, numéro, article, relecture) disparaît aus
 30 jours sur le serveur. La commande `purge_deleted` efface ensuite, **sans retour possible** :
 
 - ce qui a été supprimé il y a plus de 30 jours, avec tout son contenu ;
-- les fichiers déposés il y a plus de 30 jours qu'aucune fiche ne cite, comme une ancienne version remplacée ;
+- les fichiers qu'aucune fiche ne cite depuis plus de 30 jours, comme une couverture remplacée. Le délai part du
+  premier passage de la commande après le remplacement ;
 - les demandes d'accès de plus d'un an.
 
 Ces durées sont annoncées dans la page « Données personnelles » : modifier les deux ensemble.
