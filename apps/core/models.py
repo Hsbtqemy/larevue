@@ -55,3 +55,17 @@ class BaseModel(TimestampedModel, SoftDeleteModel):
 
     class Meta:
         abstract = True
+
+
+class UnusedFile(models.Model):
+    """Fichier du disque qu'aucune fiche ne cite, noté au premier passage de `purge_deleted`."""
+
+    name = models.CharField(max_length=500, unique=True, verbose_name="Chemin")
+    noticed_at = models.DateTimeField(default=timezone.now, verbose_name="Inutilisé depuis le")
+
+    class Meta:
+        verbose_name = "Fichier inutilisé"
+        verbose_name_plural = "Fichiers inutilisés"
+
+    def __str__(self) -> str:
+        return self.name

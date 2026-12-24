@@ -352,7 +352,8 @@ Ce qu'on supprime dans Edito (revue, numéro, article, relecture) disparaît aus
 30 jours sur le serveur. La commande `purge_deleted` efface ensuite, **sans retour possible** :
 
 - ce qui a été supprimé il y a plus de 30 jours, avec tout son contenu ;
-- les fichiers déposés il y a plus de 30 jours qu'aucune fiche ne cite, comme une ancienne version remplacée ;
+- les fichiers qu'aucune fiche ne cite depuis plus de 30 jours, comme une couverture remplacée. Le délai part du
+  premier passage de la commande après le remplacement ;
 - les demandes d'accès de plus d'un an.
 
 Ces durées sont annoncées dans la page « Données personnelles » : modifier les deux ensemble.
@@ -376,7 +377,12 @@ Backup quotidien à 2h30 via cron, configuré sur l'utilisateur `edito`.
 
 **Composants :**
 - rclone configuré avec le remote `b2-edito` → bucket `edito-backups-828`
-- Script : `/home/edito/scripts/backup.sh`
+- Script : `/home/edito/scripts/backup.sh`, installé par `scripts/serveur/edito-chiffrement.sh`
+- Chiffrement : les fichiers envoyés (`.age`) sont chiffrés avec la clé publique `/home/edito/scripts/backup.pub`.
+  Le serveur ne peut pas les déchiffrer. Les copies locales ne sont pas chiffrées.
+- Clé privée : `edito-cle.age`, elle-même protégée par une phrase secrète. **Garder les deux hors du serveur**
+  (gestionnaire de mots de passe) : sans elles, les sauvegardes de Backblaze sont perdues. Ne pas mettre la clé
+  dans le bucket, dont les fichiers sont effacés après 90 jours.
 - Logs : `/home/edito/backups/backup.log`
 - Rétention locale : 7 jours ; rétention B2 : 90 jours, réglée dans « Lifecycle Settings »
   du bucket (fichiers masqués après 90 jours, supprimés 1 jour plus tard). Cette durée est annoncée dans la
@@ -395,6 +401,26 @@ cat /home/edito/backups/backup.log
 sudo -u edito /home/edito/scripts/backup.sh
 ```
 
+**Installer le chiffrement, ou refaire l'essai de restauration** (demande la phrase secrète, compare une base
+d'essai à celle du site, puis l'efface). Copier le script et `edito-cle.age` dans un même dossier, puis :
+
+```bash
+sudo bash edito-chiffrement.sh
+```
+
+## Changer les secrets
+
+`scripts/serveur/edito-secrets.py` change un secret à la fois, redémarre Edito et remet l'ancien si le site ne
+répond plus. Aucun secret ne s'affiche. Le lancer depuis une copie hors du dossier d'Edito.
+
+```bash
+sudo python3 -I edito-secrets.py cle    # SECRET_KEY : déconnecte tout le monde, annule les liens envoyés
+sudo python3 -I edito-secrets.py base   # mot de passe PostgreSQL
+sudo python3 -I edito-secrets.py mail   # mot de passe e-mail, à créer d'abord chez Infomaniak
+sudo python3 -I edito-secrets.py retour cle|base|mail   # remet la valeur d'avant
+sudo python3 -I edito-secrets.py fin    # efface la copie des anciens secrets
+```
+
 ## Restauration depuis Backblaze B2
 
 ### Étape 1 — Lister et télécharger les sauvegardes
@@ -403,9 +429,16 @@ sudo -u edito /home/edito/scripts/backup.sh
 sudo -u edito rclone ls b2-edito:edito-backups-828
 
 # Télécharger les fichiers voulus (remplacer YYYYMMDD_HHMMSS)
-sudo -u edito rclone copy b2-edito:edito-backups-828/edito_db_YYYYMMDD_HHMMSS.sql.gz /tmp/
-sudo -u edito rclone copy b2-edito:edito-backups-828/edito_files_YYYYMMDD_HHMMSS.tar.gz /tmp/
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_db_YYYYMMDD_HHMMSS.sql.gz.age > edito_db.age
+sudo -u edito rclone cat b2-edito:edito-backups-828/edito_files_YYYYMMDD_HHMMSS.tar.gz.age > edito_files.age
+
+# Déchiffrer avec la clé privée (demande la phrase secrète ; sudo apt install age si besoin)
+age -d -i edito-cle.age edito_db.age > /tmp/edito_db_YYYYMMDD_HHMMSS.sql.gz
+age -d -i edito-cle.age edito_files.age > /tmp/edito_files_YYYYMMDD_HHMMSS.tar.gz
 ```
+
+Les sauvegardes antérieures au chiffrement n'ont pas l'extension `.age` et se téléchargent directement dans `/tmp`.
+Effacer les copies de `/tmp` une fois la restauration vérifiée.
 
 ### Étape 2 — Restaurer la base de données
 

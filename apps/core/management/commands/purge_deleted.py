@@ -1,5 +1,5 @@
 import os
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from django.apps import apps
 from django.core.files.storage import default_storage
@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.articles.models import Article
 from apps.contacts.models import Contact
+from apps.core.models import UnusedFile
 from apps.issues.models import Issue
 from apps.journals.models import Journal
 from apps.public.models import AccessRequest
@@ -35,7 +36,7 @@ UPLOAD_DIRS = (
 class Command(BaseCommand):
     help = (
         "Efface pour de bon ce qui a été supprimé dans Edito il y a plus de 30 jours, "
-        "les fichiers qui ne servent plus et les demandes d'accès de plus d'un an."
+        "les fichiers inutilisés depuis 30 jours et les demandes d'accès de plus d'un an."
     )
 
     def add_arguments(self, parser):
@@ -52,8 +53,9 @@ class Command(BaseCommand):
 
         # L'effacement d'une simulation est annulé : elle compte ainsi exactement les mêmes fichiers.
         with transaction.atomic():
+            used_before = self._used_files()
             counts = self._purge_rows(deleted_before, now - timedelta(days=ACCESS_REQUEST_DAYS))
-            files = self._unused_files(deleted_before)
+            files, waiting = self._unused_files(used_before, now, deleted_before)
             if dry_run:
                 transaction.set_rollback(True)
 
@@ -68,6 +70,7 @@ class Command(BaseCommand):
         if options["verbosity"] > 1:
             for name in files:
                 self.stdout.write(f"  {name}")
+        self.stdout.write(f"Fichiers inutilisés depuis moins de {DELETED_DAYS} jours, gardés : {waiting}")
         self.stdout.write(f"{sum(counts.values()) + len(files)} élément(s) {verb}.")
 
     @staticmethod
@@ -102,21 +105,39 @@ class Command(BaseCommand):
         return counts
 
     @staticmethod
-    def _unused_files(modified_before):
-        """Fichiers qu'aucune fiche ne cite. Un dépôt récent est gardé : sa fiche s'enregistre peut-être."""
+    def _used_files():
         used = set()
         for model in apps.get_models():
             for field in model._meta.concrete_fields:
                 if isinstance(field, models.FileField):
                     used.update(model._base_manager.values_list(field.name, flat=True))
+        return used
 
-        unused = []
+    def _unused_files(self, used_before, now, noticed_before):
+        """Les fichiers à effacer, et le nombre de ceux qui attendent encore.
+
+        Un fichier remplacé est gardé 30 jours à partir du premier passage qui le trouve inutilisé.
+        Ceux des fiches que ce passage vient d'effacer ont déjà attendu : ils partent avec elles.
+        """
+        used = self._used_files()
+        unused = self._stored_files() - used
+        UnusedFile.objects.exclude(name__in=unused).delete()
+        UnusedFile.objects.bulk_create(
+            [UnusedFile(name=name, noticed_at=now) for name in sorted(unused)], ignore_conflicts=True
+        )
+        expired = UnusedFile.objects.filter(
+            Q(noticed_at__lt=noticed_before) | Q(name__in=unused & used_before)
+        )
+        files = sorted(expired.values_list("name", flat=True))
+        expired.delete()
+        return files, len(unused) - len(files)
+
+    @staticmethod
+    def _stored_files():
+        stored = set()
         for folder in UPLOAD_DIRS:
             for directory, _, names in os.walk(default_storage.path(folder)):
                 for name in names:
-                    path = os.path.join(directory, name)
-                    relative = os.path.relpath(path, default_storage.location).replace(os.sep, "/")
-                    modified = datetime.fromtimestamp(os.path.getmtime(path), tz=modified_before.tzinfo)
-                    if relative not in used and modified < modified_before:
-                        unused.append(relative)
-        return sorted(unused)
+                    relative = os.path.relpath(os.path.join(directory, name), default_storage.location)
+                    stored.add(relative.replace(os.sep, "/"))
+        return stored
