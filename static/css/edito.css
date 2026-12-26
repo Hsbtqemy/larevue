@@ -164,6 +164,14 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
 .topbar button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .top-journal { min-width: 0; margin: 0 44px 0 13px; font: 500 19px/1.2 var(--font-display); white-space: nowrap; }
 .top-journal-name { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+.top-journal > .journal-logo, .top-drop .journal-logo { max-width: 96px; height: 32px; }
+a.top-journal { display: flex; align-items: center; gap: 10px; }
+.top-drop > button .journal-logo { margin-right: 4px; }
+/* Le fond blanc garde lisible, en mode sombre, un logo sombre sur fond transparent. */
+.journal-logo { flex: none; max-width: 160px; height: 56px; object-fit: contain; object-position: left center; }
+[data-theme="sombre"] .journal-logo, [data-theme="sombre"] .edit-logo .image-upload-preview { padding: 3px; background: #fff; }
+.edit-logo { max-width: 260px; }
+.edit-logo .image-upload-preview { object-fit: contain; padding: 10px; }
 .top-drop { position: relative; }
 .top-drop > button { display: flex; align-items: center; gap: 6px; max-width: 100%; height: 59px; }
 .top-drop > button svg { flex: none; }
@@ -174,22 +182,24 @@ h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.005em; }
 .top-drop li a:hover, .top-drop li button:hover { background: var(--bg-sunken); }
 .top-drop li [aria-current] { font-weight: 600; }
 .top-all, .top-logout { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-.top-menu { display: flex; flex: 1; align-items: center; min-width: 0; }
+/* Quand la place manque, c'est le nom de la revue qui se raccourcit, pas les onglets qui débordent. */
+.top-menu { display: flex; flex: 1 0 auto; align-items: center; }
 .top-nav { display: flex; gap: 28px; }
 .top-nav a, .top-admin { position: relative; display: flex; align-items: center; height: 59px; color: var(--ink-muted); white-space: nowrap; }
 .top-admin { color: var(--ink); }
 .top-nav a:hover { color: var(--ink); }
 .top-nav [aria-current], .top-admin[aria-current] { color: var(--ink); font-weight: 600; }
 .top-nav [aria-current]::after, .top-admin[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--bt, var(--ink)); }
-.top-admin { margin-left: auto; }
-.top-user { margin-left: auto; white-space: nowrap; }
+.top-admin { margin-left: auto; padding-left: 20px; }
+.top-user { margin-left: auto; padding-left: 20px; white-space: nowrap; }
 .top-admin + .top-user { margin-left: 22px; padding-left: 22px; }
 .top-admin + .top-user::before { content: ""; position: absolute; left: 0; top: 20px; bottom: 20px; width: 1px; background: var(--line); }
 .topbar .top-toggle { display: none; margin-left: auto; height: 44px; padding-left: 16px; }
 
-@container topbar (max-width: 1160px) {
+@container topbar (max-width: 1240px) {
   .topbar-in { padding: 0 18px; }
   .top-journal { margin-right: 26px; }
+  .top-journal .journal-logo { max-width: 56px; }
   .top-nav { gap: 20px; }
 }
 @container topbar (max-width: 1060px) {
@@ -884,7 +894,8 @@ label {
   opacity: 0;
   transition: opacity 120ms;
 }
-.image-upload.has-image:hover .image-upload-overlay {
+.image-upload.has-image:hover .image-upload-overlay,
+.image-upload.has-image:focus-within .image-upload-overlay {
   opacity: 1;
 }
 .image-upload-overlay .btn {

@@ -2,9 +2,10 @@ import csv
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Q
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -21,6 +22,7 @@ from apps.issues.models import Issue
 from apps.issues.palette import assign_colors
 from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, review_waiting
 from apps.journals.forms import JournalDocumentForm, JournalEditForm, PersonalProjectCreateForm
+from apps.journals.logo import prepare_logo
 from apps.journals.models import Journal, JournalDocument, Membership
 from apps.journals.todo import build_home
 from apps.public.views import landing
@@ -362,6 +364,24 @@ class JournalDocumentDownloadView(JournalMemberRequiredMixin, View):
         if not doc.file:
             raise Http404
         return file_response(doc.file)
+
+
+class JournalLogoView(JournalMemberRequiredMixin, View):
+    def post(self, request, **kwargs):
+        file = request.FILES.get("logo")
+        if not file:
+            return JsonResponse({"error": "Aucun fichier reçu."}, status=400)
+        try:
+            request.journal.logo = prepare_logo(file)
+        except ValidationError as e:
+            return JsonResponse({"error": " ".join(e.messages)}, status=400)
+        request.journal.save(update_fields=["logo"])
+        return JsonResponse({"url": request.journal.logo.url})
+
+    def patch(self, request, **kwargs):
+        request.journal.logo = None
+        request.journal.save(update_fields=["logo"])
+        return JsonResponse({"url": None})
 
 
 class JournalEditView(JournalMemberRequiredMixin, View):

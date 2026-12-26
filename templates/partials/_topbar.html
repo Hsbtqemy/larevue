@@ -7,7 +7,7 @@
     {% if user_journals|length > 1 and journal or tab == "admin" and user_journals %}
     <div class="top-drop top-journal" x-data="dropdown()" @click.outside="open = false" @keydown.escape="close($refs.button)">
       <button type="button" x-ref="button" @click="open = !open" :aria-expanded="open.toString()">
-        <span class="top-journal-name">{% if tab == "admin" %}Mes revues{% else %}{{ journal.name }}{% endif %}</span>{% icon "chevron" 18 %}
+        {% if tab != "admin" %}{% include "partials/_journal_logo.html" %}{% endif %}<span class="top-journal-name">{% if tab == "admin" %}Mes revues{% else %}{{ journal.name }}{% endif %}</span>{% icon "chevron" 18 %}
       </button>
       <ul x-show="open" x-cloak>
         {% for j in user_journals %}
@@ -17,7 +17,7 @@
       </ul>
     </div>
     {% elif journal %}
-    <a class="top-journal" href="{% url 'journal_dashboard' slug=journal.slug %}"><span class="top-journal-name">{{ journal.name }}</span></a>
+    <a class="top-journal" href="{% url 'journal_dashboard' slug=journal.slug %}">{% include "partials/_journal_logo.html" %}<span class="top-journal-name">{{ journal.name }}</span></a>
     {% else %}
     <a class="top-journal" href="{% url 'home' %}"><span class="top-journal-name">Edito</span></a>
     {% endif %}

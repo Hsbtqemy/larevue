@@ -261,8 +261,8 @@ document.addEventListener("alpine:init", () => {
             body: formData,
             signal: uploadController.signal,
           });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) { this.err = data.error || "Erreur lors de l'envoi."; return; }
           this.preview = data.url;
           this.$dispatch("saved", { label: "Image enregistrée" });
         } catch (e) {

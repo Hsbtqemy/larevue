@@ -22,7 +22,7 @@
       <ul>
         {% for journal in group %}
         <li><a href="{% url 'journal_dashboard' slug=journal.slug %}">
-          <span class="pick-name">{{ journal.name }}</span>
+          <span class="pick-name">{% include "partials/_journal_logo.html" %}{{ journal.name }}</span>
           <span class="pick-state">{% include "journals/_board_words.html" %}</span>
           {% if journal.kind != "standalone" and journal.board.issue_count %}<span class="pick-numbers">{% for issue in journal.board.running_issues %}{% include "partials/_number.html" %}{% endfor %}{% for issue in journal.board.projects %}{% include "partials/_number.html" %}{% endfor %}</span>{% endif %}
           {% icon "arrowR" 20 %}

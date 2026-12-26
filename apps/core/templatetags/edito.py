@@ -1,5 +1,6 @@
 import datetime
 import json
+from pathlib import Path
 
 from django import template
 from django.utils import timezone
@@ -87,6 +88,12 @@ def icon(name, size=16, cls=""):
 def image_url(value):
     """Return the URL for a FileField/ImageField, or '' if the field is empty."""
     return value.url if value else ""
+
+
+@register.filter
+def file_uri(value):
+    """L'adresse du fichier sur le disque, pour les PDF ; '' si le champ est vide."""
+    return Path(value.path).as_uri() if value else ""
 
 
 @register.filter
