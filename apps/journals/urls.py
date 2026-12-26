@@ -15,6 +15,7 @@ urlpatterns = [
     path("revues/<slug:slug>/archives/export.csv", views.JournalArchivesExportView.as_view(), name="journal_archives_export"),
     path("revues/<slug:slug>/archives/bilan.pdf", views.JournalBilanReportView.as_view(), name="journal_archives_bilan"),
     path("revues/<slug:slug>/modifier/", views.JournalEditView.as_view(), name="journal_edit"),
+    path("revues/<slug:slug>/logo/", views.JournalLogoView.as_view(), name="journal_logo"),
     path("revues/<slug:slug>/corbeille/", trash_views.JournalTrashView.as_view(), name="journal_trash"),
     path(
         "revues/<slug:slug>/corbeille/<str:kind>/<int:pk>/restaurer/",

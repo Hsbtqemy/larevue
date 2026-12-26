@@ -8,7 +8,7 @@ class JournalEditForm(forms.ModelForm):
     class Meta:
         model = Journal
         fields = [
-            "name", "palette", "description", "logo",
+            "name", "palette", "description",
             "directors", "publisher", "issn_print", "issn_online",
             "periodicity", "founded_year", "website",
             "email_sender_name", "email_intro",

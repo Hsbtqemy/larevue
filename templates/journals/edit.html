@@ -39,6 +39,15 @@
               {% endif %}
             </div>
 
+            <div class="field full">
+              <span class="label">Logo, facultatif</span>
+              <div class="edit-logo">
+                {% url 'journal_logo' slug=journal.slug as logo_url %}
+                {% include "partials/_image_upload.html" with current_url=journal.logo|image_url upload_url=logo_url field_name="logo" compact=True aspect_ratio="2 / 1" label="Ajouter un logo" %}
+              </div>
+              <div class="field-hint">Il s'affiche à côté du nom, sur la page de dépôt des relecteurs et en tête des PDF. Il est enregistré dès que vous le déposez.</div>
+            </div>
+
             {% include "partials/_palette_field.html" with palettes=form.fields.palette.choices chosen=form.palette.value errors=form.palette.errors preview=True %}
 
             <div class="field full">

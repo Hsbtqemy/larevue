@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load edito %}<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -13,6 +13,7 @@
 <body>
 
 <div class="cover">
+  {% if journal.logo %}<img class="cover-logo" src="{{ journal.logo|file_uri }}" alt="">{% endif %}
   <div class="cover-overline">{{ journal.name }}</div>
   <h1>Bilan {{ year }}</h1>
   <div class="cover-meta">

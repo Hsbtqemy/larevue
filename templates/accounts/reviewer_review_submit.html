@@ -20,6 +20,7 @@
     </div>
 
     <div class="page form-page">
+      {% include "partials/_journal_logo.html" with journal=review.article.issue.journal %}
       <p class="muted">{{ review.article.issue.journal.name }}{% if review.article.issue.journal.kind != "standalone" %}, numéro {{ review.article.issue.number }}{% endif %}. Relecture attendue pour le {{ review.deadline|date_words }}.</p>
       <p><a href="{% url 'accounts:reviewer_article_download' pk=review.pk %}" download>Télécharger l'article</a></p>
       {% if review.article.abstract %}
