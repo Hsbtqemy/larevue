@@ -143,11 +143,23 @@
       {# ===== Relecture ===== #}
       <section>
           <h2>Relecture</h2>
-          <div class="field">
-            <label for="id_reviewer_guidelines">Consignes aux relecteurs, facultatif</label>
-            <textarea id="id_reviewer_guidelines" name="reviewer_guidelines" class="text-input" rows="6" aria-describedby="guidelines-hint">{{ form.reviewer_guidelines.value|default:'' }}</textarea>
-            <div class="field-hint" id="guidelines-hint">Affichées sur la page où le relecteur dépose sa relecture. Elles ne figurent pas dans les e-mails.</div>
-            {% if form.reviewer_guidelines.errors %}<div class="form-msg err">{{ form.reviewer_guidelines.errors|join:" " }}</div>{% endif %}
+          <div class="form-grid">
+            <div class="field full">
+              <label for="id_reviewer_guidelines">Consignes aux relecteurs, facultatif</label>
+              <textarea id="id_reviewer_guidelines" name="reviewer_guidelines" class="text-input" rows="6" aria-describedby="guidelines-hint">{{ form.reviewer_guidelines.value|default:'' }}</textarea>
+              <div class="field-hint" id="guidelines-hint">Affichées sur la page où le relecteur dépose sa relecture. Elles ne figurent pas dans les e-mails.</div>
+              {% if form.reviewer_guidelines.errors %}<div class="form-msg err">{{ form.reviewer_guidelines.errors|join:" " }}</div>{% endif %}
+            </div>
+            <div class="field full">
+              <label for="id_reviewer_guidelines_file">Fichier de consignes, en PDF ou en Word, facultatif</label>
+              {% if form.initial.reviewer_guidelines_file %}
+              <p><a class="link" href="{% url 'journal_guidelines_file' slug=journal.slug %}" download>Télécharger le fichier actuel</a></p>
+              <p><label class="check-label"><input type="checkbox" name="reviewer_guidelines_file-clear"> Retirer ce fichier</label></p>
+              {% endif %}
+              {% include "partials/_file_input.html" with name="reviewer_guidelines_file" input_id="id_reviewer_guidelines_file" accept=".pdf,.doc,.docx,.odt" help_text="Pour des consignes longues ou mises en forme. Le relecteur le télécharge depuis la même page." %}
+              {% if form.initial.reviewer_guidelines_file %}<div class="field-hint">Un nouveau fichier remplace l'actuel.</div>{% endif %}
+              {% if form.reviewer_guidelines_file.errors %}<div class="form-msg err">{{ form.reviewer_guidelines_file.errors|join:" " }}</div>{% endif %}
+            </div>
           </div>
       </section>
 

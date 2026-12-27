@@ -38,7 +38,7 @@ from apps.core.mail import (
     send_reviewer_invitation,
 )
 from apps.core.mixins import JournalMemberRequiredMixin
-from apps.core.utils import actor_name, create_audit_note, file_response
+from apps.core.utils import actor_name, create_audit_note, file_response, guidelines_response
 from apps.issues.models import Issue
 from apps.reviews.models import ReviewRequest
 
@@ -282,6 +282,16 @@ class ReviewerArticleDownloadView(LoginRequiredMixin, View):
         if review.article.issue.blind_review and review.anonymous_file:
             return file_response(review.anonymous_file)
         return file_response(review.article_version.file)
+
+
+class ReviewerGuidelinesFileView(LoginRequiredMixin, View):
+    def get(self, request, pk):
+        review = get_object_or_404(
+            _reviews_qs(request.user),
+            pk=pk,
+            state__in=[ReviewRequest.State.SENT, ReviewRequest.State.RECEIVED],
+        )
+        return guidelines_response(review.article.issue.journal)
 
 
 class ReviewerOwnFileView(LoginRequiredMixin, View):

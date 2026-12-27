@@ -9,6 +9,7 @@ from django.dispatch import receiver
 from django.utils.text import slugify
 
 from apps.core.models import BaseModel, TimestampedModel
+from apps.core.storage import VersionedUploadTo
 
 
 def _journal_doc_upload_to(instance, filename):
@@ -83,6 +84,11 @@ class Journal(BaseModel):
         blank=True,
         verbose_name="Consignes de relecture",
         help_text="Affichées au relecteur sur la page où il dépose sa relecture.",
+    )
+    reviewer_guidelines_file = models.FileField(
+        upload_to=VersionedUploadTo("journals/guidelines"),
+        blank=True,
+        verbose_name="Fichier de consignes",
     )
     auto_reminder_days = models.PositiveSmallIntegerField(
         null=True,
