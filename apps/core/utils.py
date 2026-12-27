@@ -2,7 +2,7 @@ import os
 import secrets
 
 from django.conf import settings
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 
 MAX_UPLOAD_MB = 25
 
@@ -35,6 +35,14 @@ except OSError:
 def file_response(field_file, filename=None):
     filename = filename or os.path.basename(field_file.name)
     return FileResponse(field_file.open("rb"), as_attachment=True, filename=filename)
+
+
+def guidelines_response(journal):
+    """Le fichier de consignes d'une revue, sous un nom que le relecteur reconnaît."""
+    file = journal.reviewer_guidelines_file
+    if not file:
+        raise Http404
+    return file_response(file, filename=f"consignes-{journal.slug}{os.path.splitext(file.name)[1]}")
 
 
 def html_or_pdf_response(html: str, *, filename: str) -> HttpResponse:

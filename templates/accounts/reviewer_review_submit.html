@@ -29,10 +29,11 @@
         {{ review.article.abstract|linebreaks }}
       </section>
       {% endif %}
-      {% if review.article.issue.journal.reviewer_guidelines %}
+      {% if review.article.issue.journal.reviewer_guidelines or review.article.issue.journal.reviewer_guidelines_file %}
       <section class="review-brief">
         <h2>Consignes de relecture</h2>
         {{ review.article.issue.journal.reviewer_guidelines|linebreaks }}
+        {% if review.article.issue.journal.reviewer_guidelines_file %}<p><a href="{% url 'accounts:reviewer_guidelines_file' pk=review.pk %}" download>Télécharger les consignes</a></p>{% endif %}
       </section>
       {% endif %}
       {% if is_resubmission %}<p>Vous modifiez une relecture déjà déposée. Sans nouveau fichier, le fichier actuel est gardé. La rédaction sera prévenue.{% if review.received_file %} <a href="{% url 'accounts:reviewer_own_file' pk=review.pk %}" download>Relire mon fichier</a>{% endif %}</p>{% endif %}

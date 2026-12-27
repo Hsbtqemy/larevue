@@ -17,7 +17,7 @@ from apps.accounts.views import reviews_to_do
 from apps.core.conflicts import CONFLICT_MESSAGE, fingerprint, has_conflict
 from apps.core.display import DEADLINE_LABELS, DEADLINE_TYPES
 from apps.core.mixins import JournalMemberRequiredMixin
-from apps.core.utils import csv_text, file_response, html_or_pdf_response
+from apps.core.utils import csv_text, file_response, guidelines_response, html_or_pdf_response
 from apps.issues.models import Issue
 from apps.issues.palette import assign_colors
 from apps.issues.progress import STATE_DEADLINE, Waiting, days_past, issue_url, review_waiting
@@ -364,6 +364,11 @@ class JournalDocumentDownloadView(JournalMemberRequiredMixin, View):
         if not doc.file:
             raise Http404
         return file_response(doc.file)
+
+
+class JournalGuidelinesFileView(JournalMemberRequiredMixin, View):
+    def get(self, request, **kwargs):
+        return guidelines_response(request.journal)
 
 
 class JournalLogoView(JournalMemberRequiredMixin, View):

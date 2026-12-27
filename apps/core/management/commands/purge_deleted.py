@@ -26,6 +26,7 @@ UPLOAD_DIRS = (
     "issues/covers",
     "issues/final_pdfs",
     "journal_documents",
+    "journals/guidelines",
     "journals/logos",
     "reviews/anonymous",
     "reviews/files",

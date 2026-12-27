@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.core.files import validate_document
+from apps.core.files import validate_document, validate_text_file
 from apps.journals.models import Journal, JournalDocument
 
 
@@ -12,7 +12,7 @@ class JournalEditForm(forms.ModelForm):
             "directors", "publisher", "issn_print", "issn_online",
             "periodicity", "founded_year", "website",
             "email_sender_name", "email_intro",
-            "reviewer_guidelines",
+            "reviewer_guidelines", "reviewer_guidelines_file",
             "auto_reminder_days", "second_reminder_days",
         ]
         widgets = {
@@ -20,6 +20,12 @@ class JournalEditForm(forms.ModelForm):
             "reviewer_guidelines": forms.Textarea(attrs={"rows": 6}),
             "email_intro": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def clean_reviewer_guidelines_file(self):
+        file = self.cleaned_data["reviewer_guidelines_file"]
+        if "reviewer_guidelines_file" in self.changed_data and file:
+            validate_text_file(file)
+        return file
 
     def clean(self):
         cleaned = super().clean()
