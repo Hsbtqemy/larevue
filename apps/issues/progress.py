@@ -65,6 +65,8 @@ class Task:
     # Demande de relecture à envoyer : le bouton l'envoie, après confirmation.
     to_send: ReviewRequest | None = None
     is_done: bool = False
+    # Sur petit écran, la tâche attend dans la partie repliée de « À faire ».
+    is_extra: bool = False
     # Relance d'un relecteur : l'e-mail part de la ligne, après relecture du message.
     review: ReviewRequest | None = None
     article: Article | None = None

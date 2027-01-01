@@ -1,6 +1,6 @@
 {% load edito %}
 {# Une ligne de « À faire » : ce qui se passe, et le bouton pour agir. Contexte : task, issue, journal ; après une relance : after_reminder (rend le focus à la ligne) #}
-<li class="task{% if task.review %} can-remind{% endif %}{% if is_first %} is-first{% endif %}">
+<li class="task{% if task.review %} can-remind{% endif %}{% if is_first %} is-first{% endif %}{% if task.is_extra %} is-extra{% endif %}">
   <div class="row{% if task.is_done %} is-done{% endif %}"{% if task.is_done and after_reminder %} role="status" tabindex="-1" autofocus{% endif %}>
     {% if task.is_done %}{% include "partials/_box.html" with done=True %}{% endif %}{% include "partials/_number.html" %}
     <span class="row-label">{% if task.is_done %}{{ task.label }}{% else %}{{ task.reason }}{% if task.days_late %}, <span class="late">{{ task.days_late|duration }} de retard</span>{% endif %}{% endif %}
