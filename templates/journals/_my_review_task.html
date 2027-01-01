@@ -1,7 +1,7 @@
 {% load edito %}
 {# Une relecture que la personne connectée doit rendre. Contexte : review, journal #}
 {% with issue=review.article.issue %}
-<li class="task is-mine">
+<li class="task is-mine{% if review.is_extra %} is-extra{% endif %}">
   <div class="row">
     <span class="row-label">Votre relecture est attendue{% if review.is_overdue %}, <span class="late">{{ review.days_late|duration }} de retard</span>{% else %} pour le {{ review.deadline|date_words }}{% endif %}
       <span class="row-note muted">{{ review.article.title }}{% if issue.journal_id != journal.pk %}, {{ issue.journal.name }}{% endif %}</span></span>

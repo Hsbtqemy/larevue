@@ -61,6 +61,7 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .is-first .row .btn:not(:hover) { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 .is-done .row-label { font-weight: 400; }
 .is-single .number { display: none; }
+.todo-fold { display: none; }
 .todo summary { display: inline-block; padding: 14px 0; list-style: none; }
 .todo summary::-webkit-details-marker { display: none; }
 
@@ -87,8 +88,8 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
 .issue-fold { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; padding: 0; border: 0; background: var(--b); color: var(--o); font: 500 14px/1.2 var(--font-ui); cursor: pointer; }
 .issue-fold:hover > span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .issue-fold:focus-visible { outline: 2px solid var(--o); outline-offset: -5px; }
-.issue-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
-.issue-fold[aria-expanded="true"] .fold-open, .issue-fold[aria-expanded="false"] .fold-close { display: none; }
+[aria-expanded="true"]:is(.issue-fold, .todo-fold) svg { transform: rotate(180deg); }
+[aria-expanded="true"] > .fold-open, [aria-expanded="false"] > .fold-close { display: none; }
 .issue-body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px 40px; align-items: start; padding: 10px 24px 26px; }
 .issue-body[hidden] { display: none; }
 .issue-body .rule h3 { font-size: 18px; line-height: 1.2; }
@@ -169,12 +170,17 @@ dialog.reminder { margin: auto; padding: 0; border: 0; color: var(--ink); }
   .todo-in { position: static; max-height: none; padding: 24px 32px 28px; }
   .board-issues { padding-inline: 32px; }
   .task .row, .is-single .task .row { display: flex; }
+  /* « À faire » repliée : les deux tâches les plus urgentes, puis une barre pour le reste. */
+  .is-folded :is(.is-extra, .todo-more, .todo-done) { display: none; }
+  .todo:not(.is-folded) .todo-more:has(~ .todo-fold) > summary { display: none; }
+  .todo-fold { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 14px; padding: 0; border: 1px solid var(--line-strong); border-radius: 3px; background: var(--surface); color: var(--ink); font: 500 14px/1.2 var(--font-ui); cursor: pointer; }
 }
 @container (max-width: 700px) {
   .path { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; }
 }
 @container (max-width: 560px) {
   .task .row:not(.is-done), .is-single .task .row:not(.is-done) { display: grid; }
+  .todo-in { padding-block: 18px; }
   .issue-band { flex-wrap: wrap; }
   .issue-band-image { flex-basis: 96px; }
   .issue-band-title { flex-basis: 60%; padding: 16px 18px; }

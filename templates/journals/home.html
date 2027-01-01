@@ -25,7 +25,7 @@
 
     {% if running_issues %}
     <div class="board">
-    <aside class="todo{% if issue_count == 1 %} is-single{% endif %}" aria-labelledby="todo-title">
+    <aside class="todo{% if issue_count == 1 %} is-single{% endif %}{% if extra_count %} is-folded{% endif %}" aria-labelledby="todo-title">
       <div class="todo-in">
         <h2 id="todo-title">À faire{% if task_count %} <span class="split-count">{{ task_count }}</span>{% endif %}</h2>
         {% if my_reviews %}
@@ -35,14 +35,19 @@
         <ul class="tasks">{% for task in tasks %}{% include "journals/_task.html" with issue=task.issue is_first=forloop.first %}{% endfor %}</ul>
         {% elif not my_reviews %}<p class="muted rows-empty">Rien à faire pour l'instant.</p>{% endif %}
         {% if more_tasks %}
-        <details>
+        <details class="todo-more">
           <summary class="link">{{ more_tasks|length }} autre{{ more_tasks|length|pluralize }}</summary>
           <ul class="tasks">{% for task in more_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
         </details>
         {% endif %}
         {% if done_tasks %}
-        <h3>Fait aujourd'hui</h3>
-        <ul class="tasks">{% for task in done_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        <div class="todo-done">
+          <h3>Fait aujourd'hui</h3>
+          <ul class="tasks">{% for task in done_tasks %}{% include "journals/_task.html" with issue=task.issue %}{% endfor %}</ul>
+        </div>
+        {% endif %}
+        {% if extra_count %}
+        <button type="button" class="todo-fold" aria-expanded="false"><span class="fold-open">{% if extra_count == 1 %}Voir l'autre{% else %}Voir les {{ extra_count }} autres{% endif %}</span><span class="fold-close">Replier</span>{% icon "chevron" 18 %}</button>
         {% endif %}
       </div>
     </aside>
@@ -120,18 +125,35 @@
           button.setAttribute("aria-expanded", open);
           document.getElementById(button.getAttribute("aria-controls")).hidden = !open;
         }
+        // En repliant, la barre reste sous le doigt ou le curseur au lieu de partir vers le haut.
+        function keepInPlace(button, change) {
+          var top = button.getBoundingClientRect().top;
+          change();
+          window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: "instant" });
+        }
         document.querySelectorAll(".issue-fold").forEach(function (button) {
           var id = button.dataset.issue;
           if (id in saved) set(button, saved[id]);
           button.addEventListener("click", function () {
             var open = button.getAttribute("aria-expanded") !== "true";
-            var top = button.getBoundingClientRect().top;
-            set(button, open);
-            // En repliant, la barre reste sous le curseur au lieu de partir vers le haut.
-            if (!open) window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: "instant" });
+            if (open) set(button, true);
+            else keepInPlace(button, function () { set(button, false); });
             saved[id] = open;
             try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
           });
+        });
+        // « À faire » sur petit écran : repliée à chaque visite, les plus urgentes restent visibles.
+        var fold = document.querySelector(".todo-fold");
+        if (fold) fold.addEventListener("click", function () {
+          var todo = fold.closest(".todo"), more = todo.querySelector(".todo-more");
+          var open = todo.classList.contains("is-folded");
+          function change() {
+            todo.classList.toggle("is-folded", !open);
+            fold.setAttribute("aria-expanded", open);
+            if (more) more.open = open;
+          }
+          if (open) change();
+          else keepInPlace(fold, change);
         });
       })();
     </script>

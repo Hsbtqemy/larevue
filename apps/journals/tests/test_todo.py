@@ -424,3 +424,29 @@ class TestIssueCards:
         html = self._html(client, user, journal)
         for issue in (running_issue, other):
             assert f'id="issue-body-{issue.pk}" hidden>' in html
+
+
+@pytest.mark.django_db
+class TestFoldedTodo:
+    def _html(self, client, user, journal):
+        client.force_login(user)
+        url = reverse("journal_dashboard", kwargs={"slug": journal.slug})
+        return client.get(url).content.decode()
+
+    def test_only_two_tasks_stay_visible(self, client, user, membership, journal, running_issue):
+        _set(running_issue, deadline_articles=_days(-1))
+        for title in "ABCDEFGH":
+            Article.objects.create(issue=running_issue, title=title)
+        home = build_home(journal)
+        tasks = home["tasks"] + home["more_tasks"]
+        assert [t.is_extra for t in tasks] == [False] * 2 + [True] * 6
+        html = self._html(client, user, journal)
+        assert "Voir les 6 autres" in html
+
+    def test_no_fold_for_two_tasks(self, client, user, membership, journal, running_issue):
+        _set(running_issue, deadline_articles=_days(-1))
+        for title in "AB":
+            Article.objects.create(issue=running_issue, title=title)
+        html = self._html(client, user, journal)
+        assert 'class="todo-fold"' not in html
+        assert "is-single is-folded" not in html

@@ -28,6 +28,8 @@ from apps.issues.progress import (
 )
 
 VISIBLE_TASKS = 6
+# Sur petit écran, « À faire » passe avant les numéros : le reste se déplie.
+FOLDED_TASKS = 2
 
 
 def _done_today(journal, issues, today) -> list[Task]:
@@ -123,11 +125,14 @@ def build_home(journal, my_reviews=()) -> dict:
     # Les retards d'abord, puis les numéros à compléter, puis le reste.
     late = sorted((t for t in tasks if t.days_late), key=lambda t: -t.days_late)
     tasks = late + setup + [t for t in tasks if not t.days_late]
+    for position, item in enumerate([*my_reviews, *tasks]):
+        item.is_extra = position >= FOLDED_TASKS
     return {
         "issue_count": len(issues),
         "running_issues": running,
         "projects": projects,
         "task_count": len(tasks) + len(mine),
+        "extra_count": max(len(tasks) + len(mine) - FOLDED_TASKS, 0),
         "my_reviews": my_reviews,
         # Un numéro peut dépasser sa date sans qu'aucune action ne soit en retard.
         "late_count": len(late) or sum(1 for i in issues if i.days_late),
